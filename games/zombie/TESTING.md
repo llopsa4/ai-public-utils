@@ -22,6 +22,12 @@
   Base 1 resumes at the checkpoint, no dialogue, no console errors. Roamers (`r…`) are removed between
   step chunks so the idle survivors live to the herd; the live frame loop also ticks, so ticks are checked
   with `>=` and small windows, never exact values.
+- **Story e2e** (`tests/e2e/story.spec.ts`, Z100): a Base 1 win (status and `win` event set through `dw`) saves
+  `mission2` at once, then the talk, debrief and `base1Why` lead into Mission 2; an old `done` save Continues into
+  Mission 2 with at least 3 rounds; a seeded `base2` save starts Base 2 with its stock and Theo on his saved tile,
+  the wave 2 checkpoint lands in the save and a reload + Continue resumes there, and the Base 2 win saves `end`, goes
+  through the hut card to the end page, where Enter (Replay Base 2) starts Base 2 again with no checkpoint. Raiders
+  are felled by setting their HP to 0 between `dw.step` chunks.
 - **Hand check** after a BUILD unit: `npm run dev`, open http://127.0.0.1:5175/, try the unit's
   "done when" list. Report anything not checked in the browser as unverified.
 - **Published build:** after `npm run publish`, serve the repository root with any static file

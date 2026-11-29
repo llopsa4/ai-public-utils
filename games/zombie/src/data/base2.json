@@ -1,0 +1,45 @@
+{
+  "seed": 31,
+  "start": { "scrap": 16, "ammo": 15 },
+  "opened": [[46, 27]],
+  "breaches": [[40, 16], [41, 16], [18, 36], [18, 37], [62, 36], [62, 37]],
+  "outsideGate": [40, 60],
+  "openings": [
+    { "id": "door1", "kind": "door", "x": 37, "y": 39 },
+    { "id": "door2", "kind": "door", "x": 38, "y": 39 },
+    { "id": "window1", "kind": "window", "x": 32, "y": 39 },
+    { "id": "window2", "kind": "window", "x": 44, "y": 39 },
+    { "id": "window3", "kind": "window", "x": 28, "y": 35 },
+    { "id": "window4", "kind": "window", "x": 28, "y": 27 },
+    { "id": "window5", "kind": "window", "x": 31, "y": 24 },
+    { "id": "window6", "kind": "window", "x": 49, "y": 29 },
+    { "id": "window7", "kind": "window", "x": 49, "y": 35 }
+  ],
+  "survivors": [
+    { "id": "fighter", "kind": "fighter", "x": 36, "y": 36 },
+    { "id": "scout", "kind": "scout", "x": 41, "y": 36 },
+    { "id": "hunter", "kind": "hunter", "x": 36, "y": 34 },
+    { "id": "archer", "kind": "archer", "x": 41, "y": 34 },
+    { "id": "tinkerer", "kind": "tinkerer", "x": 37, "y": 34 }
+  ],
+  "waves": {
+    "firstPrep": 90,
+    "prep": 60,
+    "warn": 20,
+    "sizes": { "easy": [3, 4, 6], "normal": [4, 6, 8], "hard": [5, 7, 10] },
+    "zombies": [2, 3, 4],
+    "zombieDelay": 8,
+    "inset": 3,
+    "spacing": 2
+  },
+  "objective": {
+    "prep": "Repair and set traps: wave {n} of {of} in {time}",
+    "coming": "Wave {n} of {of} from the {side} in {time}",
+    "fight": "Wave {n} of {of}: {left} raiders left"
+  },
+  "hints": [
+    "Fix the windows and doors ({fix}) and barricade the fence gaps ({build}). Raiders kept out too long break through.",
+    "{trap}, then click a tile: spike pit or noise can. Raiders set them off too, and noise draws zombies.",
+    "{hold}: hold a spot facing one way. {freefire}: free fire lets Hold use the gun, but gunfire draws zombies."
+  ]
+}

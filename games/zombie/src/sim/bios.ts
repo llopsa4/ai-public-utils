@@ -53,7 +53,7 @@ const RAW = bios as unknown as Record<SurvivorKind, RawBio>;
 /** Every beat up to and including `last`. */
 const upTo = (last: Beat): Beat[] => BEATS.slice(0, BEATS.indexOf(last) + 1);
 
-/** The title screen: the save names the scene about to start, plus the herd checkpoint once the warning has come. */
+/** The title screen: the save names the scene about to start, plus Base 1's herd checkpoint once the warning has come. */
 export function progressOfSave(c: Pick<Campaign, 'stage' | 'checkpoint'>): Progress {
   switch (c.stage) {
     case 'intro':
@@ -62,8 +62,12 @@ export function progressOfSave(c: Pick<Campaign, 'stage' | 'checkpoint'>): Progr
       return { beats: upTo('mission1'), eli: true };
     case 'base1':
       return { beats: c.checkpoint ? upTo('herd') : upTo('base1'), eli: true };
-    case 'done':
+    case 'mission2':
       return { beats: upTo('done'), eli: true };
+    case 'base2':
+      return progressOfBase2();
+    case 'end':
+      return { beats: upTo('hut'), eli: true }; // after Ray's hut card
   }
 }
 
@@ -82,6 +86,11 @@ export function progressOfMission(s?: Pick<MissionState, 'mission' | 'survivors'
 /** The pause menu in Base 1: the herd entry from the warning on, the last one once the herd is beaten. */
 export function progressOfBase(s: Pick<BaseState, 'herd' | 'status'>): Progress {
   return { beats: s.status === 'success' ? upTo('done') : s.herd.warned ? upTo('herd') : upTo('base1'), eli: true };
+}
+
+/** The pause menu in Base 2: Theo's entry for it (DESIGN §24); the hut's comes on arrival. */
+export function progressOfBase2(): Progress {
+  return { beats: upTo('base2'), eli: true };
 }
 
 /** Whether a survivor has joined the squad at this point (Ray and June when Base 1 starts, Theo when the bunker door opens). */

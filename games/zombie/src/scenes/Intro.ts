@@ -13,7 +13,8 @@ import { addForestFront, bakeGround } from './ground';
 import { introClearing, introDressing } from '../render/dressing';
 import { changeScene } from './Card';
 import { UnitSprite } from '../render/units';
-import { barButtons, selectWeapon } from '../sim/abilities';
+import { WEAPON_LABEL, barButtons, selectWeapon } from '../sim/abilities';
+import { activeWeapon } from '../sim/combat';
 import { enemyViewer } from '../sim/ai';
 import { type Campaign, browserStorage, newCampaign, saveCampaign, toMission1 } from '../sim/campaign';
 import { TICK_HZ } from '../sim/time';
@@ -31,6 +32,7 @@ import { publishAtmos, startAtmos } from './Atmos';
 import { Feel } from './feelFx';
 import { ViewInput } from './input';
 import { bindSquad, overSquad } from './Squad';
+import { HelpButton, overHelp } from './helpButton';
 import { openDialogue } from './Dialogue';
 import { progressOfIntro } from '../sim/bios';
 import { bindPause } from './Pause';
@@ -44,9 +46,6 @@ const RESTART_MS = 2500;
 const FONT = GAME_FONT;
 const FIRE_GLOW = 190; // world px: half the width of the campfire's light pool (DESIGN §20)
 
-/** The key lines in the HUD corner and on the pause menu's Controls page. */
-// `{action}` is filled with the live key (rebindable, `fillHelp`).
-const HELP = 'Drag: box select    Left-click: select / move / attack (double-click: run)    Right-click: cancel    {hold}: hold    {weapon1} / {weapon2}: weapon    {alert}: jump to attack\n{panUp}{panLeft}{panDown}{panRight} / screen edge: pan    Wheel: zoom    {select1} / {select2} / {cycle}: select survivor    Shift-click: add    Esc: menu';
 const NOISE_COLOR: Record<string, number> = { step: 0xd8d8d0, shot: 0xe0a45a, lure: 0x8fb4d8, alarm: 0xd85a4a };
 
 type Ord =
@@ -162,7 +161,8 @@ export class IntroScene extends Phaser.Scene {
       failed: () => this.state.status === 'failed',
       restart: () => this.scene.restart({ replay: true }),
       quit: () => this.leave(),
-      controls: () => fillHelp(HELP).split('\n'),
+      helpScene: () => 'intro',
+      present: () => this.state.survivors.map((u) => u.kind),
       hints: () => [],
       progress: () => progressOfIntro(this.state),
     });
@@ -386,7 +386,7 @@ export class IntroScene extends Phaser.Scene {
   // ---- Input ----
 
   private onBar(p: Phaser.Input.Pointer): boolean {
-    return overBar(this.registry, p.x, p.y, this.scale.width, this.scale.height) || overSquad(this.registry, p.x, p.y);
+    return overBar(this.registry, p.x, p.y, this.scale.width, this.scale.height) || overSquad(this.registry, p.x, p.y) || overHelp(this.registry, p.x, p.y);
   }
 
   private worldOf(p: { x: number; y: number }): { x: number; y: number } {
@@ -527,7 +527,8 @@ export class IntroScene extends Phaser.Scene {
   private publish(): void {
     const s = this.state;
     const lines = this.chosen().map((u) => {
-      const bits = [`${name(u)}  HP ${u.hp}`];
+      const w = activeWeapon(s, u);
+      const bits = [name(u), u.stance, WEAPON_LABEL[w] ?? w];
       if (u.order?.type === 'hold') bits.push('holding');
       if (u.order?.type === 'attack') bits.push('attacking');
       return bits.join('  ·  ');
@@ -541,7 +542,8 @@ export class IntroScene extends Phaser.Scene {
     this.registry.set('i_counters', lootCounters({ ammo: s.ammo }));
     this.registry.set('i_sel', lines.length ? lines.join('\n') : 'Nobody selected');
     const step = Math.min(s.step + 1, STEPS.length);
-    this.registry.set('i_goal', s.done || s.step >= STEPS.length ? 'Find a place to stay' : `${step}/${STEPS.length}   ${hintOf(s)}`);
+    const hintText = hintOf(s); // empty while the rescue zombie walks up: the step line waits for the freeze
+    this.registry.set('i_goal', s.done || s.step >= STEPS.length ? 'Find a place to stay' : hintText && `${step}/${STEPS.length}   ${hintText}`);
     const pending = this.pendingHold ? 'Click where to hold (right-click cancels)' : s.waiting && s.say === null ? 'Time is stopped until you give this order' : '';
     this.registry.set('i_hint', this.time.now < this.toastUntil ? this.toastText : pending);
     this.registry.set('i_banner', s.status === 'failed' ? `${failText(s)}\nPress any key to try again.` : '');
@@ -587,14 +589,14 @@ export class IntroScene extends Phaser.Scene {
   }
 }
 
-/** Screen overlay over the Intro: ammo, the current step, the selection, hints and the controls. */
+/** Screen overlay over the Intro: ammo, the current step, the selection, hints and the Help button. */
 export class IntroHudScene extends Phaser.Scene {
   private counters!: CounterRow;
   private goal!: Phaser.GameObjects.Text;
   private sel!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
-  private help!: Phaser.GameObjects.Text;
+  private help!: HelpButton;
 
   constructor() {
     super('IntroHud');
@@ -614,19 +616,12 @@ export class IntroHudScene extends Phaser.Scene {
       .text(width / 2, height * 0.35, '', { fontFamily: FONT, fontSize: '34px', color: '#ffffff', backgroundColor: '#141614d0', padding: { x: 24, y: 14 }, align: 'center' })
       .setOrigin(0.5)
       .setVisible(false);
-    this.help = this.add
-      .text(width - 16, 14, fillHelp(HELP), {
-        fontFamily: FONT,
-        fontSize: '14px',
-        color: '#a8a69e',
-        align: 'right',
-      })
-      .setOrigin(1, 0);
+    this.help = new HelpButton(this);
   }
 
   /** Text size (DESIGN §19): sizes and rows follow the option each frame, so a change in the pause menu applies at once. */
   private layout(): void {
-    this.help.setText(fillHelp(HELP)); // a key rebound in the pause menu shows at once
+    this.help.layout();
     scaleText(this.goal, 20, 10, 6);
     scaleText(this.sel, 18, 10, 6);
     scaleText(this.hint, 20, 10, 6);

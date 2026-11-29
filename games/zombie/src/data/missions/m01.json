@@ -21,7 +21,7 @@
   ],
   "bond": true,
   "hints": [
-    "Cass runs silently. Eli runs fastest (6.5 tiles/s).",
+    "Cass is silent. Eli runs fastest (6.5 tiles/s).",
     "{crouch}: crouch to move quietly and hide in bushes",
     "{takedown}: sneak up and take a zombie down silently (Cass)",
     "{lure}: throw a lure to pull zombies away (Eli)",

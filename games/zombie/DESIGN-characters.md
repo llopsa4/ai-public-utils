@@ -2,8 +2,9 @@
 
 Settled by the user on 2026-11-23 (Cass, Eli) and 2026-11-25 (Ray, June, Theo). The roster is 7
 characters; five are written here.
-Stats and names in `src/data/characters.json` are placeholders until a unit wires these in. The
-outbreak began 30 days before 2026-11-23.
+Stats live in `src/data/characters.json` and DESIGN §5; the user judges them by playing. A card's
+**Play** line names only what the game does (or DESIGN has settled). The outbreak began 30 days
+before 2026-11-23.
 
 ## Cass Mireles (Fighter), 34
 
@@ -18,7 +19,8 @@ outbreak began 30 days before 2026-11-23.
 - **Voice:** short sentences, no filler; military shorthand the player picks up over time.
 - **Play:** knife takedowns; a pistol kept for when it counts (knife only in the Intro and Mission 1;
   she takes the pistol back on arriving at Base 1, DESIGN §5). The only knife user on the roster.
-  Best stealth on the roster; notices wrong sounds.
+  Trait: **silent**, her movement makes no noise in any mode, and she is the fastest crouched and
+  crawling (DESIGN §5).
 
 ### Bio (approved 2026-11-25, DESIGN §24; `src/data/bios.json` copies it verbatim, `tests/bios.test.ts` checks)
 
@@ -54,8 +56,8 @@ outbreak began 30 days before 2026-11-23.
 - **Flaw:** ignores injury and pushes past his limit, because he has always been able to run further.
 - **Voice:** warmer and looser; runner's jargon ("split", "bonk", "the wall") that Cass finds annoying
   and then adopts.
-- **Play:** the best runner on the roster. Crouch and crawl are slow for him, but his sprint lasts longer.
-  Club and gun work best when he is rested; his hands shake less while he is moving.
+- **Play:** shared pistol + club; sees further than Cass. Trait: he runs at 6.5 tiles/s, the fastest
+  on the roster (DESIGN §5), so he is the bait in the bond technique (DESIGN §23).
 
 ### Bio (approved 2026-11-25, DESIGN §24)
 
@@ -160,8 +162,8 @@ outbreak began 30 days before 2026-11-23.
 ## Theo Nakamura (`tinkerer`), 31
 
 Card and physical description approved by the user on 2026-11-25 (survivor 5 of 7), the bio on
-2026-11-26. The numbers are not approved yet (PLAN Z91). The internal id is `tinkerer`,
-in the style of `fighter` and `scout`; the stand-in numbers are in `src/data/characters.json` (PLAN Z90).
+2026-11-26. The internal id is `tinkerer`, in the style of `fighter` and `scout`; his numbers are in
+`src/data/characters.json` and the user judges them by playing.
 
 - **History:** remote IT / software worker, at home when the outbreak began. Spent years fitting out his
   house as a prepper stash: a bunker below, cameras, wired alarms, labelled bins, a spreadsheet of stock
@@ -176,13 +178,15 @@ in the style of `fighter` and `scout`; the stand-in numbers are in `src/data/cha
   for scenarios, not people. Arc: the day he gives up the best of his kit.
 - **Voice:** fast, technical and hedged ("worst case", "statistically"), a joke when scared.
 - **Body:** wears glasses, skinny, not fit. Look only in play; the glasses have no rule.
-- **Play (placeholders until Z91; the user judges balance by playing):**
+- **Play (DESIGN §5; the user judges balance by playing):**
   - Shared pistol + **entrenching shovel** (weak melee, not a knife).
-  - Trait **Resourceful**: crates give him more, and he can break junk down into parts.
-  - Ability **Rig**: in a few seconds he places a tin-can tripwire or a noise lure from carried junk
-    (a distraction in the Commandos style).
-  - **Fragile and slow:** lowest HP on the roster (about 70), slowest walk and run, a sprint that runs
-    out fast. He needs the others to cover him; his rigging repays it.
+  - Ability **Rig**: uses the shared scrap; he builds traps in half the time and his spike pit costs
+    1 scrap instead of 2. A mission version waits for the Mission 3 design.
+  - Trait **Resourceful** (crates give him more; he breaks junk into parts): waits for the Mission 3
+    design, as he has no crates before it.
+  - **Enemy highlight** button while he is in the scene (DESIGN §5).
+  - **Fragile and slow:** lowest HP on the roster (70), slowest walk and run. A short sprint waits for
+    the Mission 3 design. He needs the others to cover him; his rigging repays it.
 - **Rich and out of power (2026-11-25):** his IT work paid for the house and the bunker. The squatters
   broke his solar device, so the bunker has no power. He is also out of food.
 - **Ray's tutor:** Ray hired him to teach June maths over video. Ray and June know his voice and face

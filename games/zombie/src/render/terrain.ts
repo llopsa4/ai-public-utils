@@ -206,9 +206,56 @@ export function wallRun(g: Grid, x: number, y: number): WallRun {
 
 export type OpeningKind = 'door' | 'window';
 
-/** The key of a door or window piece in a wall running `run`, broken or fixed. */
-export const openingKey = (kind: OpeningKind, run: WallRun, fixed: boolean): string => `${kind}_${run}_${fixed ? 'fixed' : 'broken'}`;
+/** A house's wall art: Mission 1's log cabin, or Theo's stone and timber lodge on the estate (DESIGN §26, A17). */
+export type WallSet = 'cabin' | 'lodge';
+/** The key prefix of a wall set: the cabin's keys are the plain E3 ones. */
+export const setPrefix = (set: WallSet = 'cabin'): string => (set === 'lodge' ? 'lodge_' : '');
+
+/** The key of a door or window piece in a wall running `run`, broken or fixed, in a wall set (the cabin by default). */
+export const openingKey = (kind: OpeningKind, run: WallRun, fixed: boolean, set?: WallSet): string => `${setPrefix(set)}${kind}_${run}_${fixed ? 'fixed' : 'broken'}`;
 export const wallKey = (run: WallRun): string => `wall_${run}`;
+
+/** An outbuilding on the estate: its footprint and what it is (Mission 2's garage and generator shed). */
+export interface Outbuilding extends Footprint {
+  kind?: 'garage' | 'shed';
+}
+
+/** What the estate's wall pieces are read from: the map rows, the house roof footprint and the outbuildings. */
+export interface EstateWalls {
+  map: readonly string[];
+  roof: Footprint;
+  buildings?: readonly Outbuilding[];
+}
+
+const inFoot = (b: Footprint, x: number, y: number): boolean => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h;
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+/**
+ * The wall piece on (x, y) of the estate: the outbuildings' sheet metal; the bunker room's concrete for a house wall
+ * beside a concrete floor tile (`q`) that faces no outside tile; else the lodge. Looks only.
+ */
+export function estateWallKey(e: EstateWalls, run: WallRun, x: number, y: number): string {
+  if (e.buildings?.some((b) => inFoot(b, x, y))) return `metal_wall_${run}`;
+  const near = SIDES.map(([dx, dy]) => [x + dx, y + dy] as const);
+  const concrete = near.some(([a, b]) => e.map[b]?.[a] === 'q') && near.every(([a, b]) => inFoot(e.roof, a, b));
+  return concrete ? `concrete_wall_${run}` : `lodge_wall_${run}`;
+}
+
+/** An open doorway in an outbuilding's wall: the walkable tiles on its edge, with the piece drawn there (a gap on the west or east side runs `sw`). */
+export function outbuildingDoors(e: EstateWalls): { key: string; x: number; y: number }[] {
+  const out: { key: string; x: number; y: number }[] = [];
+  for (const b of e.buildings ?? []) {
+    for (let y = b.y; y < b.y + b.h; y++) {
+      for (let x = b.x; x < b.x + b.w; x++) {
+        const side = x === b.x || x === b.x + b.w - 1;
+        const end = y === b.y || y === b.y + b.h - 1;
+        if ((!side && !end) || e.map[y]?.[x] === '#') continue;
+        out.push({ key: `${b.kind ?? 'garage'}_door_${side ? 'sw' : 'se'}`, x, y });
+      }
+    }
+  }
+  return out;
+}
 
 /** The share of wall tiles drawn with a vertical beam, and with a boarded patch (art/STYLE.md *Visual pass*). */
 const BEAM_SHARE = 0.15;
@@ -247,4 +294,15 @@ export function roofPieces(r: Footprint): { ridge: RoofPiece[]; trim: RoofPiece[
   for (let x = r.x; x < r.x + r.w; x++) for (const y of [r.y - 0.5, r.y + r.h - 0.5]) trim.push({ x, y, run: 'se' });
   for (let y = r.y; y < r.y + r.h; y++) for (const x of [r.x - 0.5, r.x + r.w - 0.5]) trim.push({ x, y, run: 'sw' });
   return { ridge, trim };
+}
+
+/** Mission 2's estate props (DESIGN §26), by map character (Base 2 too); every other cover tile is drawn as `cover`. */
+export const PROP_KEY: Readonly<Record<string, string>> = { f: 'fence', G: 'gate', s: 'solar_panel', i: 'inverter', g: 'generator', p: 'intercom' };
+
+/** The way the estate fence runs through (x, y), by the map's own characters (a gate post counts); a corner uses `se`. An `sw` piece is the `se` art flipped. */
+export function fenceRun(rows: readonly string[], x: number, y: number): WallRun {
+  const post = (c: string | undefined) => c === 'f' || c === 'G';
+  const along = post(rows[y]?.[x - 1]) || post(rows[y]?.[x + 1]);
+  const across = post(rows[y - 1]?.[x]) || post(rows[y + 1]?.[x]);
+  return across && !along ? 'sw' : 'se';
 }

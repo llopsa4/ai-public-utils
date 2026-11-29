@@ -860,9 +860,49 @@
         "h": 48
       }
     },
-    "portrait_fighter_neutral": {
+    "icon_hud_help": {
       "frame": {
         "x": 1536,
+        "y": 96,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "icon_hud_squatter": {
+      "frame": {
+        "x": 1584,
+        "y": 96,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "portrait_fighter_neutral": {
+      "frame": {
+        "x": 1632,
         "y": 96,
         "w": 256,
         "h": 256
@@ -882,8 +922,8 @@
     },
     "portrait_fighter_afraid": {
       "frame": {
-        "x": 1792,
-        "y": 96,
+        "x": 0,
+        "y": 352,
         "w": 256,
         "h": 256
       },
@@ -902,7 +942,7 @@
     },
     "portrait_fighter_determined": {
       "frame": {
-        "x": 0,
+        "x": 256,
         "y": 352,
         "w": 256,
         "h": 256
@@ -922,7 +962,7 @@
     },
     "portrait_fighter_hurt": {
       "frame": {
-        "x": 256,
+        "x": 512,
         "y": 352,
         "w": 256,
         "h": 256
@@ -942,7 +982,7 @@
     },
     "portrait_scout_neutral": {
       "frame": {
-        "x": 512,
+        "x": 768,
         "y": 352,
         "w": 256,
         "h": 256
@@ -962,7 +1002,7 @@
     },
     "portrait_scout_afraid": {
       "frame": {
-        "x": 768,
+        "x": 1024,
         "y": 352,
         "w": 256,
         "h": 256
@@ -982,7 +1022,7 @@
     },
     "portrait_scout_determined": {
       "frame": {
-        "x": 1024,
+        "x": 1280,
         "y": 352,
         "w": 256,
         "h": 256
@@ -1002,7 +1042,7 @@
     },
     "portrait_scout_hurt": {
       "frame": {
-        "x": 1280,
+        "x": 1536,
         "y": 352,
         "w": 256,
         "h": 256
@@ -1022,7 +1062,7 @@
     },
     "portrait_hunter_neutral": {
       "frame": {
-        "x": 1536,
+        "x": 1792,
         "y": 352,
         "w": 256,
         "h": 256
@@ -1042,8 +1082,8 @@
     },
     "portrait_hunter_afraid": {
       "frame": {
-        "x": 1792,
-        "y": 352,
+        "x": 0,
+        "y": 608,
         "w": 256,
         "h": 256
       },
@@ -1062,7 +1102,7 @@
     },
     "portrait_hunter_determined": {
       "frame": {
-        "x": 0,
+        "x": 256,
         "y": 608,
         "w": 256,
         "h": 256
@@ -1082,7 +1122,7 @@
     },
     "portrait_hunter_hurt": {
       "frame": {
-        "x": 256,
+        "x": 512,
         "y": 608,
         "w": 256,
         "h": 256
@@ -1102,7 +1142,7 @@
     },
     "portrait_archer_neutral": {
       "frame": {
-        "x": 512,
+        "x": 768,
         "y": 608,
         "w": 256,
         "h": 256
@@ -1122,7 +1162,7 @@
     },
     "portrait_archer_afraid": {
       "frame": {
-        "x": 768,
+        "x": 1024,
         "y": 608,
         "w": 256,
         "h": 256
@@ -1142,7 +1182,7 @@
     },
     "portrait_archer_determined": {
       "frame": {
-        "x": 1024,
+        "x": 1280,
         "y": 608,
         "w": 256,
         "h": 256
@@ -1162,7 +1202,7 @@
     },
     "portrait_archer_hurt": {
       "frame": {
-        "x": 1280,
+        "x": 1536,
         "y": 608,
         "w": 256,
         "h": 256
@@ -1182,7 +1222,7 @@
     },
     "portrait_tinkerer_neutral": {
       "frame": {
-        "x": 1536,
+        "x": 1792,
         "y": 608,
         "w": 256,
         "h": 256
@@ -1202,26 +1242,6 @@
     },
     "portrait_tinkerer_afraid": {
       "frame": {
-        "x": 1792,
-        "y": 608,
-        "w": 256,
-        "h": 256
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 256,
-        "h": 256
-      },
-      "sourceSize": {
-        "w": 256,
-        "h": 256
-      }
-    },
-    "portrait_tinkerer_determined": {
-      "frame": {
         "x": 0,
         "y": 864,
         "w": 256,
@@ -1240,7 +1260,7 @@
         "h": 256
       }
     },
-    "portrait_tinkerer_hurt": {
+    "portrait_tinkerer_determined": {
       "frame": {
         "x": 256,
         "y": 864,
@@ -1260,9 +1280,29 @@
         "h": 256
       }
     },
-    "portrait_small_fighter_neutral": {
+    "portrait_tinkerer_hurt": {
       "frame": {
         "x": 512,
+        "y": 864,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "portrait_small_fighter_neutral": {
+      "frame": {
+        "x": 768,
         "y": 864,
         "w": 72,
         "h": 72
@@ -1282,7 +1322,7 @@
     },
     "portrait_small_fighter_hurt": {
       "frame": {
-        "x": 584,
+        "x": 840,
         "y": 864,
         "w": 72,
         "h": 72
@@ -1302,7 +1342,7 @@
     },
     "portrait_small_scout_neutral": {
       "frame": {
-        "x": 656,
+        "x": 912,
         "y": 864,
         "w": 72,
         "h": 72
@@ -1322,7 +1362,7 @@
     },
     "portrait_small_scout_hurt": {
       "frame": {
-        "x": 728,
+        "x": 984,
         "y": 864,
         "w": 72,
         "h": 72
@@ -1342,7 +1382,7 @@
     },
     "portrait_small_hunter_neutral": {
       "frame": {
-        "x": 800,
+        "x": 1056,
         "y": 864,
         "w": 72,
         "h": 72
@@ -1362,7 +1402,7 @@
     },
     "portrait_small_hunter_hurt": {
       "frame": {
-        "x": 872,
+        "x": 1128,
         "y": 864,
         "w": 72,
         "h": 72
@@ -1382,7 +1422,7 @@
     },
     "portrait_small_archer_neutral": {
       "frame": {
-        "x": 944,
+        "x": 1200,
         "y": 864,
         "w": 72,
         "h": 72
@@ -1402,7 +1442,7 @@
     },
     "portrait_small_archer_hurt": {
       "frame": {
-        "x": 1016,
+        "x": 1272,
         "y": 864,
         "w": 72,
         "h": 72
@@ -1422,7 +1462,7 @@
     },
     "portrait_small_tinkerer_neutral": {
       "frame": {
-        "x": 1088,
+        "x": 1344,
         "y": 864,
         "w": 72,
         "h": 72
@@ -1442,7 +1482,7 @@
     },
     "portrait_small_tinkerer_hurt": {
       "frame": {
-        "x": 1160,
+        "x": 1416,
         "y": 864,
         "w": 72,
         "h": 72

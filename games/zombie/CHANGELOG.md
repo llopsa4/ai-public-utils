@@ -1,5 +1,41 @@
 # Dead Woods changelog
 
+- 2026-11-27: Raiders who stand on the same spot are now drawn a little apart, so you can see and click each one.
+
+- 2026-11-27: Ray and June now speak in the talk after the first base is held, and nobody talks about eating.
+
+- 2026-11-27: Every survivor has a select key: F1 Cass, F2 Eli, F3 Ray, F4 June and F6 Theo (F5 stays the browser's reload). Each squad card shows its key, now easier to read.
+
+- 2026-11-27: The Mission 2 Debrief now shows what the bunker cache gave: 12 ammo and 12 scrap.
+
+- 2026-11-27: In Help, the combat tab is called "Combat" where there is nothing to Finish, and "Combat and Finish" where there is. The Hold hint at the first base now mentions the bows.
+
+- 2026-11-27: The line that names the selected survivors no longer shows HP numbers. It shows the name, the stance and the weapon, with the same weapon names as the buttons.
+
+- 2026-11-27: The Debrief no longer closes by accident. It ignores keys and clicks for a moment after it opens, and a held key never closes it.
+
+- 2026-11-27: Help replaces the key list in the corner and the hints at the start of each scene. Press H or click the "?" button at the top right to open it; it pauses the game. Its tabs cover controls, survivors, actions, stealth, combat, traps and the scene's goal, and show only what the current scene uses. The pause menu's Controls entry is now Help.
+
+- 2026-11-27: Theo's lodge has stone and timber walls, a standing-seam roof and furnished rooms. The bunker has concrete walls, and the garage and generator shed have corrugated metal walls and open doors. Boarded and broken lodge openings have their own art.
+
+- 2026-11-27: Cass is now silent: walking makes no noise either. Cass also crouches and crawls faster than anyone.
+
+- 2026-11-27: Theo's house now looks different from the cabin. It has its own walls, windows, doors, roof and furniture, and a concrete bunker room. The garage and the generator shed have metal walls, open doorways and concrete floors. All of these are grey shapes until their art arrives.
+
+- 2026-11-27: Squatters that rise in Mission 2 and Base 2 have their own shamble, reach, chase, bite and fall animations.
+
+- 2026-11-26: Theo builds traps in half the time, and his spike pit costs 1 scrap.
+
+- 2026-11-26: Base 2 has its real start hints and the talk after the last wave. The talk about why the group heads to Theo's house is written, and will play once the story flow is joined up.
+
+- 2026-11-26: Spike pits and noise cans now work on raiders too: a pit hurts them, and a rattled can draws zombies to them.
+
+- 2026-11-26: Base 2's three fence gaps now show a broken fence section (a flat grey shape until its art arrives), and the estate fence turns to follow the east and west sides.
+
+- 2026-11-26: Mission 2 now starts with Cass's pistol and the ammo and scrap from your save, with at least 3 rounds.
+
+- 2026-11-26: Base 2 can be previewed from the "Base 1 held" page: hold Theo's house against three waves of raiders, who shoot, and break through barricades if kept out too long.
+
 - 2026-11-26: New in Mission 2: **Finish** (`N`) stops a fallen squatter from rising. Ray and June use one arrow from range; the others crouch beside the body for two seconds.
 
 - 2026-11-26: Theo's Bios tab has a finished full-body portrait.
@@ -157,3 +193,10 @@
 - 2026-11-25: Added the first forest sprites for moss, spruce trees and low bushes.
 - 2026-11-25: Added dirt, leaf litter, footpaths, Scots pines, dying birches and fern thickets to the woods, plus a tent and stone fire pit in the Intro camp.
 - 2026-11-26: Added Theo's gameplay sprites with his overstuffed backpack and solar panel, six portraits and a shovel action-bar icon.
+- 2026-11-26: Added the Finish action-bar icon and the red-cross cursor for invalid targets in Mission 2.
+- 2026-11-26: Added estate sprites for the fence, damaged sections, gate posts, solar equipment, generator, intercom, bunker door and concrete floor in Mission 2 and Base 2.
+- 2026-11-26: Added two idle sprites for living squatters and raiders, with mirrored facings in Mission 2 and Base 2.
+- 2026-11-27: Added walk, run, pistol, club and fall animations for living squatters and raiders in Mission 2 and Base 2.
+- 2026-11-27: Squatters who rise as zombies in Mission 2 and Base 2 now have their own idle sprites. Their movement, attack and fall frames are still stand-ins.
+- 2026-11-27: The Help button now has a painted question-mark icon. Cass and Eli have new three-quarter portraits in dialogue and on squad cards.
+- 2026-11-27: The Mission 2 counter for living squatters now shows a portrait of a squatter in a knit cap.

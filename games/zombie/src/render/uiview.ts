@@ -80,17 +80,20 @@ export interface LootNumbers {
   /** Mission 1: crates opened of all. */
   crates?: { opened: number; total: number };
   zombies?: number;
+  /** Mission 2: squatters still alive. */
+  squatters?: number;
   /** Base 1: the herd line ("Herd in 3:20"), already worded; empty or missing hides it. */
   herd?: string;
 }
 
-/** The counters a HUD shows, in a fixed order (ammo, food, scrap, crates, zombies, herd); missing ones are left out. */
+/** The counters a HUD shows, in a fixed order (ammo, food, scrap, crates, zombies, squatters, herd); missing ones are left out. */
 export function lootCounters(n: LootNumbers): Counter[] {
   const out: Counter[] = [{ icon: hudIconKey('ammo'), text: String(n.ammo) }];
   if (n.food !== undefined) out.push({ icon: hudIconKey('food'), text: String(n.food) });
   if (n.scrap !== undefined) out.push({ icon: hudIconKey('scrap'), text: String(n.scrap) });
   if (n.crates) out.push({ icon: hudIconKey('crate'), text: `${n.crates.opened}/${n.crates.total}` });
   if (n.zombies !== undefined) out.push({ icon: hudIconKey('zombie'), text: String(n.zombies) });
+  if (n.squatters !== undefined) out.push({ icon: hudIconKey('squatter'), text: String(n.squatters) });
   if (n.herd) out.push({ icon: hudIconKey('herd'), text: n.herd });
   return out;
 }

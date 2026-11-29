@@ -40,7 +40,7 @@
       "weapon": "pistol",
       "stopWithin": 3.4,
       "arrives": { "id": "scout", "kind": "scout", "x": 38, "y": 34, "near": 7 },
-      "zombie": { "x": 38, "y": 28, "mode": "investigate", "near": 6 },
+      "zombie": { "x": 38, "y": 28, "mode": "investigate", "near": 6, "hp": 25 },
       "needs": "shot",
       "ammoAfter": 2,
       "hint": "Eli is at the edge of the woods. Click Eli, press {weapon1} for the Gun, then left-click the zombie. Every shot uses one round.",

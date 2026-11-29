@@ -1,4 +1,5 @@
 import base from '../data/base1.json';
+import m02 from '../data/missions/m02.json';
 import { type BaseState, hungerLevel } from './base';
 import type { MissionState } from './mission';
 import { TICK_HZ } from './time';
@@ -8,7 +9,7 @@ import { TICK_HZ } from './time';
 // (`stats`, plain JSON), so the Base 1 herd checkpoint carries them and a retry keeps counting where it was.
 // `missionGrade`, `baseGrade` and the badge lists read the counters at the end of a scene.
 
-export type Scene = 'mission1' | 'base1' | 'mission2';
+export type Scene = 'mission1' | 'base1' | 'mission2' | 'base2';
 export { type Difficulty, DIFFICULTIES } from './difficulty';
 
 /** Worst to best, so a grade's index is its rank. */
@@ -16,6 +17,7 @@ export const GRADES: Readonly<Record<Scene, readonly string[]>> = {
   mission1: ['loud', 'quiet', 'ghost'],
   base1: ['scraped', 'held', 'fortress'],
   mission2: ['loud', 'quiet', 'ghost'],
+  base2: ['scraped', 'held', 'fortress'],
 };
 export const GRADE_NAME: Readonly<Record<string, string>> = {
   ghost: 'Ghost',
@@ -52,6 +54,11 @@ export const BADGES: Readonly<Record<Scene, readonly { id: string; name: string;
     { id: 'untouched', name: 'Untouched', note: 'no damage taken' },
     { id: 'swift', name: 'Swift', note: 'under 6 minutes' },
   ],
+  // Base 1's without Well fed: there is no food at Theo's house
+  base2: [
+    { id: 'noBreach', name: 'No breach', note: 'no opening or barricade destroyed' },
+    { id: 'trapper', name: 'Trapper', note: '5 or more trap kills' },
+  ],
 };
 
 export const SWIFT_SECONDS = 6 * 60;
@@ -73,7 +80,7 @@ export interface RunStats {
   shots: number; // pistol shots
   damage: number; // hit points the survivors lost
   silentKills: number; // enemies taken down silently
-  trapKills: number; // zombies a spike pit killed
+  trapKills: number; // zombies and raiders a spike pit killed
   breaches: number; // fixed openings and barricades chewed through
   starved: boolean; // somebody reached the starving level at some point
   lowest: number; // the lowest share of maximum hit points any survivor fell to (0..1)
@@ -120,7 +127,7 @@ export function observeStats(s: StatState): void {
     for (const e of s.enemies) {
       if (e.hp > 0 || !was.alive.includes(e.id)) continue;
       if (was.takedowns.includes(e.id)) st.silentKills++;
-      else if (e.side === 'zombie' && sprung.some((t) => t.x === Math.round(e.x) && t.y === Math.round(e.y))) st.trapKills++;
+      else if (sprung.some((t) => t.x === Math.round(e.x) && t.y === Math.round(e.y))) st.trapKills++;
     }
     for (const key of was.blocks) {
       if (now.blocks.includes(key)) continue;
@@ -147,7 +154,7 @@ export function missionGrade(st: Pick<RunStats, 'shots' | 'damage'>): string {
 }
 
 /**
- * Base 1 (won): Scraped by when somebody is starving or under 25% at the end, else Fortress when nothing broke
+ * A base (won): Scraped by when somebody is starving or under 25% at the end, else Fortress when nothing broke
  * through and nobody ever fell under 50%, else Held. `starving` and `lowNow` are read from the end state.
  */
 export function baseGrade(st: Pick<RunStats, 'breaches' | 'lowest'>, end: { starving: boolean; lowNow: boolean }): string {
@@ -160,7 +167,7 @@ export function missionBadges(st: Pick<RunStats, 'shots' | 'damage'>, seconds: n
   return [st.shots === 0 ? 'silent' : '', st.damage === 0 ? 'untouched' : '', seconds < SWIFT_SECONDS ? 'swift' : ''].filter(Boolean);
 }
 
-/** Badge ids earned in Base 1. Well fed needs food to be on (DESIGN §12). */
+/** Badge ids earned in a base. Well fed needs food to be on (DESIGN §12). */
 export function baseBadges(st: Pick<RunStats, 'breaches' | 'starved' | 'trapKills'>, foodOn: boolean): string[] {
   return [st.breaches === 0 ? 'noBreach' : '', foodOn && !st.starved ? 'wellFed' : '', st.trapKills >= TRAPPER_KILLS ? 'trapper' : ''].filter(Boolean);
 }
@@ -175,14 +182,22 @@ export interface Result {
   rows: [string, string][];
 }
 
-/** Mission 1 won: the counters and the crates opened (of the total) read into a result. */
+/**
+ * A mission won: the counters read into a result. Mission 1 ends with the crates opened (of the total), Mission 2
+ * with the squatters down and the bunker cache (DESIGN §26).
+ */
 export function missionResult(s: StatState): Result {
   const st = statsOf(s);
   const seconds = secondsOf(s);
   const opened = s.crates.filter((c) => c.opened).length;
   const humans = s.enemies.filter((e) => e.kind === 'human');
-  const last: [string, string] =
-    s.mission === 'm02' ? ['Squatters down', `${humans.filter((e) => e.hp <= 0).length} of ${humans.length}`] : ['Crates', `${opened} of ${s.crates.length}`];
+  const goal: [string, string][] =
+    s.mission === 'm02'
+      ? [
+          ['Squatters down', `${humans.filter((e) => e.hp <= 0).length} of ${humans.length}`],
+          ['Bunker cache', `+${m02.cache.ammo} ammo, +${m02.cache.scrap} scrap`],
+        ]
+      : [['Crates', `${opened} of ${s.crates.length}`]];
   return {
     scene: s.mission === 'm02' ? 'mission2' : 'mission1',
     seconds,
@@ -193,12 +208,12 @@ export function missionResult(s: StatState): Result {
       ['Silent kills', String(st.silentKills)],
       ['Shots', String(st.shots)],
       ['Damage taken', String(Math.round(st.damage))],
-      last,
+      ...goal,
     ],
   };
 }
 
-/** Base 1 won: the counters and the survivors' end state read into a result. */
+/** Base 1, or Base 2 (the state with waves), won: the counters and the survivors' end state read into a result. */
 export function baseResult(s: BaseState & { stats?: RunStats }): Result {
   const st = statsOf(s);
   const seconds = secondsOf(s);
@@ -208,7 +223,7 @@ export function baseResult(s: BaseState & { stats?: RunStats }): Result {
     lowNow: live.some((u) => u.hp / u.maxHp < SCRAPED_HP),
   });
   return {
-    scene: 'base1',
+    scene: s.waves ? 'base2' : 'base1',
     seconds,
     grade,
     badges: baseBadges(st, s.foodOn),

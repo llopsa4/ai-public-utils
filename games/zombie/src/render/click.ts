@@ -1,6 +1,7 @@
 /**
  * Commandos-style left click (DESIGN §1 *Mouse*): what one left click does and which cursor it earns.
  * Pure, so scenes only describe what lies under the pointer and this decides; the scenes carry out the order.
+ * A unit is picked where its figure is drawn: raiders sharing a spot are drawn apart (`spread.ts`, DESIGN §25).
  */
 
 /** What is under the pointer: a survivor, an enemy, a usable object (stove, crate, broken door or window), open ground, or nothing (off the map). */

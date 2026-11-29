@@ -4,6 +4,7 @@ import chars from '../src/data/characters.json';
 import { pickFrame } from '../src/render/figure';
 import { barButtons, finisherFor, orderFinish } from '../src/sim/abilities';
 import { baseButtons, createBase } from '../src/sim/base';
+import { createBase2, raidersLeft, stepBase2 } from '../src/sim/base2';
 import { damage } from '../src/sim/combat';
 import { type MissionSpec, type MissionState, createMission, orderMove, risenId, stepMission } from '../src/sim/mission';
 import { TICK_HZ } from '../src/sim/time';
@@ -143,4 +144,16 @@ test('the button: on every bar where there are squatters, not in a zombie-only m
   assert.ok(!has(zombies, 'cass'));
   const b = createBase();
   assert.ok(!baseButtons(b, b.survivors[0]!).some((x) => x.id === 'finish'));
+});
+
+test('Base 2: Finish stays after a wave is beaten while its bodies still count down', () => {
+  const s = createBase2();
+  for (const u of s.survivors) u.hp = u.maxHp = 1e9; // the wave rules without the fight
+  while (s.waves.stage === 'prep') stepBase2(s);
+  assert.ok(raidersLeft(s) > 0);
+  for (const e of s.enemies.filter((e) => e.kind === 'human')) damage(s, e, e.hp, 'zombie');
+  stepBase2(s);
+  assert.equal(s.waves.stage, 'prep', 'the wave is beaten');
+  assert.ok(s.bodies.some((b) => b.riseAt !== undefined), 'bodies still due to rise');
+  assert.ok(baseButtons(s, s.survivors[0]!).some((b) => b.id === 'finish'));
 });

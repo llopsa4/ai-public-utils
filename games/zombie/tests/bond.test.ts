@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import m02 from '../src/data/missions/m02.json';
 import { barButtons } from '../src/sim/abilities';
 import { addZombie, cloneBase, createBase, restoreBase, stepBase } from '../src/sim/base';
+import { createBase2 } from '../src/sim/base2';
 import { BOND, bondAim, bondPlaying, bondTargets, startBond } from '../src/sim/bond';
+import { helpTabs } from '../src/sim/help';
 import { type MissionSpec, type MissionState, createMission, stepMission } from '../src/sim/mission';
 import { TICK_HZ } from '../src/sim/time';
 import { dist } from '../src/sim/vision';
@@ -119,4 +122,15 @@ test('Base 1: the used flag is saved in the checkpoint; an older checkpoint with
   const old = cloneBase(s) as unknown as Record<string, unknown>;
   delete old.bond;
   assert.deepEqual(restoreBase(old)!.bond, { used: false, run: null });
+});
+
+test('Mission 2 and Base 2 have no bond move (DESIGN §23)', () => {
+  for (const s of [createMission(m02 as unknown as MissionSpec), createBase2()]) {
+    assert.equal(s.bond, null);
+    for (const u of s.survivors) assert.ok(!barButtons(s, u).some((b) => b.id === 'bond'), `${u.id} has a Bond button`);
+  }
+  for (const scene of ['m01', 'base1', 'm02', 'base2'] as const) {
+    const shown = helpTabs(scene, ['fighter', 'scout'], []).some((t) => t.entries.some((e) => e.text.startsWith('Bond')));
+    assert.equal(shown, scene === 'm01' || scene === 'base1', scene);
+  }
 });

@@ -103,8 +103,9 @@ reviews; **Claude never draws** (DESIGN §9). The art spec for batch 1 is below 
     preview; the manifest `status` becomes `final` in the same change.
   - *Portraits:* plain dark background, no frame (the kit frames them); the hurt mood is bloodied,
     pale and wincing; the small heads are hand-pixelled, not downscaled.
-- **Portraits:** head-and-shoulders pixel-art busts on the shared palette, at the game's gore level.
-  Superseded in size by *UI art* below (128 px large in four moods, 36 px small heads).
+- **Portraits:** head-and-shoulders pixel-art busts on the shared palette, at the game's gore level,
+  every one **three-quarter facing screen right** (user, 2026-11-27). Superseded in size by *UI art*
+  below (128 px large in four moods, 36 px small heads).
 - **Delivery:** packed PNG atlases with a JSON frame map per sheet; `manifest.json` keys map to
   frames.
 - **Batches:** batch 1 is characters only: Fighter (Cass), then Scout (Eli), then the zombie variants,
@@ -128,8 +129,9 @@ reviews; **Claude never draws** (DESIGN §9). The art spec for batch 1 is below 
   key in a corner, the ammo count as a number, the name as a tooltip; active = lit frame, disabled =
   greyed by code. 8 HUD icons at 24 px beside the numbers (food, scrap, ammo, hunger, zombie, herd,
   crate, HP). No painted words except the title logo.
-- **Portraits:** Cass and Eli, 128 px, moods neutral, afraid, determined, hurt (dialogue box);
-  hand-pixelled 36 px small heads, neutral and hurt (squad card).
+- **Portraits:** every survivor (Cass, Eli, Ray, June, Theo), 128 px, moods neutral, afraid,
+  determined, hurt (dialogue box); hand-pixelled 36 px small heads, neutral and hurt (squad card).
+  Every portrait is three-quarter facing screen right (Cass's and Eli's are redrawn to match, A21).
 - **Title:** dark woods at dusk with distant zombie silhouettes and no playable survivors, so the
   composition works as the roster grows. Keep the centre-left calm for the menu. The title uses a
   worn stencil/typewriter "Dead Woods" logo. The same background is dimmed behind the pause menu.
@@ -148,11 +150,11 @@ reviews; **Claude never draws** (DESIGN §9). The art spec for batch 1 is below 
   | `kit` (2x) | `kit_panel` 96 (insets 12), `kit_button_normal/hover/pressed/disabled/active` 96 (10), `kit_card` 96 (8), `kit_tooltip` 64 (6), `kit_slider_track` 128x24 (ends 6, 3-slice), `kit_slider_knob` 32x40, `kit_check_off/on` 40 |
   | `icon_bar` (2x) | `icon_bar_<id>` 96: knife gun club takedown carry lure hold freefire crouch eat give fix cook barricade spike can |
   | `icon_hud` (2x) | `icon_hud_<id>` 48: food scrap ammo hunger zombie herd crate hp |
-  | `portrait` (2x) | `portrait_<fighter\|scout\|hunter\|archer>_<neutral\|afraid\|determined\|hurt>` 256 |
-  | `portrait_small` (2x) | `portrait_small_<fighter\|scout\|hunter\|archer>_<neutral\|hurt>` 72 |
+  | `portrait` (2x) | `portrait_<fighter\|scout\|hunter\|archer\|tinkerer>_<neutral\|afraid\|determined\|hurt>` 256 |
+  | `portrait_small` (2x) | `portrait_small_<fighter\|scout\|hunter\|archer\|tinkerer>_<neutral\|hurt>` 72 |
   | `cursor` (1x) | `cursor_select/attack/use/move/run` 32, hot spots in the manifest (select (6,3), the rest centre (16,16)): Codex may move them to fit its drawing |
   | `title` (1x) | `title_bg` 640x360, `title_logo` 400x120 |
-  | `bio` (1x, standalone) | `bio_<fighter\|scout\|hunter\|archer>` 384x512: the Bios page figure (DESIGN §24), head to boots, feet at the bottom centre; until final the page shows the idle frame scaled up |
+  | `bio` (1x, standalone) | `bio_<fighter\|scout\|hunter\|archer\|tinkerer>` 384x512: the Bios page figure (DESIGN §24), head to boots, feet at the bottom centre; until final the page shows the idle frame scaled up |
 
   Code reads it through `src/render/ui.ts` (key lookup, `isFinal`, `nineSlice` geometry, cursor CSS).
 
@@ -292,6 +294,8 @@ props, tiles and decals keep their one-image `keys` entries.
   | `hunter` (Ray) adds | `pistol_shot` 3 (two-handed, like Cass), `bow_shot` 3 (draw and release, bow in the right hand), `hatchet` 3 |
   | `archer` (June) adds | `pistol_shot` 3, `bow_shot` 3, `club` 3 (the war club) |
   | each `zombie_<decay>_<body>` | `idle` 1, `shamble` 6 (limping walk, wander and investigate; the game plays it faster to investigate), `reach` 6 (shamble with both arms forward, near the target), `lurch` 6 (limping chase), `bite` 3, `death` 4 |
+  | `squatter` (human enemy: squatters and raiders) | `idle` 1, `walk` 4 (patrol, search, a raider's advance), `run` 4 (alert), `shot` 3 (pistol), `club` 3 (breaking a barricade or door in), `death` 4 |
+  | `squatter_turned` (the same person risen) | as a zombie key |
 
   That is 35 frames per facing for `fighter`, 33 for `scout`, 33 each for `hunter` and `archer`, 26 for each zombie key (a decay + body). The last
   `death` frame matches the `body` sprite.

@@ -91,7 +91,7 @@ function everyLine(): { speaker: string; mood?: string; text: string }[] {
 
 test('every story line has a speaker with a portrait and a mood that gives a manifest item', () => {
   const lines = everyLine();
-  assert.equal(lines.length, 82); // the herd warning has 4 edge variants of 5 lines (Z65); + m01Ambush 4, m01Rescue 15 (Z78); m01Win (4) gone since Z82; + m02Power 2, m02Meet 3 (Z93)
+  assert.equal(lines.length, 105); // the herd warning has 4 edge variants of 5 lines (Z65); + m01Ambush 4, m01Rescue 15 (Z78); m01Win (4) gone since Z82; + m02Power 2, m02Meet 3 (Z93); m02Meet 6 (Z107); + base2Leave 3 (Z94); base1Why 8, base2Leave 8 (Z108); base1Win 5 -> 9 (Z132)
   for (const l of lines) {
     assert.ok(speakerWho(l.speaker), l.speaker);
     assert.ok(['neutral', 'afraid', 'determined'].includes(l.mood ?? ''), `${l.text} mood ${l.mood}`);

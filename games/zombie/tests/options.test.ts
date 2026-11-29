@@ -57,7 +57,7 @@ test('a bad field falls back alone and the good ones are kept', () => {
 
 test('saved options read back the same', () => {
   const s = fakeStorage();
-  const o = { master: 0.5, effects: 0.25, ambience: 0, mute: true, edgeScroll: false, textSize: 150 as const, cues: false, shake: false, weather: false, keys: { crouch: 'H', hold: 'P' }, difficulty: 'hard' as const };
+  const o = { master: 0.5, effects: 0.25, ambience: 0, mute: true, edgeScroll: false, textSize: 150 as const, cues: false, shake: false, weather: false, keys: { crouch: 'O', hold: 'P' }, difficulty: 'hard' as const };
   assert.equal(saveOptions(s, o), true);
   assert.ok(s.data.has(OPTIONS_KEY));
   assert.deepEqual(loadOptions(s), o);
@@ -148,12 +148,12 @@ test('key codes name letters, digits, F-keys and the few named keys', () => {
 });
 
 test('rebinding moves an action to a free key; the old key is free again', () => {
-  const r = bindKey({}, 'crouch', 'H');
+  const r = bindKey({}, 'crouch', 'O');
   assert.ok(r.ok);
-  assert.deepEqual(r.ok && r.overrides, { crouch: 'H' });
+  assert.deepEqual(r.ok && r.overrides, { crouch: 'O' });
   const b = resolveKeys(r.ok ? r.overrides : {});
-  assert.equal(b.crouch, 'H');
-  assert.equal(actionFor(b, 'H'), 'crouch');
+  assert.equal(b.crouch, 'O');
+  assert.equal(actionFor(b, 'O'), 'crouch');
   assert.equal(actionFor(b, 'C'), null); // the old key does nothing now
   const again = bindKey(r.ok ? r.overrides : {}, 'hold', 'C'); // and can be taken by another action
   assert.ok(again.ok);
@@ -183,7 +183,7 @@ test('food actions are neither listed nor named before the main camp, and keep t
 });
 
 test('binding an action back to its default drops the override', () => {
-  const first = bindKey({}, 'crouch', 'H');
+  const first = bindKey({}, 'crouch', 'O');
   assert.ok(first.ok);
   const back = bindKey(first.ok ? first.overrides : {}, 'crouch', 'C');
   assert.deepEqual(back.ok && back.overrides, {});
@@ -208,9 +208,9 @@ test('a bar button knows which action (and so which bound key) it shows', () => 
 });
 
 test('damaged stored keys fall back: unusable ones are ignored, a doubled key resets all', () => {
-  const ok = parseOptions(JSON.stringify({ keys: { crouch: 'H', hold: 'ESC', nonsense: 'Q', fix: 5 } }));
-  assert.deepEqual(ok.keys, { crouch: 'H' });
-  const doubled = parseOptions(JSON.stringify({ keys: { crouch: 'H', hold: 'H' } }));
+  const ok = parseOptions(JSON.stringify({ keys: { crouch: 'O', hold: 'ESC', nonsense: 'Q', fix: 5 } }));
+  assert.deepEqual(ok.keys, { crouch: 'O' });
+  const doubled = parseOptions(JSON.stringify({ keys: { crouch: 'O', hold: 'O' } }));
   assert.deepEqual(doubled.keys, {});
   assert.deepEqual(parseOptions(JSON.stringify({ keys: 'x' })).keys, {});
   assert.deepEqual(parseOptions(JSON.stringify({ keys: { crouch: 'C' } })).keys, {}); // equal to the default: not stored
@@ -219,7 +219,7 @@ test('damaged stored keys fall back: unusable ones are ignored, a doubled key re
 test('a swap made through a free key survives a reload', () => {
   resetOptionsCache();
   const s = fakeStorage();
-  assert.ok(rebindKey('crouch', 'H', s).ok); // C -> H
+  assert.ok(rebindKey('crouch', 'O', s).ok); // C -> O
   assert.ok(rebindKey('hold', 'C', s).ok); // V -> C (free now)
   assert.ok(rebindKey('crouch', 'V', s).ok); // H -> V (free now): crouch and hold swapped
   resetOptionsCache();
@@ -234,8 +234,8 @@ test('a refused rebind saves nothing; reset puts every default back', () => {
   const s = fakeStorage();
   assert.ok(!rebindKey('crouch', 'V', s).ok);
   assert.equal(s.data.has(OPTIONS_KEY), false);
-  assert.ok(rebindKey('fix', 'H', s).ok);
-  assert.equal(liveKeys().fix, 'H');
+  assert.ok(rebindKey('fix', 'O', s).ok);
+  assert.equal(liveKeys().fix, 'O');
   resetKeys(s);
   assert.deepEqual(options(s).keys, {});
   assert.deepEqual({ ...liveKeys() }, defaultBindings());

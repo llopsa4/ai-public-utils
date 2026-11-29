@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type BaseState, cloneBase, createBase, restoreBase } from '../src/sim/base';
+import { createBase2, restoreBase2 } from '../src/sim/base2';
 import { type MissionState, createMission } from '../src/sim/mission';
 import { RECORDS_KEY, fileRun, loadRecords, newRecords, parseRecords, recordRun } from '../src/sim/records';
 import { SAVE_KEY, newCampaign, saveCampaign } from '../src/sim/campaign';
@@ -161,6 +162,24 @@ test('the counters travel with the herd checkpoint, so a retry keeps counting', 
   assert.equal(statsOf(back).damage, 10);
 });
 
+test('Base 2 won: Base 1 grades and badges without Well fed, and the counters survive the wave checkpoint', () => {
+  const s: ReturnType<typeof createBase2> & { stats?: RunStats } = createBase2();
+  observeStats(s);
+  s.survivors[0]!.hp -= 7;
+  observeStats(s);
+  const back = restoreBase2(cloneBase(s));
+  assert.ok(back);
+  assert.equal(statsOf(back).damage, 7);
+  statsOf(back).trapKills = TRAPPER_KILLS;
+  back.tick = 650;
+  const r = baseResult(back);
+  assert.equal(r.scene, 'base2');
+  assert.equal(r.seconds, 65);
+  assert.equal(r.grade, 'fortress');
+  assert.deepEqual(r.badges, ['noBreach', 'trapper']);
+  assert.deepEqual(r.rows.map((x) => x[0]), ['Time', 'Shots', 'Damage taken', 'Trap kills', 'Broken through']);
+});
+
 // ---- Records ----
 
 const result = (over: Partial<Result> = {}): Result => ({ scene: 'mission1', seconds: 300, grade: 'quiet', badges: ['swift'], rows: [], ...over });
@@ -202,6 +221,18 @@ test('records: parse drops what does not fit and survives garbage', () => {
   assert.equal(clean.best.mission1.normal, undefined);
   assert.equal(clean.best.base1.easy, undefined);
   assert.deepEqual(clean.badges.mission1.swift, ['normal']);
+});
+
+test('records: a slot written before Base 2 keeps what it had, and Base 2 is filed beside it', () => {
+  const old = JSON.parse(JSON.stringify(fileRun(newRecords(), result(), 'normal').records));
+  delete old.best.base2;
+  delete old.badges.base2;
+  const loaded = parseRecords(JSON.stringify(old))!;
+  assert.equal(loaded.best.mission1.normal?.grade, 'quiet');
+  assert.deepEqual(loaded.best.base2, {});
+  const filed = fileRun(loaded, result({ scene: 'base2', grade: 'held', badges: ['trapper'] }), 'hard').records;
+  assert.deepEqual(parseRecords(JSON.stringify(filed))!.best.base2.hard, { grade: 'held', seconds: 300 });
+  assert.deepEqual(filed.badges.base2.trapper, ['hard']);
 });
 
 test('records live in their own key and survive New Game; storage that throws is tolerated', () => {

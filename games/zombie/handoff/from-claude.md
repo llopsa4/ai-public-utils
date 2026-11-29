@@ -4,6 +4,146 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
 ## Working on
+- Hut grill done 2026-11-29: DESIGN §28 and PLAN rows H1–H13. For Codex later: K6 (Claude's brief) opens A23, the hut
+  art (buildings, the shared townsfolk figure with tints, winter ground and snow). Nothing to take yet.
+- Z100 (flow and save) done 2026-11-27, uncommitted; no claims held, no art keys. Code: `src/sim/campaign.ts` (stages
+  `mission2`, `base2`, `end`; `toMission2`, `toBase2`, `toEnd`, `replayBase2`; `SCENES` now `{ key, data, card }`; an old
+  `done` save reads as `mission2`), `src/sim/bios.ts`, `src/scenes/Menu.ts` (end page, `MenuData`, preview buttons gone),
+  `Mission.ts` (Mission 2 win → Base 2), `Base.ts` (wave checkpoint saved, `BaseData.restart`, Base 1 win → `base1Why` →
+  Mission 2, Base 2 win → `Hut` card → end page), `story.json` (titles `mission2`, `base2`, `end`; card `Hut`),
+  `tests/e2e/story.spec.ts`. Choices of mine for the user to judge: the new titles and the hut card text ("Ray's hut",
+  no day); the win is saved at once, so quitting during `base1Why` skips that talk; each scene still adds the
+  difficulty's ammo bonus on top of what is carried, as before; Base 2's Pause → Quit note now reads "Continue resumes
+  before wave N." Typecheck, 512 unit tests and all 5 e2e pass; the end page and hut card were checked only by e2e,
+  not by eye. Next: the user's T3 playtest.
+- Z133 (Intro rescue shot, audit 6) done 2026-11-27, uncommitted; no claims held, no art keys. While the rescue zombie
+  walks up there is no step line and Eli's attack on it is refused (silently); both come with the freeze. The gun step's
+  zombie now has 25 HP (`zombie.hp` in `intro.json`). **Audit 6 was partly wrong:** a frozen shot did not kill; the 60 HP
+  zombie took all three rounds and `ammoAfter` then reset the counter to 2. Now one round, 3 → 2. Typecheck, 509 unit
+  tests, both e2e specs and Chromium (real clicks, ticks driven by `dw.step`) pass; not yet seen by the user. Claude ran
+  it on Sonnet although the row says Opus. Open for the user: the 25 HP choice, and whether a refused early click should
+  show a line. Next: Z100 (Opus).
+  **Pending:** the Z133 row in `PLAN.md` still lacks its status (Codex holds that file for A22); add it once released.
+- Z134 (raiders drawn apart) done 2026-11-27, uncommitted; no claims held, no art keys. New pure `src/render/spread.ts`;
+  `Base.ts` draws and picks living raiders at the spread places (figure, shadow, cue, health bar, enemy highlight and
+  also Ray's Tracker ring, so it stays under its figure); sim, cones and effects unchanged. Typecheck, 507 unit tests,
+  both e2e specs and Chromium (Base 2: a real wave piled, then 4 and 10 on one tile, every one attacked by a real click
+  on its figure) pass; not yet seen by the user. Next: Z133 (Opus).
+- Z132 (Base 1 win talk, audit 12) done 2026-11-27, uncommitted; no claims held, no art keys. The user approved 9 lines in `base1Win` (Ray and June speak, no eating); the line count in `tests/dialogue.test.ts` is 105. Typecheck and 501 tests pass; e2e not rerun, not checked in Chromium. Cass's approved bio `done` entry still says "Eat, sleep" (unchanged, user to decide). Next: Z134 (Sonnet).
+- Z131 (Mission 2 squatter counter, audit 4) done 2026-11-27, uncommitted; no claims held. The Mission 2 HUD shows the
+  living squatters. New art key `icon_hud_squatter` (48 × 48, group `icon_hud`) with a grey stand-in; DESIGN §19 names
+  it. **Codex: A22 is open** (that icon, user approves it in-game). I ran `art:standins`, which rebuilt the atlases;
+  only the UI atlas gained the new cell. Typecheck, both e2e specs and Chromium (Mission 2: 12, then 10 after two
+  squatters downed through the debug hook) pass. Unit tests: 500 of 501, one wall-clock perf benchmark over in the
+  full run; all 4 perf tests pass alone. Next: Z132 (Sonnet).
+- Z130 (select keys for every survivor, audit 7) done 2026-11-27, uncommitted; no claims held, no art keys. New actions
+  `select3`–`select5` on F3, F4 and **F6** (user: not F5, the reload key), by roster order. Help's Controls line is
+  now one per roster size (two, four, five keys). Keys page rows are tighter so 28 actions fit above the buttons. The
+  squad card's key label got a light colour and dark outline (it was unreadable on the portrait). A player who had
+  already bound another action to F3, F4 or F6 gets all key bindings reset to default. Typecheck, 501 unit tests,
+  both e2e specs (run before the label colour change) and Chromium in Base 1 and Base 2 pass. Next: Z131 (Sonnet).
+- Z129 (Mission 2 Debrief cache, audit 5) done 2026-11-27, uncommitted; no claims held, no art keys. `missionResult`
+  adds a "Bunker cache" row ("+12 ammo, +12 scrap", read from `m02.cache`) after "Squatters down"; `Debrief.ts` and
+  `Mission.ts` are unchanged; `tests/mission2.test.ts` checks the row. Typecheck, 499 unit tests and both e2e specs
+  pass; Chromium showed the row on the Mission 2 Debrief (squatters downed through the debug hook). Next: Z130 (Sonnet).
+- Z128 (raiders spread on arrival, audit 13) closed 2026-11-27, uncommitted; no claims held, no art keys. **Audit 13
+  was misread:** at arrival every raider has its own tile, 1–2 tiles apart (all four sides). They pile up from about
+  5 s later, because walking units have no separation; by 15–30 s a whole wave can stand on one tile (measured with
+  survivors made unhurtable). `base2.ts` is unchanged; `tests/base2.test.ts` has a spawn-spacing test. Open for the
+  user: spread them (drawing only, or in the sim) or leave it. Typecheck and 499 unit tests pass; not checked in
+  Chromium, e2e not rerun (no source change). Next: Z129 (Sonnet).
+  **Decided (user, 2026-11-27):** drawing-only spreading, queued as Z134 (DESIGN §25 *Drawn apart*). My reading: Base 2
+  raiders only, not zombies or Mission 2 squatters.
+- Z127 (Help tab title and Hold line, audit 10, 11) done 2026-11-27, uncommitted, the user approved the wording; no claims held, no art keys. A `help.json` tab may carry `titles` per scene (`helpTabs` reads it): the combat tab is "Combat" in the Intro, Mission 1 and Base 1, "Combat and Finish" in Mission 2 and Base 2. `base1.json` Hold hint: "hold a spot with a close weapon or a bow". Typecheck, tests, both e2e and Chromium (Base 1 Help) pass. Next: Z128 (Sonnet).
+- Z126 (selection line without HP, audit 3) done 2026-11-27, uncommitted; no claims held, no art keys. The selection line in `Intro.ts`, `Mission.ts` and `Base.ts` is name, stance, `WEAPON_LABEL` of the active weapon, then the order states; no HP. Typecheck, 496 unit tests, both e2e specs and Chromium (Intro, Mission 1, Base 1) pass. Next: Z127 (Sonnet, user approves the wording).
+- Z125 (Finish while a body counts down, audit 8) closed 2026-11-27, uncommitted; no claims held, no art keys. **Audit 8 was wrong** (I had only read the code): dead raiders stay in `s.enemies`, so Finish stays on the Base 2 bar after a wave is beaten, also through the checkpoint. It is absent only before wave 1, when there are no bodies. `abilities.ts` is unchanged; `tests/finish.test.ts` has a regression test. Typecheck and 496 unit tests pass; not checked in Chromium, e2e not rerun (no source change). Next: Z126 (Sonnet).
+- Z124 (Bond only in Mission 1 and Base 1, audit 9) done 2026-11-27, uncommitted; no claims held, no art keys. `m02.json` and `base2.ts` set `bond: false`, `help.json` lists Bond only for `m01` and `base1`, and `tests/bond.test.ts` has a new test. J in Mission 2 and Base 2 arms nothing and shows the existing "No bond move here". Typecheck, 495 unit tests and both e2e specs pass; Chromium showed no Bond button on Cass's bar (Mission 2) or Eli's (Base 2). Claude's choice: code follows DESIGN §23; tell me if Bond should stay. Next: Z125 (Sonnet).
+- Z123 (Debrief input guard, audit 2) done 2026-11-27, uncommitted; no claims held, no art keys. `Debrief.ts`
+  ignores Enter, Space, Esc, clicks and Continue for `SKIP_AFTER_MS` (600 ms), and ignores key repeats for as long
+  as it is open. Typecheck, 494 unit tests and both e2e specs pass. Chromium, Mission 1 win talk: Enter held 30 s
+  left the Debrief open; Enter, Space, Esc and a click fired as it opened did nothing; a fresh Enter then closed it.
+  Next: Z124 (Sonnet).
+- Z122 (Y and N in the docs, audit 14) done 2026-11-27, docs only, no code, no claims held. DESIGN §19 now says Esc, Enter, R and the arrows are reserved, N is the rebindable Finish, and Y and N only answer the pause menu's Restart/Quit questions (Y confirms, N backs out). Claude's choice: the doc follows `keys.json`; tell me if Y and N should be reserved instead. Next: Z123 (Sonnet).
+- Z121 (squad health bar on top, audit 1) done 2026-11-27, uncommitted. `Squad.ts` `rebuild()` ends with `bringToTop(this.bars)`, so the bars draw over the card panels. No art keys, no claims held. Typecheck, 494 unit tests and both e2e specs pass. Not checked by eye in Chromium: Cass's bar on her card and the drop when she is hurt (user to confirm). Next: Z122 (Haiku, docs).
+- Z120 (play audit) done 2026-11-27; no code changed, no claims held, no art keys. Played in headless
+  Chromium (dev server, `?debug`, 1280 × 720, 100% text): Intro → Mission 1 → rescue → Base 1 (warning,
+  herd, a fail, a win) → the "Base 1 held" page → Mission 2 (speaker, highlight, a squatter rising,
+  Finish, the door scene) → Base 2 (three waves, leave talk, debrief). Each survivor's bar, the Help
+  tabs and the pause menu were read in every scene. No console errors. To speed things up, the sim was
+  driven with `dw.step`/`dw.orders`, crates were reached by moving survivors directly, and enemies were
+  killed by setting their HP to 0, so grades and kill counts are not real results. **Findings for the
+  user to triage (no fixes made):**
+  1. **Squad card health bar never shows** (bug). `Squad.ts` makes `this.bars` in `create()`, before the
+     card panels are made in `rebuild()`, so every card panel is drawn over it. Cass at 70 HP showed no
+     bar; when the graphics were brought to the front, all the bars appeared. DESIGN §17 says the card
+     is the only health display, so at the moment the player has no health bar at all.
+  2. **The Debrief closes on the first Enter, Space or click** (bug). Click or Enter while reading the
+     last dialogue line closes the Debrief at once. This happened after Mission 1 and Base 1 in this
+     run. The fail screen has a 600 ms guard (`SKIP_AFTER_MS`), but the Debrief has none.
+  3. **The selection line shows an HP number and internal weapon ids.** Bottom left of every scene:
+     "Eli HP 100 · walk · weapon pistol · lure ready", "June HP 90 · walk · weapon bow". DESIGN §17
+     (*Trimmed HUD*) says there is no HP number and that the card is the only health display. The
+     line also says "pistol" where the bar and Help say "Gun".
+  4. **Mission 2 has no squatters-left counter.** Mission 1's HUD shows the zombies left and Base 2
+     shows "n raiders left", but Mission 2's only goal is "every squatter down" and its HUD shows only
+     ammo and scrap. (DESIGN §19 names only Mission 1's counter. This is a question.)
+  5. **The Mission 2 Debrief leaves out the bunker cache.** DESIGN §26 says the cache (ammo 12, scrap
+     12) is "shown on the Debrief". The panel lists time, silent kills, shots, damage, squatters down,
+     grade and badges, but no cache line.
+  6. **Intro rescue shot (step 3): shooting before the freeze wastes rounds.** Following the hint at
+     once (click Eli, 1, click the zombie) makes Eli fire normal 25-damage shots while the zombie walks
+     in. Two rounds went (3 → 1) and the zombie lived and turned toward Eli. The freeze then still
+     asked for a shot. If the player waits for the freeze, one shot kills it (3 → 2). The hint shows
+     before the world is frozen, so a quick player hits this.
+  7. **No select keys for Ray, June and Theo.** Only `select1`/`select2` (F1/F2) exist. The squad cards
+     show a key for Cass and Eli only, and Help's Controls tab says "F1 / F2: select a survivor" with
+     four or five in the squad. Tab and the cards still work.
+  8. **Not a bug (Z125, 2026-11-27).** ~~Finish may vanish while a body is still counting down~~ (read in the code, not seen in play).
+     `finishAvailable` is true only while a live human exists. In Base 2, when the last raider of a
+     wave is killed by a zombie, its body rises 30 s later, but the Finish button is already gone
+     (the wave is beaten). The button was absent in the Base 2 prep phase and present during wave 1.
+  9. **Bond is on the bar in Mission 2 and Base 2.** DESIGN §23 says Mission 1 and Base 1. In Mission
+     2 the zombies are all outside the fence, and in Base 2 the enemies are mostly raiders, whom Bond
+     cannot target. Is this intended?
+  10. **Help tab title "Combat and Finish"** appears in Mission 1 and Base 1, where Finish does not
+      exist (its lines are rightly hidden). DESIGN §27: a tab shows only what the scene uses.
+  11. **Base 1 Help "This scene": "V: hold a spot with the knife or club"**, but Ray and June hold
+      with bows (the Combat tab says so). This is approved Z118 text, so it is only a note.
+  12. **Base 1 win talk**: only Cass and Eli speak, though four survivors are there, and Cass says
+      "Eat, sleep" while food is off at this base (DESIGN §12). Story text: the user decides.
+  13. **Base 2 raiders arrive stacked.** All four wave-1 raiders were at (40, 55) / (41, 56) when they
+      appeared. This only affects how it looks.
+  14. **DESIGN §19 versus `keys.json`.** §19 says Y and N cannot be rebound (the pause menu's confirm
+      uses them), but N is Finish's default key and `reserved` lists neither Y nor N. Change the doc or
+      the data.
+  - Matching DESIGN: the bars of every survivor in every scene (§17: Cass gains Gun and Free fire at
+    Base 1; base bars drop Takedown, Carry and Lure and add Fix, Barricade and both traps; no food
+    actions; Highlight from Theo's first line), the Help tabs per scene, the pause menu entries,
+    Theo's intercom lines and the highlight toggle, the Finish red-cross cursor and hint, the door
+    scene, the wave objective and toasts, and the Base 1 fail screen (Enter retry / R restart).
+  - **Triage (user, 2026-11-27): all 14 became PLAN rows Z121–Z133** (1 → Z121, 14 → Z122,
+    2 → Z123, 9 → Z124, 8 → Z125, 3 → Z126, 10 + 11 → Z127, 13 → Z128, 5 → Z129, 7 → Z130,
+    4 → Z131, 12 → Z132, 6 → Z133). **Codex:** A22 `icon_hud_squatter` waits for Z131's key.
+  - Not checked: dialogue portrait moods and hurt under 35% (§6), the 150% text size, the bios
+    pages, and whether a squatter's countdown number is visible.
+- Z119 (Help panel) done 2026-11-27, uncommitted; no claims held (the manifest, stand-in list and UI atlas are released). New `src/sim/help.ts` (`helpTabs`), `src/scenes/helpPage.ts`, `src/scenes/helpButton.ts`, `tests/help.test.ts`; Pause's Controls page is now Help (`PauseHooks.helpScene` / `present` / `hints` replace `controls`; `HELP_EVENT`); action `help` on H in `keys.json` (options tests now use O as the free key). Removed: the `HELP` corner text in Intro, Mission and Base and the timed start hints (`entryHint`, `startHint`); the hint arrays now feed *This scene*. **Codex: A20 is open:** `icon_hud_help` (48 × 48 source, group `icon_hud`, shown 44 px on a kit button at the top right; a "?" glyph matching the other HUD icons), inbox `art/inbox/A20/ui/icon_hud_help.png`; `art/atlas/ui.png` / `ui.json` were rebuilt, so rebuild any staged UI atlas. Next: Z120.
+- Z118 (Help text): the user approved it 2026-11-27.
+- Z118 (Help text) written 2026-11-27, uncommitted, awaiting the user's approval; no claims held, no art keys. New `src/data/help.json`. **For Z119:** `tabs[].entries[]` carry `scenes` and `text` with `{action}` placeholders for `fillHelp`; `{help}` needs the new `help` action. Survivor entries carry `who`: show only those in the scene, each headed by `traitLine(name)`. *This scene* is the goal entry plus the scene's own `hints` array (the Intro has none).
+- Z117 (Cass silent and low) done 2026-11-27, uncommitted; no claims held, no art keys. `characters.json`: Cass walk noise 0, crouch 2.5, crawl 1.2; new trait lines for Cass and Ray, new Mission 1 hint; DESIGN §12/§17 portrait wording fixed. 490 tests, typecheck, both e2e pass; lines not checked visually on the squad card. The user approved the lines. Next: Z118 (Sonnet).
+- Z115 (docs match the game) done 2026-11-27, uncommitted; docs only, no claims held, no art keys. DESIGN §5 (opening line, no "placeholders" in the stat notes); `DESIGN-characters.md` header and the Play lines of Cass (silent, fastest low), Eli (pistol + club, fastest runner; no slow crouch, longer sprint or steady hands) and Theo (Rig, Resourceful and the short sprint as DESIGN §5 has them); `art/STYLE.md` lists Theo's portraits and bio and says every portrait is three-quarter facing screen right. Bio blocks untouched; the bios test passes.
+- Z116 (drop the bar portrait) done 2026-11-27, uncommitted; no claims held, no art keys. `ActionBar.ts`: the portrait square is gone and the buttons are centred; the hunger meter is a 4 px strip above the button row, and the "meal" caption and hunger word sit left of the row. Follow-ups: `cues.ts` `barMetrics` still reserves the portrait width (buttons a little smaller than they could be); DESIGN §17 and §12 still mention the portrait and the meter under it. Typecheck, 488 tests and both e2e pass; Chromium checked Cass's bar only. Next: Z117.
+- K4 (A17 batch 2 keys and brief) done 2026-11-27, uncommitted; the manifest claim is released. The user chose the stone and timber lodge and dropped the wave props (DESIGN §26 *Looks*). 23 new env stand-ins; `m02.json` gains `walls: "lodge"`, building kinds and lodge furniture; `terrain.ts` `estateWallKey`, `outbuildingDoors`, `setPrefix`, and `openingKey` takes a wall set; `dressing.ts` `concreteAt`. Typecheck and 488 tests pass; Chromium checked Mission 2 and Base 2 (no errors); e2e not run. **Codex:** *A17 batch 2 is open* below.
+- Audit grill done 2026-11-27 (docs only, uncommitted; no claims held; no art keys yet). DESIGN §5 (Cass silent in every mode, crouch 2.5 / crawl 1.2; Tracker shows all enemies), §12, §14, §15, §19 and new §27 *Help*; PLAN rows Z115–Z120, A20, A21. **Codex: A21 is open** (below); A20 waits for Z119's `icon_hud_help` key. Next: T1 playtest, then Z115.
+- Z113 (Base 2 debrief) done 2026-11-27, uncommitted; no claims held; no art keys. Base 2 files a `base2` record and shows the debrief after the leave talk; the Records page is two columns under a plain title (no logo) and follows the text size.
+- Z91 (Theo traps better) built 2026-11-26, uncommitted; no claims held; no art keys. `characters.json` `tinkerer.rig`; `traps.ts` `trapTicks` / `trapCost(kind, who)` replace `TRAP_TICKS` / `trapCost(kind)`; new Theo trait line (awaits the user's approval). Typecheck and 485 tests pass; e2e and Chromium not run. Next: **T2 playtest** (user).
+- Z108 (story lines) done 2026-11-26, uncommitted; no claims held; no art keys. The user approved the text: `story.json` has a new `base1Why` (8 lines) and a new `base2Leave` (8 lines), and the three Base 2 hints are final; `tests/dialogue.test.ts` counts 101. Typecheck and 483 tests pass; e2e and Chromium not run (text only). **For Z100:** `base1Why` is written but nothing plays it yet. Next: **T1 playtest** (user), then Z91.
+- Z112 (squatter figure wiring) done 2026-11-26, uncommitted; no claims held (the manifest, stand-in list and atlas claim is released). New figure keys `squatter` and `squatter_turned` (atlas `squatters`, grey stand-ins), `figureKeyOf` / `hasArt` and a human walk/run branch in `render/figure.ts`; two rows added to the `art/STYLE.md` anim table. Squatters and raiders now draw as numbered grey boxes, not capsules. Typecheck and 483 tests pass; Chromium checked Mission 2 and Base 2 (posed enemies, no errors); e2e not run; not published. Next: **T1 playtest** (user).
+- Z111 (traps catch raiders) done 2026-11-26, uncommitted; no claims held; no art keys. Raiders now set off spike pits and noise cans (`traps.ts`), and pit kills of raiders count (`stats.ts`). Typecheck and 481 tests pass; e2e and Chromium not run. `barks.ts` still gives the trap-kill line for zombies only. Next: Z112.
+- Z110 (broken fence + estate brief) done 2026-11-26, uncommitted; no claims held (the manifest claim is released). New env key `fence_broken` (grey stand-in; no atlas or `standins.json` change), drawn at Base 2's six gap tiles under any barricade. **My addition:** `fence` and `fence_broken` are mirrored on the side runs in Mission 2 and Base 2 (`fenceRun` in `terrain.ts`). Your K3 brief is the *A17 is open* item below; your K2 stays planned as Z112. Typecheck and 478 tests pass; Chromium checked both scenes (6 gaps, mirrored sides, barricade on a gap, no errors); e2e not run. Next: Z111.
+- Z109 (Mission 2 carry-in) done 2026-11-26, uncommitted; no claims held; no art keys. `createMission2` (`src/sim/mission2.ts`) gives Cass her pistol, takes the save's ammo (at least 3, the difficulty bonus on top) and puts its scrap in `loot.scrap`, which the door scene adds Theo's cache to. Typecheck and 477 tests pass; e2e not rerun; Chromium checked the preview from a `done` save with 1 ammo and 7 scrap (shows 3 and 7, no errors). **For Z100:** Mission 2 ends with `s.ammo` and `s.loot.scrap` already holding carry-in plus cache, so Base 2 must not add the cache again (`newBase2` in `Base.ts` does that for the preview). Next: Z110.
+- Plan (2026-11-26, approved by the user): PLAN rows Z109–Z114 with test stops T1–T5; docs only, no code, no claims held. **Codex:** your **K3** (A17 brief) is planned as **Z110**, which also adds a `fence_broken` key for A17; your **K2** (squatter figure wiring) is planned as **Z112**. Neither is started. DESIGN changed: §5, §12 (raiders set off traps), §18, §21, §25. Next: Z109.
+- Z94 (Base 2) done 2026-11-26, uncommitted; no claims held; no art keys, no art files touched (your A19 claim stands). Preview: save of stage `done`, Continue, *Base 2 (preview)*. Code: `src/sim/base2.ts`, `src/data/base2.json`, `src/scenes/Base.ts` (`BaseData`), `PROP_KEY` moved to `src/render/terrain.ts`, `clearOfSquad` (`Squad.ts`) keeps the Base HUD text clear of five cards, raiders now shoot zombies (`ai.ts` `stepAssault`). Choices of mine for the user to judge: the numbers in the PLAN row, Finish offered (raiders killed by zombies rise as squatters do), no debrief or record, no healing between waves. The user chose that raiders kept out for 20 s break through barricades and fixed openings (DESIGN §25; `ai.shutOut` / `ai.breaking`, `breakIn` in `base.ts`, act `club`: your squatter figure may add a `club` anim, without one it shows its idle or walk). **For Z100:** start Base 2 with `changeScene(.., 'Base', { base2: true }, 'Base2')`; the scene keeps the wave checkpoint in `checkpoint2` only, so add a campaign field restored with `restoreBase2`, hand `createBase2` the end of Mission 2 (ammo, scrap, `start`; today `newBase2` adds the cache to the save's stock), and send the end of `base2Leave` to the hut placeholder (it shows "To be continued..." now). Sealed-out raiders re-plan across the 80 x 80 map on every 5th tick; not measured in the browser. Next: Z108 or Z100.
+- Z107 (Mission 2 lines) done 2026-11-26, uncommitted; no claims held; no art keys. The user approved the text; it replaces every placeholder in `story.json` (`speaker`, `m02Power`, `m02Meet`, now 6 lines with one from Cass) and the `m02.json` hints (4, one for Finish). `tests/dialogue.test.ts` line count is 85. Typecheck and 461 tests pass; e2e not rerun (data only), not checked in Chromium. **For Z100:** the §25 "why they go" talk at the end of Base 1 is still unwritten and needs the user's approval. Next: Z94.
 - Z106 (Finish action) done 2026-11-26, uncommitted; no claims held. Finish (key `N`, bar button in scenes with squatters): Ray and June spend one silent arrow from bow range, everyone else holds 2 s adjacent, crouched (`orderFinish` / `stepFinish` in `abilities.ts`; `combat.ts` `discharge` is the shared cost of a shot). Choices of mine for the user to judge: an archer with no arrows does it by hand; a hand finisher counts as crouched to guards; with several selected, an archer with arrows goes first. A player who had already bound another action to `N` gets all key bindings reset. New keys `icon_bar_finish` and `cursor_finish_no` (see A19 below); `art/atlas/ui.png` / `ui.json` were rebuilt, so rebuild any staged UI atlas. `tests/finish.test.ts` (8). Typecheck, both e2e specs and a Chromium check in Mission 2 pass (button, both pointers, both ways); of 461 unit tests one speed benchmark failed in the full run (1.9x against 2x) and all four speed tests passed alone. Next: Z107 or Z94.
 - Z105 (Zombies vs squatters) done 2026-11-26, uncommitted; no claims held; no art keys. Code: `src/sim/ai.ts` (`perceivePrey`, `zombieInSights`, `ai.prey`), `src/sim/combat.ts` (`Body.riseAt` set when a zombie kills a human), `src/sim/mission.ts` (`riseBodies`, `riseIn`, `risenId`, `Enemy.turned`), `enemies.json` `zombie.rise` 30, `src/audio/mood.ts`, the countdown label in `src/scenes/Mission.ts`; `tests/squatters.test.ts` (10). One reading beyond §26 for the user to judge in play: a squatter also shoots a zombie biting it from behind (adjacent, any side), so a lone zombie usually loses to a squatter. **For Z106:** a valid Finish target is a body with `riseAt` set; finishing deletes `riseAt` (the label goes with it). **For Codex (A19):** a risen zombie is an `Enemy` with `turned: true` and id `<squatter id>-z`; it draws with the ordinary zombie sheets until the turned-squatter sheet exists. The countdown label was not checked in Chromium. Next: Z106, Z107 or Z94.
 - Z93 (Mission 2 build) done 2026-11-26, uncommitted; no claims held (the manifest claim is released). Mission 2 plays end to end: title with a `done` save → *Mission 2 (preview)* → the estate (80 × 80, 12 squatters, 6 zombies) → Theo's speaker subtitles → last squatter down → door scene → Debrief → title (no save change; Z100 wires the flow). **For Codex (A17 open):** eight new env keys with code stand-ins, all `placeholder`: `fence` (low cube, a run of tiles), `gate` (post either side of the 4-tile gap), `solar_panel` (flat cube, rows of 7), `inverter`, `generator` (in the shed), `intercom` (post by the gate and in the concrete room), `bunker_door` (a wall tile with a door face, removed when it opens), `floor_concrete` (ground tile). No atlas or `standins.json` change. The rich house's walls, roof and furniture reuse the E3/E7 keys for now. Preview: open `/?debug` with a save of stage `done`, Continue, *Mission 2 (preview)*. **For Z105:** squatters and zombies still ignore each other. **For Z107:** every new line is marked `(placeholder)` (`story.json` `speaker`, `m02Power`, `m02Meet`, the `m02.json` hints, card `Mission2`). **For Z94:** `m02.json` holds the estate map; the HUD shows ammo and scrap only (no squatter counter). Next: Z105, Z107 or Z94.
@@ -35,7 +175,198 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
 - Design of the last two survivors (6 and 7; Theo is 5). Grill when ready, see PLAN.md *Later*.
 
 ## Requests for Codex
-- **A19 is open** (2026-11-26, Z106 done). **Approval authority: user**, in the game. Besides the squatter sheets and the turned-squatter zombie in PLAN.md: **`cursor_finish_no`** (32 × 32, group `cursor`, hot spot 16,16): the normal pointer art with a red cross on top, shown while Finish is aimed at anything but a squatter about to turn; its grey stand-in already shows in game. **`icon_bar_finish`** (96 × 96, group `icon_bar`): the Finish button, matching the other bar icons. Inbox: `art/inbox/A19/ui/<key>.png`. Preview: Mission 2 (title with a `done` save, `?debug`); the button is on every survivor's bar there (`N`).
+- **A17 batch 2 is open** (2026-11-27, K4 done; answers your K4). **Approval authority: user**, in
+  the game: first the sample, then the rest of the batch. Approving the sample does not approve the
+  batch. Rules, references and *the closing* are as in *A17 is open* below (STYLE *Environment art*
+  + *Key contract*, `art/palette.json`, alpha 0 or 255, match the approved E1–E7 and A17 art). The
+  user chose a **stone and timber lodge** for Theo's house and **dropped the wave props** (DESIGN §26
+  *Looks*). The rug is baked into the ground, as `furn_rug` is. Nothing is mirrored except the
+  lodge roof ridge and trim, which work like `roof_ridge` and `roof_trim`.
+  - **23 keys, all `placeholder` now** (the manifest holds the grey stand-ins; no atlas or
+    `standins.json` change):
+
+    | Keys | Source size, anchor | Where | Geometry |
+    | --- | --- | --- | --- |
+    | `lodge_wall_se`, `lodge_wall_sw` | 128 × 160, (0.5, 0.8) | every wall of Theo's house, outside and in (89 tiles) | the `wall_se` / `wall_sw` cell exactly: 128 × 64 base diamond, 96 source px high; faces line up with each other and the openings |
+    | `lodge_door_se_fixed`, `_broken`; `lodge_window_se_fixed`, `_broken`; `lodge_window_sw_fixed`, `_broken` | 128 × 160, (0.5, 0.8) | Base 2's openings (2 doors se; windows se and sw). No lodge door sits in an `sw` wall, so there are no `sw` door keys | as `door_<run>_*` / `window_<run>_*`: fixed = the lodge wall boarded up, broken = a walkable gap with rubble |
+    | `lodge_roof_top`, `lodge_roof_ridge`, `lodge_roof_trim` | 128 × 64 (0.5, 0.5); 96 × 64 (0.5, 0.75); 80 × 48 (0.5, 0.5) | Mission 2's closed roof (352 / 22 / 76 copies); the chimney stays `roof_chimney` | the same shapes as `roof_top`, `roof_ridge`, `roof_trim`; ridge and trim drawn as the `se` run and flipped for `sw` |
+    | `concrete_wall_se`, `concrete_wall_sw` | 128 × 160, (0.5, 0.8) | the bunker room's inner walls (12 tiles; the house's outer wall stays lodge) | the wall cell; bare poured concrete |
+    | `metal_wall_se`, `metal_wall_sw` | 128 × 160, (0.5, 0.8) | the garage (52,42, 7 × 7) and the generator shed (21,43, 5 × 4), 34 tiles | the wall cell; corrugated sheet metal on a low concrete-block footing |
+    | `garage_door_sw` | 128 × 160, (0.5, 0.8) | the garage's west doorway, 3 tiles in a row (52,44–46) | an `sw` cell with the wall open: the shutter rolled into a box at the top, side rails, nothing low (walkable); ends cut straight so three join |
+    | `shed_door_sw` | 128 × 160, (0.5, 0.8) | the shed's east doorway (25,44) | an `sw` cell: a door frame with the door hanging open against the jamb, the gap walkable |
+    | `lodge_bed`, `lodge_sofa` | 128 × 88, (0.5, 0.64) | a bedroom (29,25); the big room (47,37) | the footprint of `furn_bed` |
+    | `lodge_table` | 112 × 88, (0.5, 0.68) | the hall (33,35) | as `furn_table` |
+    | `lodge_kitchen` | 96 × 112, (0.5, 0.85) | (29,37), against a wall | a counter with a sink and cupboards, waist high |
+    | `lodge_shelves` | 80 × 160, (0.5, 0.88) | 3 copies, one in the bunker room | as `furn_shelves` |
+    | `lodge_rug` | 160 × 80, (0.5, 0.5) | under the table (34,34), flat | as `furn_rug`: a flat decal, no height |
+
+  - **First sample: `lodge_wall_se`** (it sets the lodge look and has the most copies). Preview in
+    Mission 2 on the south front (y 39), with a survivor beside it and the roof open, and in Base 2
+    beside a broken lodge window still drawn as a stand-in. Stop for the user's verdict. If the
+    verdict changes the look, carry it into every other lodge prompt.
+  - **Then, in one preview:** the other 22. In Mission 2, show the closed roof from outside, then
+    open it by walking a survivor in to show the furniture and the bunker room, then the garage
+    doorway and the shed. In Base 2, show one door and one window broken, and the same two fixed (`X`).
+  - **Preview setup:** `/?debug` with a save of stage `done`, Continue, *Mission 2 (preview)* or
+    *Base 2 (preview)*. `art/inbox/A17-K4/check-standins.mjs` (dev server on port 5391, output folder
+    as its argument) starts both scenes, counts each key's sprites and takes shots. Stand-in
+    baseline: Mission 2 lodge walls 56 se + 33 sw, concrete 9 + 3, metal 24 + 10, garage door 3,
+    shed door 1, furniture 7 upright; Base 2 the same walls plus lodge door se broken 2, window se
+    broken 3, window sw broken 4; no errors. Shots: `art/inbox/A17-K4/review/`.
+  - **Paths:** `art/inbox/A17-2/env/<key>.png` at the exact size; prompts in
+    `art/inbox/A17-2/prompt.txt`; review shots in `art/inbox/A17-2/review/`. After approval:
+    `npm run art:pack -- A17-2`, status `final` in the same change, a PROVENANCE line, typecheck,
+    unit tests and a Chromium check in Mission 2 and Base 2. Claim the manifest and atlas first
+    (I hold neither).
+  - **Prompts** (built-in imagegen, one call per sprite; add *the closing* to each). The **lodge
+    look**, shared by every `lodge_*` wall, opening and roof prompt: "a wealthy prepper's stone and
+    timber lodge in the woods: a waist-high base of grey fieldstone (#4b5358, #646e73, #818d91) with
+    dark mortar, above it dark stained horizontal timber boards (#302724, #45362d, #5e4839), well
+    built and only lightly weathered."
+    - `lodge_wall_se`: Generate one isolated game sprite of one straight wall section in the lodge
+      look, exactly one tile long, running down-right at the 2:1 isometric angle, matching the
+      footprint and height of the reference `wall_se.png`: the fieldstone base and the timber
+      boards above, a dark timber cap along the top, both ends cut straight so copies join into one
+      continuous wall. No window, no door. The closing.
+    - `lodge_wall_sw`: the same, running down-left (reference `wall_sw.png`); light from the same
+      side as `lodge_wall_se`, not mirrored.
+    - `lodge_door_se_fixed`, `lodge_window_se_fixed`, `lodge_window_sw_fixed`: the matching lodge
+      wall with a dark timber door or a window, boarded over with nailed planks, faces lined up with
+      the lodge wall. `_broken`: the same wall with the door or window smashed open into a walkable
+      gap, splintered boards and stone rubble on the ground.
+    - `lodge_roof_top`, `_ridge`, `_trim`: a dark grey metal standing-seam roof (#24272a, #363b3f,
+      #4b5358) with even seams, in the shapes of `roof_top.png`, `roof_ridge.png`, `roof_trim.png`.
+    - `concrete_wall_se`, `_sw`: one wall section of bare poured concrete (#646e73, #818d91,
+      #a1adb0) with faint form-tie dots and seams, otherwise as the lodge wall of the same run.
+    - `metal_wall_se`, `_sw`: one wall section of corrugated sheet metal (#3b4433, #505b40, #646e73,
+      vertical ribs, a few rust streaks #704143) on a low grey concrete-block footing.
+    - `garage_door_sw`: one tile of an open garage doorway in the corrugated metal wall, running
+      down-left: the roll-up shutter rolled up into a box under the top edge, side rails, the
+      opening clear down to the ground; ends cut straight so three copies make one wide doorway.
+    - `shed_door_sw`: one tile of the corrugated metal wall, running down-left, with an open
+      doorway and a plain metal door hanging open against its frame.
+    - `lodge_bed`: a large wooden double bed with a grey wool blanket, slept in. `lodge_sofa`: a worn
+      dark leather sofa. `lodge_table`: a long heavy timber dining table with two benches.
+      `lodge_kitchen`: a timber kitchen counter with a steel sink and cupboard doors.
+      `lodge_shelves`: a tall steel supply rack, mostly emptied, a few cans and a water jug left.
+      `lodge_rug`: a flat woven rug in muted rust and grey, seen from above at the isometric angle,
+      no height.
+- **A21 Cass and Eli portraits** (2026-11-27, open; DESIGN §5, user). **Approval authority: user**, in
+  the game (dialogue box and squad cards): first the sample **`portrait_fighter_neutral`**, then the
+  rest in one preview. Approving the sample does not approve the batch. Every dialogue portrait must
+  share one angle: **three-quarter, head and body turned toward screen right**, like the installed
+  Ray, June and Theo portraits (`art/frames/ui/portrait_hunter_*`, `portrait_archer_*`,
+  `portrait_tinkerer_*`). Cass's and Eli's current portraits are near-frontal; redraw them at that
+  angle, keeping each identity, mood, crop, size and palette as now. Keys: `portrait_fighter_*` and
+  `portrait_scout_*` (neutral, afraid, determined, hurt; 256) and `portrait_small_fighter_*`,
+  `portrait_small_scout_*` (neutral, hurt; 72). Check the squad-card face crop (`squadPortrait`) still
+  frames the face. Inbox `art/inbox/A21/ui/<key>.png`; install with `npm run art:pack -- A21`.
+- **A17 is open** (2026-11-26, Z110 done; answers your K3). **Approval authority: user**, in the game:
+  first the sample, then the rest of the batch. Approving the sample does not approve the batch.
+  Rules: `art/STYLE.md` *Environment art* + *Key contract*; `art/palette.json`, alpha 0 or 255. Match
+  the approved E1–E7 art in `art/frames/env/`: same pixel density, chunky hard clusters, no
+  dithering, no outline halo, no cast shadows, overcast light.
+  - **Batch: nine keys.** `fence`, `fence_broken` (new), `gate`, `solar_panel`, `inverter`,
+    `generator`, `intercom`, `bunker_door`, `floor_concrete`. The rest of PLAN row A17 (garage and
+    shed looks, the rich house's own walls, roof and furniture, wave props) has no keys yet and is
+    **not** in this batch.
+  - **Both fence runs:** code now mirrors `fence` and `fence_broken` (flipX) on the east and west
+    sides, in Mission 2 and Base 2. Draw only the **se** run (down-right on screen). Keep the left/right
+    face contrast weak so the mirrored piece still reads as overcast daylight.
+  - **Fence geometry** (128 × 112, anchor 0.5, 0.714; tile centre at (64,80)): the base line runs
+    from (32,64) to (96,96), the midpoints of the tile's up-left and down-right edges, so neighbours
+    join 64 × 32 px apart. At most 48 source px above that line (waist high: it is cover, not a
+    wall). Put a post at the tile centre. The four corners use the same se piece, which leaves a
+    half-tile gap toward the side run: show a corner in the sample, and tell me if it needs its own key.
+  - **First sample: `fence`** (the riskiest: about 160 copies). Preview in Mission 2 on the north
+    run, a side run (mirrored) and one corner, beside a survivor. Stop for the user's verdict.
+    If the feedback changes the look, carry it into the other prompts.
+  - **Then**, in one preview: the other eight. Mission 2 shows all but `fence_broken`; Base 2 shows
+    that at three gaps (north at (40,16), west at (18,36), east at (62,36)), with one barricade built
+    on a gap so both read together.
+  - **Preview setup:** `/?debug` with a save of stage `done`, Continue, *Mission 2 (preview)* or
+    *Base 2 (preview)*. `art/inbox/A17-baseline/check-browser.mjs` already starts both scenes.
+  - **Paths:** `art/inbox/A17/env/<key>.png` at the exact size; prompts in `art/inbox/A17/prompt.txt`;
+    review shots in `art/inbox/A17/review/`. After approval: `npm run art:pack -- A17`, status
+    `final` in the same change, a PROVENANCE line, typecheck, unit tests and a Chromium check in
+    Mission 2 and Base 2.
+  - **Prompts** (built-in imagegen, one call per sprite). *The closing*, added to every prompt:
+    "Crisp hand-crafted native-resolution pixel art with sharp hard-edged pixel clusters, no
+    dithering, even soft overcast daylight, serious muted survival game. Fixed 2:1 isometric camera.
+    No cast shadow, ground, outline halo, text or scene; one object fully inside the canvas with
+    margin and true transparency outside." Style references in `art/frames/env/`: `wall_se.png`,
+    `barricade.png`, `cover.png`, `floor_wood.png`.
+
+    `fence`: Generate one isolated game sprite of a straight section of a waist-high security fence
+    around a prepper's estate, running down-right at the 2:1 isometric angle and exactly one tile
+    long: a dark steel post (#363b3f, #4b5358) in the middle and close-set weathered timber boards
+    (#45362d, #5e4839, #785c46) on two rails. Both ends are cut straight so copies join into one
+    continuous fence. Sturdy and well built, no barbed wire. The closing.
+
+    `fence_broken`: the same fence section smashed flat: two splintered post stumps at most ankle
+    high at the same end points, and boards lying flat along the line, mostly within the tile. Same
+    colours. It must read as an open, walkable gap, not as cover. The closing.
+
+    `gate` (48 × 144, anchor 0.5, 0.95): Generate one tall square steel gate post of that fence, dark
+    grey (#363b3f, #4b5358, #646e73) with a rust streak (#704143) and an empty hinge bracket. The
+    same sprite stands at both sides of the opening, so it is symmetric. The closing.
+
+    `solar_panel` (128 × 96, anchor 0.5, 0.667): Generate one ground-mounted solar panel on a low
+    metal frame, tilted, its long edge running down-right, filling most of one isometric tile: dark
+    blue-grey cells (#363b3f, #4b5358) in a pale frame (#818d91), several panes cracked and smashed.
+    Seven stand in a row, so keep a small gap to the next. The closing.
+
+    `inverter` (56 × 80, anchor 0.5, 0.9): Generate one waist-high weatherproof inverter cabinet on a
+    short stand, pale grey (#818d91, #a1adb0), its door bashed in and hanging, cut cables (#24272a).
+    No lights, no lettering. The closing.
+
+    `generator` (128 × 112, anchor 0.5, 0.714): Generate one diesel generator on a skid, filling most
+    of one isometric tile: a boxy dull olive-grey engine housing (#505b40, #565342) in a steel tube
+    frame (#4b5358) with an exhaust pipe and a fuel cap. The closing.
+
+    `intercom` (40 × 112, anchor 0.5, 0.95): Generate one thin metal post carrying a small weathered
+    intercom box with a slotted speaker and one button (#646e73, #818d91, #24272a). Battery powered,
+    no cable, no screen. The closing.
+
+    `bunker_door` (128 × 160, anchor 0.5, 0.8): Generate one full wall tile with a heavy steel blast
+    door set in its left long face, with the same block size, height and face lines as the reference
+    `wall_se.png`: concrete (#646e73, #818d91) around a dark riveted door (#363b3f, #4b5358) with a
+    wheel handle. Fully opaque. The closing.
+
+    `floor_concrete` (128 × 64, anchor 0.5, 0.5): Generate one flat 2:1 isometric diamond floor tile
+    of bare poured concrete (#565342, #646e73, #77745a), low contrast, faint stains and hairline
+    cracks, seamless beside copies of itself, no border or edge shading, transparent corners.
+- **A19 figures are open** (2026-11-26, Z112 done; answers your K2). **Approval authority: user**, in the
+  game: each step below stops for the verdict, and approving a sample does not approve its batch.
+  Rules: `art/STYLE.md` *Art spec*, *Drawing rules for every figure* and *Atlas contract*.
+  - **Keys** (atlas `squatters`, both): `squatter` (every human enemy: Mission 2 squatters and Base 2
+    raiders) and `squatter_turned` (the same person risen: same body and clothes, same letter of the
+    **fresh** look of *Zombie decay*). One body for each; no variants.
+  - **`squatter`**, per drawn facing (19 frames, 38 in all): `idle` 1; `walk` 4 (patrol, search, a
+    raider's advance); `run` 4 (alert); `shot` 3 (pistol: aim, fire, recoil, two-handed like the
+    survivors); `club` 3 (the swing that breaks a barricade or door in, in Base 2; the short plain
+    club of *Held items*, in the right hand, never stowed on the body); `death` 4. A pistol is in the
+    right hand or holstered outside the shot; say which you chose with the sample.
+  - **`squatter_turned`**, per drawn facing (26 frames, 52 in all): `idle` 1, `shamble` 6, `reach` 6,
+    `lurch` 6, `bite` 3, `death` 4, as every zombie key (limp and lopsided stance included, its own
+    way, not one of bodies a/b/c). No weapon.
+  - **Looks:** not settled in DESIGN beyond "hostile human squatters"; propose it with the sample. It
+    must read apart from the survivors (Cass charcoal and olive, Eli blue-grey and navy) and from the
+    zombie crowd at game size. Death rows: the survivor box for `squatter`, the zombie box for
+    `squatter_turned`.
+  - **Cell:** the sheet is at `scale: 1` with grey stand-ins. Set `atlases.squatters.scale` to 2 in
+    the change that packs the first 2x art (128 × 128, anchor (64,112), about 96–100 source px tall);
+    the packer redraws the other stand-ins.
+  - **Order:** (1) `squatter` `idle_se_0` + `idle_ne_0`; (2) the rest of `squatter`; (3)
+    `squatter_turned` idle SE + NE; (4) the rest of it. Until its SE idle is real art, a risen squatter
+    keeps drawing as an ordinary crowd zombie (`hasArt` in `src/render/figure.ts`).
+  - **Status:** `final` per key in the change that installs its last frame.
+  - **Preview setup:** `/?debug` with a save of stage `done`, Continue, *Mission 2 (preview)*;
+    *Base 2 (preview)* for raiders. To pose them, freeze `scene.tickOnce`, edit `scene.state`
+    (an enemy's `path`, `act = {kind: 'shot'|'club', tick}`, `ai.mode`, `hp = 0`; push an enemy with
+    `kind: 'zombie', turned: true` for the risen one) and call `scene.sync(1)`.
+  - **Paths:** `art/inbox/A19/<key>/<anim>_<facing>_<n>.png`; install with `npm run art:pack -- A19`.
+- **A19 Finish UI** (2026-11-26, done: installed by you; Z106 done). **Approval authority: user**, in the game. Besides the squatter sheets and the turned-squatter zombie in PLAN.md: **`cursor_finish_no`** (32 × 32, group `cursor`, hot spot 16,16): the normal pointer art with a red cross on top, shown while Finish is aimed at anything but a squatter about to turn; its grey stand-in already shows in game. **`icon_bar_finish`** (96 × 96, group `icon_bar`): the Finish button, matching the other bar icons. Inbox: `art/inbox/A19/ui/<key>.png`. Preview: Mission 2 (title with a `done` save, `?debug`); the button is on every survivor's bar there (`N`).
 - **A18 Highlight icon** (2026-11-26, open): the key is **`icon_bar_highlight`** (96 × 96, group `icon_bar`), a grey stand-in for now. It is the action-bar toggle for Theo's enemy highlight (DESIGN §5): it shows every enemy as an outline through walls. Match the other `icon_bar` art; suggestion: a pair of glasses, or a figure outline seen through a wall. **Approval authority: user**, in the game. To see it before Theo exists: open `?debug`, set `dw.state.theoOnAir = true` and select a survivor. Inbox: `art/inbox/A18/ui/icon_bar_highlight.png`. `art/atlas/ui.png` and `ui.json` were rebuilt for the stand-in.
 - **STOP the old A15 crop task (user, 2026-11-25).** Cancelled: do not finish it, discard any crops,
   install nothing from it, and release any A15 claim. Take the new **A15 Bio figures** item at the
@@ -367,4 +698,7 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
     the Mission 1 house.
 
 ## Taken from Codex
+- K4 A17 remaining estate art (2026-11-27), done: the item *A17 batch 2 is open* under *Requests for Codex*.
+- K2 A19 figure wiring and brief (2026-11-26), done: the item *A19 figures are open* under *Requests for Codex*.
+- K3 A17 estate art brief (2026-11-26), done: the item *A17 is open* under *Requests for Codex*.
 - K1 E2 woods brief (2026-11-25), done: the item *E2 woods* under *Requests for Codex* above.

@@ -21,7 +21,8 @@ cancels a pending command or targeting mode (V, L, B, T, X). The cursor shows wh
 **Camp hub + linear missions.** At the camp the player spends scavenged resources on upgrades and
 deals with the dead, then starts the next story mission; a mission ends in a debrief and returns to
 the camp. The camp relocates to new bases at story points (later). Camp defense for now: see §12;
-timed waves may come later.
+timed waves may come later. **From Ray's hut on** (user, 2026-11-29) the camp is a Frostpunk-style
+town-builder with wave nights and missions sent from it: §28.
 
 ## §3 Mission time model
 Real time with a **plain pause** (Space). While paused the player can inspect vision cones and select
@@ -34,9 +35,9 @@ small mission (vision cones, crouch, one ability per survivor, loot crates, 2 zo
 extract zone). Grey placeholders only.
 
 ## §5 Survivors
-The roster will have 7 characters; the user is still designing them. The slice starts with two
-placeholder roles (renamable): **Fighter** (silent melee takedown, carry bodies) and **Scout** (throws
-a noise lure, sees further, crouches faster).
+The roster will have 7 characters; five are designed (Cass, Eli, Ray, June, Theo). The slice starts
+with two roles: **Fighter**, Cass (silent melee takedown, carry bodies), and **Scout**, Eli (throws a
+noise lure, sees further).
 
 Weapons (2026-11-23): the Fighter carries only a **knife** (pistol removed). The Scout carries a
 **gun** (pistol; replaces the bow) and a weak **club** (adjacent, 15 damage, silent, 1 s) for when
@@ -55,8 +56,13 @@ a two-handed grip centred in front of the chest (art/STYLE.md).
 (hints, dialogue speakers, squad cards, options and keys pages, barks), never "Fighter"/"Scout";
 internal ids stay `fighter`/`scout`. Each has one passive trait, always on: **Cass runs silently**
 (run noise radius 0), and **Eli runs at 6.5 tiles/s**, the fastest survivor. Each trait shows as a
-line on the squad card on hover and in a Mission 1 start hint. Together they have the bond
+line on the squad card on hover and in Help (§27). Together they have the bond
 technique (§23).
+
+**Cass is silent** (user, 2026-11-27, supersedes "runs silently"): her movement makes no noise in
+any mode (run and walk noise radius 0; crouch and crawl are 0 for everyone), and she is the fastest
+crouched (2.5 tiles/s) and crawling (1.2). Her trait line says so. Gunshots and other actions still
+make their noise.
 
 **Ray and June** (user, 2026-11-25): survivors 3 and 4, a Dakota father and daughter who join at the
 end of Mission 1 (§16) and are playable from Base 1 on. Cards in `DESIGN-characters.md`. Internal ids
@@ -68,9 +74,9 @@ other they use their Dakota names, *Tahca Wanyaka* and *Wakpa Win*, only inside 
   walks over that tile to pick it up.
 - **Melee:** Ray a **hatchet** (range 1.5, 30 damage, silent, 1.5 s); June a **war club** (range 1.5,
   25 damage, silent, 1 s). Cass stays the only knife user; Ray's belt knife is part of his look only.
-- **Traits:** Ray, **Tracker**: zombies within 6 tiles of him always show as faint markers, even
+- **Traits:** Ray, **Tracker**: enemies within 6 tiles of him (zombies and humans; user, 2026-11-27) always show as faint markers, even
   behind walls and outside cones. June, **Quick draw**: her bow cooldown is 0.75 s.
-- **Starting numbers** (placeholders; the user judges balance by playing): Ray 110 HP, vision 7; June 90 HP, vision 7; both walk 3, Ray runs 5 and June 5.5 (Eli stays the fastest at 6.5). They live in `src/data/characters.json`.
+- **Starting numbers** (the user judges balance by playing): Ray 110 HP, vision 7; June 90 HP, vision 7; both walk 3, Ray runs 5 and June 5.5 (Eli stays the fastest at 6.5). They live in `src/data/characters.json`.
 - The bond technique (§23) stays Cass + Eli only.
 
 **Theo Nakamura** (user, 2026-11-25): survivor 5 of 7, the prepper. Card in `DESIGN-characters.md`; id
@@ -78,11 +84,15 @@ other they use their Dakota names, *Tahca Wanyaka* and *Wakpa Win*, only inside 
 IT worker who is anxious and over-prepared, and rich. Ray hired him as June's maths tutor over video.
 He is sealed in the bunker of his own prepped house, which hostile human squatters hold, and **joins the
 squad when the bunker door opens at the end of Mission 2** (§25; this replaces "one base visit first").
-Placeholders, numbers set in Z91:
+His numbers live in `src/data/characters.json`; the user judges them by playing.
 - **Weapons:** the shared pistol + an **entrenching shovel** (weak melee, not a knife).
-- **Trait Resourceful:** crates give him more; he can break junk down into parts.
-- **Ability Rig:** places a tin-can tripwire or a noise lure from carried junk in a few seconds.
-- **Fragile and slow:** about 70 HP, slowest walk and run on the roster, a short sprint.
+- **Ability Rig** (user, 2026-11-26): uses the **shared scrap**; there is no junk item. For now Theo
+  **builds traps in half the time** and **his spike pit costs 1 scrap** instead of 2 (PLAN Z91). A
+  mission version of Rig is designed with Mission 3.
+- **Trait Resourceful** (crates give him more; he breaks junk down into parts): waits for the
+  Mission 3 design, as he has no crates before it (user, 2026-11-26).
+- **Fragile and slow:** about 70 HP, slowest walk and run on the roster. The current stats stay; the
+  short sprint waits for the Mission 3 design (user, 2026-11-26).
 - Glasses are a look only. The bond technique stays Cass + Eli only.
 - **Enemy highlight** (user, 2026-11-25): whenever Theo is in the scene, an action-bar button (and a
   key) toggles it: every zombie and every human is drawn as a coloured outline glow through walls,
@@ -158,8 +168,8 @@ Resources are what the player carries over from Mission 1.
 - **Fix:** 2 broken windows and 1 broken door are passable gaps, marked on the map. A survivor
   clicks one, works 3 s and spends 1 scrap; the fixed opening blocks zombies (HP 100, chewed like a
   barricade). Barricades (`B`, 1 scrap per segment) stay for the open yard.
-- **Hunger:** each survivor has a hunger timer of 8 min, shown as a meter on their portrait in the
-  action bar. At 2 min left it turns yellow and the survivor says "I need to eat something."; at
+- **Hunger:** each survivor has a hunger timer of 8 min, shown as a meter above the action bar's
+  buttons. At 2 min left it turns yellow and the survivor says "I need to eat something."; at
   30 s it flashes red. At 0 the survivor starves: −1 HP every 3 s and speed × 0.7 until fed.
 - **Cook:** at the stove in the house, 6 s and 1 food make 1 meal, held by the cook (at most 1 meal
   per survivor). **Eat** (action bar) resets that survivor's hunger to 8 min and heals them +60 HP;
@@ -168,6 +178,8 @@ Resources are what the player carries over from Mission 1.
   **Spike pit** (2 scrap): the first zombie to step on it takes 60 damage; re-arming costs 1 scrap.
   **Noise can** (1 scrap): rings a noise of radius 6 when a zombie walks through, pulling others
   there and warning the player.
+  **Raiders set off both traps too** (user, 2026-11-26, PLAN Z111): a spike pit hurts a raider as it
+  does a zombie, and a raider walking through a noise can rattles it, drawing zombies onto them.
 - **Roamers:** 3 zombies at the start; one more wanders in every 90 s, at most 4 alive.
 - **The herd:** at 5:00 the Scout warns (dialogue) that a herd is coming from the north, and a red
   arrow marks the north edge. At 7:00, 18 zombies (§12 *Four survivors*) enter from the north over 60 s and head for the
@@ -180,8 +192,8 @@ Resources are what the player carries over from Mission 1.
   player chooses **Retry from the warning** (a checkpoint of the whole Base state taken at 5:00) or
   **Restart Base 1** (2026-11-23). Built 2026-11-24: Enter retries, R restarts, no auto-restart once a
   checkpoint exists; before the warning any key restarts as before.
-- **Guidance** (2026-11-23): at the start, 4–5 short timed key hints (Fix, Cook and Eat, Traps,
-  Barricade, hunger), as in Mission 1, re-readable on the pause menu's Controls page (§19). An
+- **Guidance** (2026-11-23; hints moved into Help, §27, 2026-11-27): the base's key tips (Fix,
+  Traps, Barricade) live in Help's *This scene* tab, not as timed hints on screen. An
   objective line at the top reads "Prepare the house", then from the warning "Survive the herd: n
   left". The herd stays a surprise until the warning.
 - **Start position** (user, 2026-11-25): Base 1 starts with each survivor on the tile and facing
@@ -199,7 +211,7 @@ Resources are what the player carries over from Mission 1.
   meter, no stove, Cook, Eat or Give, and no hunger hint. The code stays in place, off by a base
   setting, for the hut, where food management first happens (§25). Fixing, barricades and traps stay.
   The "Prepare the house" objective, the herd and the win are unchanged. This also takes the hunger
-  parts out of the Base 1 *Guidance* hints, the hunger meter on the action-bar portrait (§17) and the
+  parts out of the Base 1 *Guidance* hints, the hunger meter on the action bar (§17) and the
   squad panel, the hunger option label (§19) and the hunger times per difficulty (§21), for these bases.
 - **Food is hidden until the main camp** (user, 2026-11-26): no food mechanic shows anywhere before
   Ray's hut (§25), missions included: no food counter, no food in crate pops, no cooking keys in help
@@ -238,17 +250,19 @@ Starting values, tuned in the playtest:
 | Crawl | 0.8 | 0 |
 
 Crouched and crawling survivors can hide in bushes and low cover; enemies look past them unless
-adjacent. The Scout crouches faster (2.2) than the Fighter. Speeds apply to the slice's Fighter;
-other characters may differ later. Traits (§5, 2026-11-25): Cass's run noise is 0; Eli runs at 6.5.
+adjacent. The table holds the shared values; each survivor's own speeds are in
+`src/data/characters.json` (§5). Cass (2026-11-27): no movement noise in any mode, crouch 2.5,
+crawl 1.2, the fastest at both; Eli runs at 6.5 and crouches at 2.2.
 
 ## §15 Story flow and Intro (2026-11-23)
-New Game → **Intro** → **Mission 1** (§16) → **Base 1** (§12) → "To be continued...". The Intro is
+New Game → **Intro** → **Mission 1** (§16) → **Base 1** (§12) → **Mission 2** → **Base 2** (§25) → Ray's hut card →
+"To be continued..." (§18; built by Z100). The Intro is
 the improvised woods camp (tent, fire) right after a fight, and doubles as the tutorial in 4 gated
 steps, each waiting for the player: (1) select a survivor and left-click the ground to move, (2) Fighter knife
 attack on a zombie, (3) Scout shoots a zombie (using scarce ammo), (4) Hold order (`V`) facing the
 woods to stop a last zombie. Dialogue (§6) plays between steps: they are out of ammo and food and
 must find a place to stay; the Scout has spotted a house in the woods. Crouch, takedown, lure and
-carry are taught by short hints when Mission 1 starts.
+carry are explained in Help (§27); the four tutorial steps stay on screen.
 
 **New start** (user, 2026-11-25, supersedes the step order above): Cass is alone at the camp; Eli is
 away scouting. The game opens paused on Cass's monologue by the fire, 4–6 lines in her clipped
@@ -279,8 +293,8 @@ four agree to spend the night in the house. Then the Debrief, and Base 1 starts 
 (§12). Esc skips a dialogue beat, not the kills. Mission 1 itself stays dry.
 
 ## §17 Action bar (2026-11-23)
-A bar along the bottom shows the selected survivor's portrait (with hunger meter, §12) and their
-available actions as buttons, usable by click or hotkey; unavailable actions are greyed.
+A bar along the bottom shows the selected survivor's available actions (no portrait, user,
+2026-11-27; the hunger meter, §12, sits above them where food is on) as buttons, usable by click or hotkey; unavailable actions are greyed.
 Fighter: Knife, Takedown `F`, Carry `G`, Hold `V`, Crouch `C`, plus Gun once it unlocks at Base 1
 (§5). Scout: Gun, Club, Lure `L`, Hold `V`, Crouch `C`. Every survivor with a gun gets the
 **Free fire** toggle (§13). In Base 1 the bar drops the mission tools
@@ -288,8 +302,9 @@ Fighter: Knife, Takedown `F`, Carry `G`, Hold `V`, Crouch `C`, plus Gun once it 
 (2026-11-23: Base stays a building and defence scene).
 
 **Squad panel** (2026-11-23): one card per survivor with name, HP and hunger, always visible, so an
-off-screen survivor can be watched. Click a card selects; double-click centres the camera. `F1`/`F2`
-select a survivor, `Tab` cycles, Shift-click adds to the selection. The action bar stays
+off-screen survivor can be watched. Click a card selects; double-click centres the camera. `F1`–`F4`
+and `F6` select the first to fifth survivor of the roster (2026-11-27; `F5` stays the browser's
+reload), each card shows its key, `Tab` cycles, Shift-click adds to the selection. The action bar stays
 selection-only.
 
 **Trimmed HUD** (user, 2026-11-25): no life bars over survivors' heads. The action bar no longer
@@ -309,10 +324,16 @@ ignored, never erased. New Game asks before overwriting a save. The save version
 Mission 1 "Ranger station" and the menu's test button are removed; the human-guard AI stays in the
 code for later missions. 2026-11-25: the Base 1 save also holds each survivor's Mission 1 end tile
 and facing (§12), and each scene's state holds whether the bond technique was used (§23).
+**Story carry-over and end** (user, 2026-11-26, built by PLAN Z100): the **ammo and scrap left** at the
+end of Base 1 go to Mission 2, with **at least 3 ammo**; Base 2 gets what Mission 2 ends with plus
+Theo's cache. An existing **"Base 1 held"** save (stage `done`) continues into Mission 2 with the stock
+it holds (Base 1's starting stock, the only one it stored; at least 3 ammo). Until the hut is built,
+the story ends after Base 2 with a **Ray's hut title card**, then "To be continued..." with **Replay
+Base 2** and **Menu**.
 
 ## §19 Pause, options and feedback (2026-11-23)
 - **Pause menu:** Esc opens it in Intro, Mission 1 and Base 1 (Esc first cancels a pending order;
-  it does not open over a dialogue, §6): Resume, Restart, Options, Controls, Bios (§24), Quit to menu. Restart
+  it does not open over a dialogue, §6): Resume, Restart, Options, Help (§27), Bios (§24), Quit to menu. Restart
   (also `R`) and Quit ask for confirmation. The game pauses when the window loses focus.
 - **Options** (stored in `localStorage` key `deadwoods.options`): master, effects and ambience
   volume plus mute; edge scroll on/off; text size 100 / 125 / 150%; shape cues on/off (default on:
@@ -320,11 +341,14 @@ and facing (§12), and each scene's state holds whether the bond technique was u
   label on the hunger meter); screen shake on/off (default on); **weather and fog** on/off
   (default on; turns off only the rain and fog particles, §20); **difficulty** (§21, "applies on
   restart"); key rebinding with reset to
-  defaults. Esc, Enter, R, Y, N and the arrow keys are not rebindable (the arrows always pan too);
+  defaults. Esc, Enter, R and the arrow keys are not rebindable (the arrows always pan too). N is the
+  rebindable Finish action (`finish` in `keys.json`). Y and N are not actions: while the pause menu is open, Y
+  confirms its question and N backs out of the Restart or Quit question, and only then;
   a key already in use is refused with the name of its action, never swapped; Free fire, Hold and
   the other actions follow the live map everywhere a key is shown. Restart from the pause menu or `R`
   means from the very beginning of the scene (it drops the Base 1 checkpoint); Quit keeps it.
-- **Controls page:** every key, from the live key map, plus each scene's entry hints.
+- **Help** (2026-11-27, replaces the Controls page): the pause menu's Controls entry becomes Help,
+  which opens the same panel as the "?" button (§27).
 - **Camera zoom** snaps to 1×, 1.5×, 2×, 3×, one step per wheel notch (touchpad scrolling is added
   up until it is worth one step), with pixel rounding on.
 - **Hit feedback, no damage numbers:** a white flash on the figure that is hit, a small screen shake
@@ -337,7 +361,8 @@ and facing (§12), and each scene's state holds whether the bond technique was u
   icons sit beside the numbers; a painted title screen (art/STYLE.md *UI art*).
 - **One font** (user, 2026-11-25): every text drawn in code uses Special Elite, the dialogue font
   (§6). The painted title logo is unchanged. Small text gets bigger where needed to stay readable.
-- **HUD:** Mission 1 shows the zombies left; the fail screen names who died and what killed them,
+- **HUD:** Mission 1 shows the zombies left and Mission 2 the squatters left (icon
+  `icon_hud_squatter`; one killed by zombies counts as down, a risen one is not counted); the fail screen names who died and what killed them,
   and any key skips the wait.
 - **Balance** (user, 2026-11-25): challenging but fair, judged by the user playing. No scripted
   balance bot or win-rate runs. Tuning edits data only.
@@ -361,6 +386,8 @@ code-drawn overlays that never change gameplay (cones, sight and noise stay as t
 - **Debrief:** after Mission 1 and Base 1 (not the Intro), a kit panel after the win dialogue and
   before Base 1 or "To be continued...": time, silent kills, shots, damage taken, crates, grade and
   badges.
+  **Base 2** gets a debrief and a record too (user, 2026-11-26, PLAN Z113), with Base 1's grades and
+  badges except Well fed.
 - **Grades:** Mission 1: **Ghost** (no shots, no damage taken), **Quiet** (at most 1 shot), **Loud**.
   Base 1: **Fortress** (no opening or barricade broken through, nobody under 50% HP), **Held** (won),
   **Scraped by** (won with someone starving or under 25% HP).
@@ -460,16 +487,23 @@ when it is built (PLAN Z100): Base 1 → **Mission 2** → **Base 2** → **Ray'
   than the last, with about a minute to repair and set traps between waves. A checkpoint before each
   wave; fail → **Retry from the wave** or **Restart Base 2**, as Base 1. The waves are **human
   scavengers**, the squatters' gang returning: they advance on the house and shoot, and are stopped by
-  barricades (they do not chew). Their gunfire draws a few zombies. When wave 3 is cleared, a dialogue:
+  barricades. A raider **kept out with no way in for 20 s breaks through** the barricade or fixed door or
+  window in its way (user, 2026-11-26; replaces "they do not chew"; the time and the damage are placeholders). Their gunfire draws a few zombies.
+  When wave 3 is cleared, a dialogue:
   the house attracts too much attention, and Ray offers his hut. Then **straight to the hut**, with no
   journey scene.
 - **Ray's hut:** a hand-built hunting shack, far from everything. Ray kept it secret because he did
   not know Cass and Eli, and offers it only now that the group has proved itself. A practical shelter;
   nothing sacred in it. It is the **main camp for the rest of the game, and every base scene from then
   on happens there.** **All food management happens for the first time there** (the code kept dormant
-  in §12). Its map and all camp mechanics are detailed later, in their own grilled unit (PLAN *Hut
-  grill*); nothing is built before it.
-- **Open:** how Rig works with Base 2 traps (Z91). Mission 2's detail is §26.
+  in §12). Its map and all camp mechanics are in §28 (grilled 2026-11-29). At the hut food is a
+  shared daily stock (§28), not the §12 timers.
+- **Drawn apart** (user, 2026-11-27): raiders who stand on the same spot are drawn slightly apart so each can be seen and
+  clicked. Looks and picking only: where they are in the rules does not change.
+- **Carry-over, traps and the end** (user, 2026-11-26): ammo and scrap carry as §18; raiders set off
+  traps (§12); the fence gaps of Base 2 show a **broken fence section** (PLAN Z110, A17); Theo's Rig
+  is §5; after the leave dialogue and the debrief (§21) comes the hut title card and the end page (§18).
+  Mission 2's detail is §26.
 
 ## §26 Mission 2 detail (user, 2026-11-26, Z92)
 Fills in §25's Mission 2. Win, fail and checkpoint rules are as §25 and §8.
@@ -507,7 +541,140 @@ Fills in §25's Mission 2. Win, fail and checkpoint rules are as §25 and §8.
   of food and comes along. Then the Debrief, then Base 2.
 - **Loot:** **no crates.** The bunker cache adds **ammo 12 and scrap 12** (placeholders; the user
   judges by playing) to the shared pools, shown on the Debrief. No food (§25).
+- **Looks** (user, 2026-11-27, K4): Theo's house is a **stone and timber lodge**: a grey fieldstone
+  base, dark stained timber boards above and a dark metal standing-seam roof, so it never reads as
+  Mission 1's log cabin. The bunker room has bare concrete walls; the garage and the generator shed
+  have sheet-metal walls and concrete floors. Base 2 has **no wave props** (dropped by the user).
 - **Art needed** (Codex): squatter figure sheets (the human enemy is a grey stand-in today), a
   turned-squatter zombie sheet, the Finish red-cross pointer, and the estate props (fence, gate,
   garage, generator shed, solar panels and inverter, intercom, bunker door, concrete room, the rich
   house's walls, roof and furniture).
+
+## §27 Help (user, 2026-11-27)
+Commandos-style help replaces the explanation text on screen.
+- **Removed from the screen:** the always-on key list in the top-right corner and the timed start
+  hints of Mission 1, Mission 2, Base 1 and Base 2. Their content moves into Help.
+- **Kept on screen** (status or reacting to the player): the Intro's four tutorial steps and the
+  "Time is stopped" line, the Base objective line, aiming prompts, toasts, Theo's intercom subtitles
+  and the pause and fail banners.
+- **Opening:** a "?" button at the top right of every playable scene (art key `icon_hud_help`) and
+  key **H** (rebindable). Help pauses the game; Esc or the button closes it. The pause menu's Help
+  entry opens the same panel.
+- **Tabs:** Controls (from the live key map); Survivors (each one's trait and abilities); Actions
+  (every action-bar button and what it does); Stealth (noise rings, sight cones, crouch and crawl);
+  Combat (titled Combat and Finish where the scene has Finish); Traps and building; This scene (its goal and the old start hints). A tab shows
+  only what the current scene uses (no traps in Mission 1, no Finish without squatters).
+- **Text:** written first and approved by the user before the panel is built.
+
+## §28 Ray's hut: the main camp (user, grilled 2026-11-27 to 2026-11-29)
+The hut (§25) is a Frostpunk-style town-builder for the rest of the game: manage resources, build a
+fortified town, survive waves and make hard decisions, sending squads on stealth missions for
+resources and allies. Numbers below are starting values tuned by playing (no balance bot).
+
+- **Calendar:** one count of days since the outbreak. The story opens on **day 12**; the prologue
+  shows the day on its title and transition cards (Intro, Mission 1, Base 1: day 12; Mission 2:
+  day 13; Base 2: days 13–14; the journey: day 15). The hut runs **days 16–30** with a live clock.
+  The prologue keeps its own rules (§12, §25, §26); everything below applies from the hut on.
+- **Time:** continuous days of **10 minutes at 1×** (working split 7 min daylight, 3 min night),
+  pause (Space) and speeds 1×, 2×, 3×.
+- **Control (hybrid):** townsfolk are assigned to buildings by headcount and act on their own; the
+  named survivors can still be selected and ordered directly, Commandos-style (action bar §17).
+- **People, two tiers:** **named survivors** (bios, abilities, missions, a camp lead each) and
+  **townsfolk** (unnamed, counted). Townsfolk are **visible walkers**: one shared figure with a few
+  tints, walking between home and work, caught outside the walls, sheltering or manning posts in
+  waves. No children. Day 16 starts with the 5 named and **about 4 townsfolk** (people Ray knew).
+  More come from rescue missions, people at the gate (an event: take them in or not) and story
+  events; people leave at night when morale is low.
+- **Leads** (one building or post each; no bonus while away or wounded): **Cass** guard captain
+  (better guard aim, earlier dusk warning); **Eli** scout (each morning reveals a location or its
+  contents on the map board); **Ray** hunting lodge (more food); **June** workshop fletcher (more
+  arrows per wood); **Theo** builder (faster, cheaper building), later the radio mast. One of the
+  two open roster characters is a **medic** for the infirmary.
+- **Resources:** **food** and **wood** from camp buildings; **scrap**, **ammo** and **medicine**
+  mostly from missions (the workshop makes arrows; a little salvage scrap). Day 16 starts with the
+  scrap and ammo carried from Base 2, the food hidden since Mission 1 (§12), and a fixed hut stock
+  (e.g. 20 food, 30 wood, 1 medicine); one tent site is pre-marked.
+- **Food:** a shared stock; everyone eats at **dawn and dusk** automatically. The unfed are
+  **hungry** (lower morale, slower work) and fall **sick** after two days without food. The
+  **cookhouse** turns food into meals that go further and lift morale. The §12 timers, Cook, Eat
+  and Give are not used at the hut (the code stays, unused).
+- **Winter:** late autumn into winter; nights get colder (drizzle to sleet to snow, §20). Each
+  occupied home and the fire pit burn wood at night; without it people get cold, fall sick and
+  lose morale. Night 30 is the coldest. No heat zones.
+- **Morale:** one meter. Hunger, cold, sickness, deaths and decisions move it. Low morale slows work
+  and makes people leave at night; **0 loses the game**.
+- **Sick and Bitten:** **sick** people (cold, hunger, overwork) cannot work and recover in an
+  infirmary bed, faster with medicine; the sick slowly lower morale; untreated sick townsfolk can
+  die. **Bitten** townsfolk (in a wave, or a hidden bite from the gate) **turn into a zombie inside
+  the camp after a day** unless found; the infirmary spots bites in those it treats. Named
+  survivors are never bitten.
+- **Buildings** (free placement on the grid, tile footprints, inside a buildable area that grows
+  as woodcutters clear forest): tent → cabin (housing; the homeless lose morale and fall sick),
+  hunting lodge, garden, cookhouse, woodcutter's camp, infirmary, workshop, storehouse (raises
+  storage caps), fire pit; defense: wall (wood, upgrade to scrap), gate, watchtower, spike pit and
+  noise can (§12), drawn tile by tile; story goal: radio mast. Each building panel has workers − / +,
+  a lead slot, output, Upgrade and Demolish.
+- **Builders are a job:** placing a building marks a site and reserves its materials; assigned
+  builders walk there and build it over time (more builders, faster); they also repair after waves.
+  Named survivors can help when ordered.
+- **Laws** (permanent, a cooldown between signings): Rationing; Long shifts or Rest days; Curfew
+  (nobody outside the walls after dusk: safer, less output); Triage; Burn the dead or Burial ground;
+  Open gate; Bite check (newcomers quarantined a day); Armed watch; Scavenger's share; Fireside
+  stories (its content gets a careful pass for the Dakota characters).
+- **Events:** about **one per day** at a random daylight time; the game pauses; 2–3 choices that
+  change morale, resources or people, some with follow-ups days later. A pool of about 20 random
+  events (each once per campaign) plus story events on set days. The user approves every line.
+- **Threats by day:** a few **roamers** drift in day and night, more as days pass, threatening
+  workers outside the walls. Raiders come outside wave nights only through events.
+- **Wave nights:** nights **19, 23, 27** and the **final night 30**, played live on the camp map.
+  Mostly growing zombie herds from one or two edges; a raider gang on some nights (their gunfire
+  draws zombies); night 30 is a huge herd and raiders together. The direction is announced at dusk,
+  earlier with a watchtower guard. Walls, gates, towers and traps work on their own; **guards**
+  (townsfolk) fire **arrows from the shared ammo pool** (gathered back after the wave, as in
+  missions), and fall back to melee at the gates when it runs dry; guns stay with the named squad.
+  You command the named squad directly. Townsfolk wounded or killed cost morale.
+- **Wounds and death:** townsfolk die for good. **No named survivor ever dies:** at 0 HP they are
+  **badly wounded**, out for days in the infirmary; with no medicine or bed it lasts much longer.
+- **Losing:** morale 0, or **every townsperson dead and every named survivor down at once**.
+  Otherwise a bad wave costs people, buildings and morale and the game goes on.
+- **Missions from the hut:** a mission **takes one day**: pick a squad of 2–4 named in the morning,
+  the camp fast-forwards that day without you (no events; buildings produce), the squad returns at
+  dusk. **No missions on wave days.** On these missions a named survivor at 0 HP is **downed**: a
+  teammate can **carry** them (slow, no attacking) to the exit; reaching them within **60 s** stops
+  the bleed-out, otherwise they are **critically wounded** (out longer). Anyone left behind comes
+  home at dusk critically wounded. A **full squad wipe** offers **Retry the mission** from its start.
+- **Map board:** optional missions on a board of **reusable hand-built locations** (e.g. gas
+  station, farm, ranger station, school, clinic). Each visit shuffles layout, enemies and loot (as
+  §21); the board shows likely reward (scrap, ammo, medicine, survivors) and danger; locations
+  empty as they are raided. It starts with 3 and opens 1–2 more about every 4 days, up to about 8.
+- **Story missions:** **3**, around days **18, 22 and 26**, each with a lead-in event; a story
+  mission waits a few days for you to go. Two bring the open roster characters (one the medic); the
+  last finds the radio parts. Each is grilled separately.
+- **The end:** the **final night always comes on night 30**. With the radio mast working, surviving
+  it wins the rescue ending; without it, surviving still wins a lesser ending (the camp holds on
+  alone). Ending text is written later with the user's approval.
+- **Saves:** an autosave at every **dawn** is the retry point (a loss retries from that morning;
+  a mission retries from its own start); **save and quit** from Pause works any time and resumes
+  once, exactly. One campaign slot. A clean **v3** save; old saves need not load (no one plays yet).
+  The hut card leads straight into day 16; the end page goes.
+- **Difficulty** (Easy / Normal / Hard, Options any time): wave size ×0.7 / ×1 / ×1.3, food and wood
+  per person, morale drift and wound recovery; production, laws, events and the board are the same.
+- **Teaching:** guided **days 16–17**: one objective line at a time with its Help *This scene* entry
+  (§27): assign the townsfolk, build a tent, set woodcutters, build a fire pit; day 17 adds the
+  first law and the map board with Eli's first scouting. After that the objective line shows the
+  story goal and the next wave.
+- **Screen:** top bar with the five resources and daily trends, morale, *Day n* with time of day
+  and temperature, and the countdown to the next wave night. Bottom left a **Build** menu by
+  category (Housing, Food, Wood, Care, Craft, Defense; walls and traps move here, `B` and `T` stay
+  as shortcuts). Bottom right **Laws**, **Map board**, **People** (everyone: job, health, wounds).
+  The action bar shows only with a named survivor selected.
+- **Map:** **128 × 128**. Ray's hut in a central clearing, thick forest all round, a **creek** along
+  one side crossed at a **ford**, an **old logging track** as the main open way in, the 10-tile
+  misty border (§20). Waves come from the four edges.
+- **Art** (Codex, per milestone): the buildings and their upgrades, the shared townsfolk figure and
+  tints, winter ground and snow. Claude uses grey stand-ins until then.
+- **Build order:** Milestone 1 (days 16–19 playable: map, clock, resources, townsfolk, buildings,
+  food, winter, morale, sickness, leads, guided start, the first wave, dawn saves, prologue days);
+  Milestone 2 (laws, events and the first ~10 events); Milestone 3 (map board, downed and carrying,
+  the first 2 locations); Milestone 4+ (days 20–30, story missions, the radio mast, the endings,
+  the rest of the events and locations).

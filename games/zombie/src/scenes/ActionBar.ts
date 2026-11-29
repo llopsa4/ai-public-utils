@@ -61,12 +61,12 @@ export class ActionBarScene extends Phaser.Scene {
   private slots: Slot[] = [];
   private signature = '';
   private panel!: Phaser.GameObjects.NineSlice;
-  private portrait!: Phaser.GameObjects.Rectangle;
   private caption!: Phaser.GameObjects.Text;
   private hungerWord!: Phaser.GameObjects.Text;
   private m!: BarMetrics;
   private meter!: Phaser.GameObjects.Graphics;
   private meterX = 0;
+  private meterW = 0;
   private group!: Phaser.GameObjects.Container;
   private tip!: Tooltip;
   private hovered = -1;
@@ -82,12 +82,11 @@ export class ActionBarScene extends Phaser.Scene {
     this.group = this.add.container(0, 0);
     this.m = barMetrics(options().textSize, 0, this.scale.width);
     this.panel = kitSlice(this, 'kit_panel', 0, 0, 40, 40);
-    this.portrait = this.add.rectangle(0, 0, this.m.portrait, this.m.portrait, 0x5a5d58).setOrigin(0, 0).setStrokeStyle(2, 0x8a8d86);
-    this.caption = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '14px', color: '#e8e6de', align: 'center' }).setOrigin(0.5, 0);
+    this.caption = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '14px', color: '#e8e6de', align: 'right' }).setOrigin(1, 0);
     this.hungerWord = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '14px', color: '#e8c46a', align: 'right' }).setOrigin(1, 0.5);
     this.meter = this.add.graphics();
     this.tip = new Tooltip(this, FONT);
-    this.group.add([this.panel, this.portrait, this.caption, this.hungerWord, this.meter, ...this.tip.parts()]);
+    this.group.add([this.panel, this.caption, this.hungerWord, this.meter, ...this.tip.parts()]);
     this.group.setVisible(false); // Z101: `update` shows the bar once it has a model; a dialogue pauses this scene before its first update, which left the grey portrait square at the top-left corner
   }
 
@@ -104,20 +103,21 @@ export class ActionBarScene extends Phaser.Scene {
     const f = uiFactor(options().textSize);
     const m = barMetrics(options().textSize, model.buttons.length, width);
     this.m = m;
-    const total = m.portrait + m.gap + model.buttons.length * (m.btnW + m.gap) - m.gap;
+    // Z116: no portrait square; the buttons are centred on their own row.
+    const total = model.buttons.length * (m.btnW + m.gap) - m.gap;
     this.registry.set('m_bar_w', total / 2 + 14);
     const x0 = Math.round((width - total) / 2);
     const y0 = height - m.barH + Math.round((m.barH - m.btnH) / 2);
     this.meterX = x0;
+    this.meterW = total;
     this.panel.setPosition(x0 - 14, height - m.barH);
     resizeSlice(this.panel, total + 28, m.barH);
-    this.portrait.setSize(m.portrait, m.portrait).setPosition(x0, height - m.barH + 4);
-    this.caption.setPosition(x0 + m.portrait / 2, height - m.barH + 4 + ui(9));
+    this.caption.setPosition(x0 - 8, height - m.barH + 4 + ui(18));
     scaleText(this.caption, 12);
     const pad = Math.max(3, Math.round(3 * f));
     const stroke = Math.max(2, Math.round(3 * f));
     model.buttons.forEach((b, i) => {
-      const x = x0 + m.portrait + m.gap + i * (m.btnW + m.gap);
+      const x = x0 + i * (m.btnW + m.gap);
       const btn = new KitButton(this, {
         x,
         y: y0,
@@ -148,12 +148,12 @@ export class ActionBarScene extends Phaser.Scene {
     const g = this.meter.clear();
     const h = model.hunger;
     if (!h) return;
-    const { portrait, barH: bh } = this.m;
-    const y = this.scale.height - bh + 4 + portrait + 2;
+    const y = this.scale.height - this.m.barH + 1; // a 4 px strip in the gap above the button row
+    const w = this.meterW;
     const flash = h.level === 'critical' && Math.floor(this.time.now / 300) % 2 === 0;
     const color = h.level === 'ok' ? 0x9bc79b : h.level === 'low' ? 0xe8c46a : 0xd85a4a;
-    g.fillStyle(0x1a1c19, 0.9).fillRect(this.meterX, y, portrait, 4);
-    if (!flash) g.fillStyle(color, 1).fillRect(this.meterX, y, h.level === 'starving' ? portrait : portrait * Math.max(0, Math.min(1, h.frac)), 4);
+    g.fillStyle(0x1a1c19, 0.9).fillRect(this.meterX, y, w, 4);
+    if (!flash) g.fillStyle(color, 1).fillRect(this.meterX, y, h.level === 'starving' ? w : w * Math.max(0, Math.min(1, h.frac)), 4);
   }
 
   /** With shape cues on, a word beside the meter says what its colour means (DESIGN §19). */
@@ -161,7 +161,7 @@ export class ActionBarScene extends Phaser.Scene {
     const word = options().cues && model.hunger ? hungerLabel(model.hunger.level) : '';
     this.hungerWord.setVisible(word !== '').setText(word);
     if (word === '') return;
-    const y = this.scale.height - this.m.barH + 4 + this.m.portrait + 4;
+    const y = this.scale.height - this.m.barH + 4;
     scaleText(this.hungerWord, 12);
     this.hungerWord.setPosition(this.meterX - 8, y).setColor(model.hunger!.level === 'low' ? '#e8c46a' : '#e0806a');
   }
@@ -180,7 +180,6 @@ export class ActionBarScene extends Phaser.Scene {
       this.rebuild(model);
     }
     this.caption.setText(model.meal ? 'meal' : ''); // DESIGN §17: no name or HP here, the squad card holds them
-    this.portrait.setStrokeStyle(2, model.meal ? 0xe8c46a : 0x8a8d86);
     this.drawMeter(model);
     this.drawHungerWord(model);
     model.buttons.forEach((b, i) => {

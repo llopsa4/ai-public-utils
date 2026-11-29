@@ -1,5 +1,5 @@
 /**
- * Squad panel logic (DESIGN §17 *Squad panel*): the cards, and what a card click, F1/F2 and Tab do to the
+ * Squad panel logic (DESIGN §17 *Squad panel*): the cards, and what a card click, the select keys and Tab do to the
  * selection. Pure (no Phaser), so the scenes only own the selection set and carry out the result.
  */
 
@@ -55,7 +55,7 @@ export function pressCard(units: readonly SquadUnit[], selected: ReadonlySet<str
   return next;
 }
 
-/** F1 / F2 ...: the i-th survivor of the roster (0-based) if alive, else null. */
+/** A select key: the i-th survivor of the roster (0-based) if alive, else null. */
 export function selectIndex(units: readonly SquadUnit[], i: number): string | null {
   const u = units[i];
   return u && u.hp > 0 ? u.id : null;

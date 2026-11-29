@@ -4,7 +4,7 @@ import { ambience } from '../audio/ambience';
 import { CALM } from '../audio/mood';
 import { resetMoods } from '../render/moods';
 import { isFinal, uiOf } from '../render/ui';
-import { type Campaign, ENDING, SCENES, TITLES, browserStorage, hasSlot, loadCampaign, newCampaign, replayBase1, saveCampaign } from '../sim/campaign';
+import { type Campaign, ENDING, SCENES, TITLES, browserStorage, hasSlot, loadCampaign, newCampaign, replayBase2, saveCampaign } from '../sim/campaign';
 import { TITLE_BG, TITLE_LOGO, kitSlice, menuButton, titleBackdrop } from './kit';
 import { changeScene } from './Card';
 import { type BiosPage, BIOS_PANEL_W, drawBiosPage } from './biosPage';
@@ -13,11 +13,18 @@ import { drawOptionsPage } from './optionsPage';
 import { DIFFICULTY_NAME, SCENES as RECORD_SCENES, SCENE_NAME, loadRecords } from '../sim/records';
 import { BADGES, DIFFICULTIES, GRADE_NAME, clock } from '../sim/stats';
 import { FOOD_SHOWN } from '../sim/food';
+import { options } from '../sim/options';
+import { scaled } from '../render/cues';
 
 const FONT = GAME_FONT;
 
-/** The menu's pages: the title, the "replace your save?" question, the end screen (stage `done`) and Options. */
-type Page = 'main' | 'confirm' | 'done' | 'options' | 'records' | 'bios';
+/** The menu's pages: the title, the "replace your save?" question, the end page (stage `end`) and Options. */
+type Page = 'main' | 'confirm' | 'end' | 'options' | 'records' | 'bios';
+
+/** Start data: Base 2's win comes back here through Ray's hut card straight to the end page (DESIGN §18, §25). */
+export interface MenuData {
+  page?: 'end';
+}
 
 /**
  * Title screen: Continue (when a readable save exists) resumes the saved scene's start; New Game starts
@@ -57,9 +64,9 @@ export class MenuScene extends Phaser.Scene {
   /** Every scene of the story reads the campaign from the registry and saves the next one itself. */
   private play(c: Campaign): void {
     const scene = SCENES[c.stage];
-    if (!scene) return this.show('done'); // the story is over: no scene to start
+    if (!scene) return this.show('end'); // the story is over for now: no scene to start
     this.registry.set('campaign', c);
-    changeScene(this, scene);
+    changeScene(this, scene.key, scene.data, scene.card);
   }
 
   /** New Game or Replay: the new campaign replaces the old save at once. */
@@ -78,7 +85,7 @@ export class MenuScene extends Phaser.Scene {
   private enter(): void {
     if (this.page === 'bios') return; // Enter reads nothing on the Bios page
     if (this.page === 'confirm') this.begin(newCampaign());
-    else if (this.page === 'done') this.begin(replayBase1(this.save!));
+    else if (this.page === 'end') this.begin(replayBase2(this.save!));
     else if (this.save) this.play(this.save);
     else this.newGame();
   }
@@ -90,7 +97,8 @@ export class MenuScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const cx = width / 2;
     const art = titleBackdrop(this, page === 'main' ? 0.1 : 0.55); // the options and question pages need a darker veil under their text
-    const bottom = page === 'options' || page === 'bios' ? 0 : this.drawLogo(cx); // Options has ten rows: a plain title instead, as in Pause
+    // Options has ten rows and Records four scenes: a plain title instead of the logo, as in Pause
+    const bottom = page === 'options' || page === 'bios' || page === 'records' ? 0 : this.drawLogo(cx);
     /** A line of text on a small paper label (kit_tooltip), so it reads over the art. */
     const note = (y: number, text: string, color = '#d6d4cc', size = 18): void => {
       const t = this.add.text(cx, y, text, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center' }).setOrigin(0.5);
@@ -116,20 +124,16 @@ export class MenuScene extends Phaser.Scene {
       return; // no footer note: the page has its own hint line
     }
     if (page === 'records') {
-      this.drawRecords(cx, bottom + 30);
+      this.add.text(cx, 56, 'Records', { fontFamily: FONT, fontSize: '48px', color: '#d6d4cc', stroke: '#101210', strokeThickness: 6 }).setOrigin(0.5);
+      this.drawRecords(cx, 100, height - 86);
       this.button(cx, height - 50, 'Back', 26, secondary, () => this.show('main'));
       return;
     }
-    if (page === 'done') {
+    if (page === 'end') {
       const replayY = Math.max(height * 0.5, bottom + 96);
       note(bottom + 30, ENDING, primary, 28);
-      this.button(cx, replayY, 'Replay Base 1', 32, primary, () => this.begin(replayBase1(this.save!)));
-      // Z93: Mission 2 is playable before the story reaches it (Z100 wires Base 1 -> Mission 2 -> Base 2 and the save)
-      this.button(cx, replayY + 76, 'Mission 2 (preview)', 26, primary, () => {
-        this.registry.set('campaign', this.save);
-        changeScene(this, 'Mission', { mission: 'm02' }, 'Mission2');
-      });
-      this.button(cx, replayY + 140, 'Menu', 26, secondary, () => this.show('main'));
+      this.button(cx, replayY, 'Replay Base 2', 32, primary, () => this.begin(replayBase2(this.save!)));
+      this.button(cx, replayY + 76, 'Menu', 26, secondary, () => this.show('main'));
     } else if (page === 'confirm') {
       const confirmY = Math.max(height * 0.5 + 20, bottom + 132);
       note(bottom + 30, 'Start a new game?', primary, 28);
@@ -160,12 +164,18 @@ export class MenuScene extends Phaser.Scene {
     note(height * 0.93, 'Mature content: visible gore.  Desktop: mouse + keyboard.', '#a8a69e', 16);
   }
 
-  /** The Records page (DESIGN §21): per scene and difficulty the best grade and time, then the badges earned. */
-  private drawRecords(cx: number, top: number): void {
+  /**
+   * The Records page (DESIGN §21): per scene and difficulty the best grade and time, then the badges earned. Two
+   * columns, a mission beside its base, at the text size option; text that would not fit between `top` and `bottom`
+   * steps down until it does.
+   */
+  private drawRecords(cx: number, top: number, bottom: number): void {
     const records = loadRecords(browserStorage());
-    const lines: { text: string; color: string; size: number }[] = [];
-    for (const scene of RECORD_SCENES) {
-      lines.push({ text: SCENE_NAME[scene], color: '#e8c46a', size: 22 });
+    const colW = 580;
+    const gap = 24;
+    const rowGap = 16;
+    const blocks = RECORD_SCENES.map((scene) => {
+      const lines: { text: string; color: string; size: number }[] = [{ text: SCENE_NAME[scene], color: '#e8c46a', size: 22 }];
       const bests = DIFFICULTIES.flatMap((d) => (records.best[scene][d] ? [{ d, b: records.best[scene][d]! }] : []));
       if (bests.length === 0) lines.push({ text: 'Not won yet', color: '#a8a69e', size: 16 });
       for (const { d, b } of bests) lines.push({ text: `${DIFFICULTY_NAME[d]}:  ${GRADE_NAME[b.grade] ?? b.grade}  in  ${clock(b.seconds)}`, color: '#e8e6de', size: 18 });
@@ -175,28 +185,43 @@ export class MenuScene extends Phaser.Scene {
         const where = earned ? earned.map((d) => DIFFICULTY_NAME[d]).join(', ') : 'not yet';
         lines.push({ text: `${badge.name} (${badge.note}): ${where}`, color: earned ? '#9bc79b' : '#8a8d86', size: 16 });
       }
+      return lines.map(({ text, color, size }) => ({
+        size,
+        t: this.add.text(0, 0, text, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', wordWrap: { width: colW } }).setOrigin(0.5, 0).setDepth(1), // above the panel, which sits above the backdrop
+      }));
+    });
+    const blockH = (i: number): number => (blocks[i] ?? []).reduce((a, l) => a + l.t.height + 2, 0);
+    const rowH = Array.from({ length: Math.ceil(blocks.length / 2) }, (_, r) => () => Math.max(blockH(2 * r), blockH(2 * r + 1)));
+    const total = (): number => rowH.reduce((a, h) => a + h(), 0) + rowGap * (rowH.length - 1);
+    for (let percent: number = options().textSize; ; percent -= 5) {
+      for (const block of blocks) for (const l of block) l.t.setFontSize(scaled(l.size, percent));
+      if (total() <= bottom - top - 28 || percent <= 70) break;
     }
-    const texts = lines.map((l) => this.add.text(cx, 0, l.text, { fontFamily: FONT, fontSize: `${l.size}px`, color: l.color, align: 'center' }).setOrigin(0.5, 0).setDepth(1)); // above the panel, which sits above the backdrop
-    const gap = 6;
-    const total = texts.reduce((a, t) => a + t.height + gap, 0);
-    const w = Math.max(...texts.map((t) => t.width)) + 56;
-    kitSlice(this, 'kit_panel', Math.round(cx - w / 2), top - 14, w, total + 28);
-    let y = top;
-    for (const t of texts) {
-      t.setY(y);
-      y += t.height + gap;
-    }
+    const w = colW * 2 + gap + 40;
+    kitSlice(this, 'kit_panel', Math.round(cx - w / 2), top, w, total() + 28);
+    let y = top + 14;
+    rowH.forEach((h, r) => {
+      for (const col of [0, 1]) {
+        let at = y;
+        for (const l of blocks[2 * r + col] ?? []) {
+          l.t.setPosition(Math.round(cx + (col === 0 ? -1 : 1) * ((colW + gap) / 2)), at);
+          at += l.t.height + 2;
+        }
+      }
+      y += h() + rowGap;
+    });
   }
 
   update(): void {
     ambience.update(CALM); // the calm woods bed under the title (DESIGN §6)
   }
 
-  create(): void {
+  create(data?: MenuData): void {
     const storage = browserStorage();
     this.save = loadCampaign(storage);
     this.slotUsed = hasSlot(storage);
-    this.show('main');
+    this.sys.settings.data = {}; // Phaser keeps start data across starts: a later Quit comes back to the title
+    this.show(data?.page === 'end' && this.save?.stage === 'end' ? 'end' : 'main');
     const kb = this.input.keyboard;
     kb?.on('keydown-ENTER', () => this.enter());
     kb?.on('keydown-ESC', () => {

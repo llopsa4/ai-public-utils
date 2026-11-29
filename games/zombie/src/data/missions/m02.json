@@ -2,6 +2,7 @@
   "id": "m02",
   "seed": 26,
   "win": "squatters",
+  "walls": "lodge",
   "roof": {
     "x": 28,
     "y": 24,
@@ -48,12 +49,14 @@
   },
   "buildings": [
     {
+      "kind": "garage",
       "x": 52,
       "y": 42,
       "w": 7,
       "h": 7
     },
     {
+      "kind": "shed",
       "x": 21,
       "y": 43,
       "w": 5,
@@ -62,51 +65,52 @@
   ],
   "furniture": [
     {
-      "key": "furn_bed",
+      "key": "lodge_bed",
       "x": 29,
       "y": 25
     },
     {
-      "key": "furn_shelves",
+      "key": "lodge_shelves",
       "x": 36,
       "y": 25
     },
     {
-      "key": "furn_table",
+      "key": "lodge_table",
       "x": 33,
       "y": 35
     },
     {
-      "key": "furn_rug",
+      "key": "lodge_rug",
       "x": 34,
       "y": 34
     },
     {
-      "key": "furn_cupboard",
+      "key": "lodge_kitchen",
       "x": 29,
       "y": 37
     },
     {
-      "key": "furn_bed",
+      "key": "lodge_sofa",
       "x": 47,
       "y": 37
     },
     {
-      "key": "furn_shelves",
+      "key": "lodge_shelves",
       "x": 40,
       "y": 32
     },
     {
-      "key": "furn_woodpile",
+      "key": "lodge_shelves",
       "x": 48,
       "y": 29
     }
   ],
-  "bond": true,
+  "bond": false,
   "hints": [
-    "Ray and June shoot silent arrows from range. Pick the arrows up again where they land.",
+    "Ray and June shoot silent arrows from range. Walk over an arrow to take it back.",
     "{hold}: hold a spot facing a way. Ray and June shoot what enters their cone.",
-    "Squatters see standing survivors far off. Crouch ({crouch}) behind the fence and in bushes."
+    "Squatters see standing survivors far off. Crouch ({crouch}) behind the fence and in bushes.",
+    "A squatter killed by a zombie rises in 30 s. {finish}: finish the body first. Ray and June use an arrow."
   ],
   "map": [
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",

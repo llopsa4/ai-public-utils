@@ -3,15 +3,17 @@ import { audio } from '../audio/engine';
 import { type Filed } from '../sim/records';
 import { BADGES, GRADE_NAME, GRADE_NOTE, type Result } from '../sim/stats';
 import { TYPEWRITER_FONT } from './Dialogue';
+import { SKIP_AFTER_MS } from './ActionBar';
 import { CARD_SCENE } from './Card';
 import { KitButton, kitSlice } from './kit';
 
-// The debrief (DESIGN §21): a kit panel after Mission 1's and Base 1's win dialogue with time, kills, shots,
+// The debrief (DESIGN §21): a kit panel after a mission's or a base's win dialogue with time, kills, shots,
 // damage, crates (or traps), the grade and the badges. It pauses what runs beneath it like the dialogue box
-// and calls `onDone` once when Enter, Space, a click or the button closes it.
+// and calls `onDone` once when Enter, Space, Esc, a click or the button closes it. For `SKIP_AFTER_MS` after it
+// opens those are ignored, so the press that ended the dialogue cannot close it too (a held key never does).
 
 export const DEBRIEF_SCENE = 'Debrief';
-const TITLE: Readonly<Record<Result['scene'], string>> = { mission1: 'Mission 1: the house in the woods', base1: 'Base 1: the house', mission2: "Mission 2: Theo's house" };
+const TITLE: Readonly<Record<Result['scene'], string>> = { mission1: 'Mission 1: the house in the woods', base1: 'Base 1: the house', mission2: "Mission 2: Theo's house", base2: "Base 2: Theo's house" };
 const W = 560;
 const PAD = 28;
 const ROW_H = 30;
@@ -32,6 +34,7 @@ export class DebriefScene extends Phaser.Scene {
   private data0!: DebriefData;
   private paused: string[] = [];
   private closed = false;
+  private armed = false;
 
   constructor() {
     super(DEBRIEF_SCENE);
@@ -40,6 +43,7 @@ export class DebriefScene extends Phaser.Scene {
   init(data: DebriefData): void {
     this.data0 = data;
     this.closed = false;
+    this.armed = false;
   }
 
   create(): void {
@@ -92,9 +96,11 @@ export class DebriefScene extends Phaser.Scene {
 
     new KitButton(this, { x: x0 + W / 2 - 100, y: y0 + h - PAD - 44, w: 200, h: 44, label: 'Continue', fontFamily: TYPEWRITER_FONT, fontPx: 20, onClick: () => this.close() });
     const kb = this.input.keyboard!;
-    kb.on('keydown-ENTER', () => this.close());
-    kb.on('keydown-SPACE', () => this.close());
-    kb.on('keydown-ESC', () => this.close());
+    for (const key of ['ENTER', 'SPACE', 'ESC'])
+      kb.on(`keydown-${key}`, (e: KeyboardEvent) => {
+        if (!e.repeat) this.close();
+      });
+    this.time.delayedCall(SKIP_AFTER_MS, () => (this.armed = true));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       for (const k of this.paused) if (this.scene.isPaused(k)) this.scene.resume(k);
     });
@@ -103,7 +109,7 @@ export class DebriefScene extends Phaser.Scene {
 
   /** Closes once: stops the overlay, then calls `onDone`. */
   private close(): void {
-    if (this.closed) return;
+    if (this.closed || !this.armed) return;
     this.closed = true;
     const done = this.data0.onDone;
     this.scene.stop();

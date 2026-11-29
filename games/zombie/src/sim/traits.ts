@@ -1,8 +1,8 @@
-// Survivor traits (DESIGN §5, §14): one passive, always-on trait each. Cass runs silently (her run noise
-// radius is 0); Eli runs at 6.5 tiles/s, the fastest survivor; Ray tracks zombies within 6 tiles and June draws her bow
-// in 0.75 s (`trackedEnemies` below; Quick draw is `cooldownOf` in combat.ts). Theo is Resourceful
-// (only the line so far: its effect is PLAN Z91). The numbers live in data/characters.json
-// (`moveNoise` per survivor overrides the shared one; `speed.run`); this file only reads them.
+// Survivor traits (DESIGN §5, §14): one passive, always-on trait each. Cass is silent (her movement makes
+// no noise) and is the fastest crouched and crawling; Eli runs at 6.5 tiles/s, the fastest survivor; Ray
+// tracks enemies within 6 tiles and June draws her bow in 0.75 s (`trackedEnemies` below; Quick draw is `cooldownOf` in combat.ts). Theo's line is his
+// Rig (`trapTicks` and `trapCost` in traps.ts); Resourceful waits for Mission 3. The numbers live in data/characters.json
+// (`moveNoise` per survivor overrides the shared one; `speed`); this file only reads them.
 import chars from '../data/characters.json';
 import type { Enemy, MissionState, SurvivorKind } from './mission';
 import type { Mode } from './vision';
@@ -25,10 +25,10 @@ export function trackedEnemies(s: Pick<MissionState, 'survivors' | 'enemies'>): 
 
 /** The trait line shown on the squad card on hover and in the Mission 1 start hint, keyed by the name the player sees. */
 export function traitLine(name: string): string {
-  if (name === 'Cass' && moveNoiseOf('fighter', 'run') === 0) return 'Cass runs silently: her running makes no noise.';
+  if (name === 'Cass' && moveNoiseOf('fighter', 'run') === 0 && moveNoiseOf('fighter', 'walk') === 0) return 'Cass is silent: her movement makes no noise, and she is the fastest crouched and crawling.';
   if (name === 'Eli') return `Eli is the fastest runner: ${chars.scout.speed.run} tiles/s.`;
-  if (name === 'Ray') return `Ray is a Tracker: zombies within ${chars.hunter.tracker.radius} tiles of him always show, even behind walls.`;
+  if (name === 'Ray') return `Ray is a Tracker: enemies within ${chars.hunter.tracker.radius} tiles of him always show, even behind walls.`;
   if (name === 'June') return `June has a quick draw: her bow is ready again in ${chars.archer.quickDraw.bowCooldown} s.`;
-  if (name === 'Theo') return 'Theo is Resourceful: crates give him more, and he can break junk down into parts.';
+  if (name === 'Theo') return `Theo rigs fast: he builds traps in half the time, and his spike pit costs ${chars.tinkerer.rig.spikeCost} scrap.`;
   return '';
 }

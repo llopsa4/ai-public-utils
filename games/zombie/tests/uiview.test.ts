@@ -57,6 +57,10 @@ test('lootCounters: a fixed order, missing counters left out, every icon is a re
   assert.deepEqual(base.map((c) => c.text), ['1', '2', '3', 'Herd in 3:20']);
   assert.equal(base[3].icon, 'icon_hud_herd');
   assert.deepEqual(lootCounters({ ammo: 0 }).map((c) => c.text), ['0']);
+  // Mission 2: the squatters left, still shown at 0
+  const estate = lootCounters({ ammo: 3, scrap: 5, squatters: 0 });
+  assert.deepEqual(estate.map((c) => [c.icon, c.text]), [['icon_hud_ammo', '3'], ['icon_hud_scrap', '5'], ['icon_hud_squatter', '0']]);
+  assert.ok(uiItem('icon_hud_squatter'));
   assert.equal(lootCounters({ ammo: 1, herd: '' }).length, 1);
   for (const c of [...m, ...base]) assert.ok(c.icon && uiItem(c.icon), String(c.icon));
 });

@@ -10,17 +10,18 @@ import { Occlusion } from '../render/occlude';
 import { EnemyHighlight } from '../render/highlight';
 import { Ghosts, HoverOutline } from '../render/outline';
 import { addSprite, anchorOf, boxOf } from '../render/placeholders';
-import { BORDER, bushKey, groundKey, pathTiles, wallRun, wallVariantKey, bloodKey, mapTreeKey, roofPieces } from '../render/terrain';
+import { BORDER, PROP_KEY, bushKey, groundKey, pathTiles, fenceRun, wallRun, wallVariantKey, bloodKey, mapTreeKey, roofPieces, estateWallKey, outbuildingDoors, setPrefix } from '../render/terrain';
 import { addForestFront, addHousePieces, bakeGround } from './ground';
-import { type HouseMap, clearingOf, houseDressing, housePieces } from '../render/dressing';
+import { type HouseMap, clearingOf, concreteAt, houseDressing, housePieces } from '../render/dressing';
 import { changeScene } from './Card';
 import { UnitSprite } from '../render/units';
-import { barButtons, canCarry, canFreeFire, canLure, canTakedown, finishAvailable, finisherFor, orderFinish, orderOpen, orderTakedown, selectWeapon, setFreeFire, toggleCarry, useLure } from '../sim/abilities';
+import { WEAPON_LABEL, barButtons, canCarry, canFreeFire, canLure, canTakedown, finishAvailable, finisherFor, orderFinish, orderOpen, orderTakedown, selectWeapon, setFreeFire, toggleCarry, useLure } from '../sim/abilities';
 import { enemyViewer } from '../sim/ai';
 import { BOND_REFUSAL_TEXT, bondAim, bondPlaying, startBond } from '../sim/bond';
 import { drawBondAim, followBond } from './bondView';
 import { activeWeapon } from '../sim/combat';
-import { type Campaign, browserStorage, newCampaign, saveCampaign, toBase1 } from '../sim/campaign';
+import { type Campaign, type StartPose, browserStorage, newCampaign, saveCampaign, toBase1, toBase2 } from '../sim/campaign';
+import { createMission2 } from '../sim/mission2';
 import { TICK_HZ } from '../sim/time';
 import { BUSH, COVER, TREE, WALL } from '../sim/grid';
 import { type BunkerSpec, type Cache, type DoorBeat, type DoorScene, doorFocus, doorLinesDone, doorWaits, newDoorScene, stepDoor } from '../sim/bunker';
@@ -68,6 +69,7 @@ import { missionResult, observeStats } from '../sim/stats';
 import { openDebrief } from './Debrief';
 import { ViewInput } from './input';
 import { bindSquad, overSquad } from './Squad';
+import { HelpButton, overHelp } from './helpButton';
 import { openDialogue } from './Dialogue';
 import { progressOfMission } from '../sim/bios';
 import { bindPause } from './Pause';
@@ -78,15 +80,11 @@ const STEP_MS = 1000 / TICK_HZ;
 const PICK_W = 16; // half-width and height (world px) of a unit's click target
 const PICK_H = 44;
 const RESTART_MS = 2500;
-const HINT_MS = 5000; // each entry hint stays this long
 const ROOF_H = 52; // roof height above the floor (world px)
 const ROOF_FADE_MS = 700;
 const TALK_LIFT = 110; // screen px the rescue talk's camera sits below the four, so they show above the dialogue box
 const FONT = GAME_FONT;
 
-/** The key lines in the HUD corner and on the pause menu's Controls page. */
-// `{action}` is filled with the live key (rebindable, `fillHelp`).
-const HELP = 'Drag: box select    Left-click: select / move / attack / open crate (double-click: run)    Right-click: cancel\n{crouch}: stance    {hold}: hold    {freefire}: free fire    {takedown}: takedown    {carry}: carry body    {lure}: lure    {bond}: bond move    {weapon1} / {weapon2} / {weapon3}: weapon\n{freeze}: pause    {alert}: jump to attack    R: restart    Esc: menu\n{select1} / {select2} / {cycle}: select survivor    Shift-click: add to selection    Double-click a squad card: centre';
 const NOISE_COLOR: Record<string, number> = { step: 0xd8d8d0, shot: 0xe0a45a, lure: 0x8fb4d8, alarm: 0xd85a4a };
 
 type Pending = null | 'hold' | 'takedown' | 'lure' | 'bond' | 'finish';
@@ -107,8 +105,6 @@ const name = (u: Survivor): string => SURVIVOR_NAME[u.kind]; // player-visible: 
 /** A mission's data file: the sim spec plus what only the scene draws (the house, its roof pieces, hints, Mission 2's bunker). */
 type MissionData = MissionSpec & HouseMap & { chimney?: { x: number; y: number }; hints?: string[]; bunker?: BunkerSpec; cache?: Cache };
 const MISSIONS: Readonly<Record<string, MissionData>> = { m01: m01 as unknown as MissionData, m02: m02 as unknown as MissionData };
-/** Mission 2's estate props (DESIGN §26), by map character; every other cover tile is drawn as `cover`. */
-const PROP_KEY: Readonly<Record<string, string>> = { f: 'fence', G: 'gate', s: 'solar_panel', i: 'inverter', g: 'generator', p: 'intercom' };
 const SPEAKER_MS = 5500; // each speaker subtitle stays this long (DESIGN §26: bark-style, the game never pauses)
 const SPEAKER_LINES = (story as unknown as { speaker: Record<SpeakerBeat, string[]> }).speaker;
 
@@ -163,8 +159,6 @@ export class MissionScene extends Phaser.Scene {
   private marks!: EnemyHighlight; // Theo's enemy highlight (DESIGN §5)
   private highlight = false; // its toggle; off at every scene start
   private roofFading = false;
-  private hintIdx = -1;
-  private hintUntil = 0;
 
   constructor() {
     super('Mission');
@@ -180,7 +174,11 @@ export class MissionScene extends Phaser.Scene {
     // Each start and restart shuffles the zombie spots and crates (DESIGN §21 run shuffles) and reads the Options
     // difficulty; the state keeps the level for the record.
     const spec = withLayout(m, rollLayout(m));
-    this.state = createMission(withDifficulty(this.campaign?.stage === 'mission1' && this.missionId === 'm01' ? { ...spec, ammo: this.campaign.ammo } : spec, options().difficulty));
+    // Mission 2 carries in the save's ammo and scrap and gives Cass her pistol (DESIGN §18).
+    this.state =
+      this.missionId === 'm02'
+        ? createMission2(spec, this.campaign, options().difficulty)
+        : createMission(withDifficulty(this.campaign?.stage === 'mission1' && this.missionId === 'm01' ? { ...spec, ammo: this.campaign.ammo } : spec, options().difficulty));
     this.won = false;
     this.rescue = null;
     this.door = null;
@@ -207,8 +205,6 @@ export class MissionScene extends Phaser.Scene {
     this.toastText = '';
     this.roofGfx = null;
     this.roofFading = false;
-    this.hintIdx = -1;
-    this.hintUntil = 0;
 
     this.drawWorld();
     this.drawRoof();
@@ -286,11 +282,9 @@ export class MissionScene extends Phaser.Scene {
       failed: () => this.state.status === 'failed',
       restart: () => this.scene.restart({ restart: true, mission: this.missionId }),
       quit: () => this.leave(),
-      controls: () => {
-        const extra = [finishAvailable(this.state) ? '{finish}: finish a fallen squatter before they turn' : '', highlightAvailable(this.state) ? '{highlight}: enemy highlight' : ''];
-        return fillHelp([HELP, ...extra.filter(Boolean)].join('\n')).split('\n');
-      },
-      hints: () => (this.md.hints ?? []).map(fillHelp),
+      helpScene: () => (this.missionId === 'm02' ? 'm02' : 'm01'),
+      present: () => this.state.survivors.map((u) => u.kind),
+      hints: () => this.md.hints ?? [],
       progress: () => progressOfMission(this.state),
     });
 
@@ -352,7 +346,7 @@ export class MissionScene extends Phaser.Scene {
         this.leaving = true;
         delete (window as unknown as { dw?: unknown }).dw;
         const s = this.state;
-        const next = toBase1(this.campaign ?? newCampaign(), { food: s.loot.food, scrap: s.loot.scrap, ammo: s.ammo, start: s.survivors.filter((u) => u.hp > 0).map((u) => ({ id: u.id, x: Math.round(u.x), y: Math.round(u.y), facing: [u.facing[0], u.facing[1]] })) });
+        const next = toBase1(this.campaign ?? newCampaign(), { food: s.loot.food, scrap: s.loot.scrap, ammo: s.ammo, start: this.endPoses() });
         this.registry.set('campaign', next);
         saveCampaign(browserStorage(), next);
         changeScene(this, 'Base');
@@ -361,10 +355,15 @@ export class MissionScene extends Phaser.Scene {
 
   private onRescueDone: () => void = () => {};
 
+  /** Where each living survivor stands and faces at the win: the next base starts them there (DESIGN §12). */
+  private endPoses(): StartPose[] {
+    return this.state.survivors.filter((u) => u.hp > 0).map((u) => ({ id: u.id, x: Math.round(u.x), y: Math.round(u.y), facing: [u.facing[0], u.facing[1]] }));
+  }
+
   /**
    * Mission 2's last squatter is down (DESIGN §26): the door scene plays (the squad gathers, Theo's lines, the door
-   * opens and he walks out, the meeting), then the run is filed and the Debrief shows, then back to the title. Base 2
-   * and the save come with Z94 / Z100.
+   * opens and he walks out, the meeting), then the run is filed and the Debrief shows, and Base 2 is saved as the next
+   * scene with what Mission 2 ends with (Theo's cache included) and everyone on their end tiles, and starts (DESIGN §18).
    */
   private winEstate(b: BunkerSpec): void {
     this.door = newDoorScene(this.state, b);
@@ -376,7 +375,12 @@ export class MissionScene extends Phaser.Scene {
       const filed = recordRun(browserStorage(), result, this.state.difficulty);
       openDebrief(this, result, filed, () => {
         this.leaving = true;
-        this.leave();
+        delete (window as unknown as { dw?: unknown }).dw;
+        const s = this.state;
+        const next = toBase2(this.campaign ?? newCampaign(), { food: this.campaign?.food ?? 0, scrap: s.loot.scrap, ammo: s.ammo, start: this.endPoses() });
+        this.registry.set('campaign', next);
+        saveCampaign(browserStorage(), next);
+        changeScene(this, 'Base', { base2: true }, 'Base2');
       });
     };
   }
@@ -478,7 +482,7 @@ export class MissionScene extends Phaser.Scene {
     const house = d.roof; // the wood floor of the house
     const floor = (x: number, y: number) => house && x >= house.x && y >= house.y && x < house.x + house.w && y < house.y + house.h && s.grid.tiles[y * n + x] !== WALL;
     const clearing = clearingOf(d);
-    bakeGround(this, n, (x, y) => (x >= z.x && y >= z.y && x < z.x + z.w && y < z.y + z.h ? 'tile_extract' : d.map[y]?.[x] === 'q' ? 'floor_concrete' : floor(x, y) ? 'floor_wood' : groundKey(x, y, n, path)), houseDressing(s.grid, z, d));
+    bakeGround(this, n, (x, y) => (x >= z.x && y >= z.y && x < z.x + z.w && y < z.y + z.h ? 'tile_extract' : concreteAt(d, x, y) ? 'floor_concrete' : floor(x, y) ? 'floor_wood' : groundKey(x, y, n, path)), houseDressing(s.grid, z, d));
     this.occlusion = new Occlusion(n, BORDER);
     addForestFront(this, n, this.occlusion);
     for (let y = 0; y < n; y++) {
@@ -486,12 +490,18 @@ export class MissionScene extends Phaser.Scene {
         const w = tileToWorld(x, y, n);
         const k = s.grid.tiles[y * n + x];
         const ch = d.map[y]![x]!;
-        const key = ch === 'D' ? 'bunker_door' : k === WALL ? wallVariantKey(wallRun(s.grid, x, y), x, y) : k === TREE ? mapTreeKey(s.grid, x, y, clearing) : k === COVER ? (PROP_KEY[ch] ?? 'cover') : k === BUSH ? bushKey(x, y) : null;
+        const key = ch === 'D' ? 'bunker_door' : k === WALL ? (d.walls === 'lodge' ? estateWallKey(d, wallRun(s.grid, x, y), x, y) : wallVariantKey(wallRun(s.grid, x, y), x, y)) : k === TREE ? mapTreeKey(s.grid, x, y, clearing) : k === COVER ? (PROP_KEY[ch] ?? 'cover') : k === BUSH ? bushKey(x, y) : null;
         if (!key) continue;
         const img = addSprite(this, key, w.x, w.y, w.y + (k === BUSH ? 1 : 0));
         if (k === WALL || k === TREE) this.occlusion.add(x, y, img, boxOf(key, w.x, w.y));
+        if (key === 'fence') img.setFlipX(fenceRun(d.map, x, y) === 'sw');
         if (ch === 'D') this.doorSprite = img;
       }
+    }
+    // the open doorways of the garage and the generator shed (A17): they stand as tall as a wall, so they fade like one
+    for (const o of outbuildingDoors(d)) {
+      const w = tileToWorld(o.x, o.y, n);
+      this.occlusion.add(o.x, o.y, addSprite(this, o.key, w.x, w.y, w.y), boxOf(o.key, w.x, w.y));
     }
     addHousePieces(this, n, housePieces(d), this.occlusion);
     for (const c of s.crates) {
@@ -506,6 +516,7 @@ export class MissionScene extends Phaser.Scene {
     const r = this.state.roof;
     if (!r || this.state.roofOpen) return;
     const n = this.n;
+    const roofSet = setPrefix(this.md.walls); // the lodge's own roof on the estate; the chimney is shared
     const [x0, y0, x1, y1] = [r.x - 0.5, r.y - 0.5, r.x + r.w - 0.5, r.y + r.h - 0.5];
     const up = (p: { x: number; y: number }) => ({ x: p.x, y: p.y - ROOF_H });
     const A = tileToWorld(x0, y0, n);
@@ -521,7 +532,7 @@ export class MissionScene extends Phaser.Scene {
     for (let ty = r.y; ty < r.y + r.h; ty++) {
       for (let tx = r.x; tx < r.x + r.w; tx++) {
         const w = tileToWorld(tx, ty, n);
-        tops.push(addSprite(this, 'roof_top', w.x, w.y - ROOF_H));
+        tops.push(addSprite(this, `${roofSet}roof_top`, w.x, w.y - ROOF_H));
       }
     }
     const edge = this.add.graphics();
@@ -529,7 +540,7 @@ export class MissionScene extends Phaser.Scene {
     // The gable on top (art/STYLE.md *Visual pass*): trim on the edges, the ridge, the chimney; back to front.
     // An `sw` piece is the `se` art mirrored.
     const { ridge, trim } = roofPieces(r);
-    const pieces = [...trim.map((t) => ({ ...t, key: 'roof_trim' })), ...ridge.map((t) => ({ ...t, key: 'roof_ridge' }))];
+    const pieces = [...trim.map((t) => ({ ...t, key: `${roofSet}roof_trim` })), ...ridge.map((t) => ({ ...t, key: `${roofSet}roof_ridge` }))];
     if (this.md.chimney) pieces.push({ ...this.md.chimney, run: 'se', key: 'roof_chimney' });
     const upper = pieces
       .map((pc) => ({ pc, w: tileToWorld(pc.x, pc.y, n) }))
@@ -845,19 +856,9 @@ export class MissionScene extends Phaser.Scene {
     if (b) this.onAction(b.id);
   }
 
-  /** Short controls hints shown one after another when the mission starts (DESIGN §15); empty afterwards. */
-  private entryHint(): string {
-    const hints = this.md.hints ?? [];
-    if (this.time.now >= this.hintUntil) {
-      this.hintIdx++;
-      this.hintUntil = this.time.now + HINT_MS;
-    }
-    return hints[this.hintIdx] ?? '';
-  }
-
   /** The pointer is over the action bar or a squad card: the world below ignores it. */
   private onBar(p: Phaser.Input.Pointer): boolean {
-    return overBar(this.registry, p.x, p.y, this.scale.width, this.scale.height) || overSquad(this.registry, p.x, p.y);
+    return overBar(this.registry, p.x, p.y, this.scale.width, this.scale.height) || overSquad(this.registry, p.x, p.y) || overHelp(this.registry, p.x, p.y);
   }
 
   private togglePause(): void {
@@ -971,20 +972,21 @@ export class MissionScene extends Phaser.Scene {
   private publish(): void {
     const s = this.state;
     const lines = this.chosen().map((u) => {
-      const bits = [`${name(u)}  HP ${u.hp}`, u.stance];
+      const w = activeWeapon(s, u);
+      const bits = [name(u), u.stance, WEAPON_LABEL[w] ?? w];
       if (u.order?.type === 'hold') bits.push('holding');
       if (u.order?.type === 'takedown') bits.push('takedown');
       if (u.order?.type === 'open') bits.push('opening crate');
       if (u.order?.type === 'finish') bits.push('finishing');
       if (u.carrying) bits.push('carrying a body');
-      bits.push(`weapon ${activeWeapon(s, u)}`);
       if (canLure(u)) bits.push(u.lureCd > 0 ? `lure ${Math.ceil(u.lureCd / TICK_HZ)} s` : 'lure ready');
       return bits.join('  ·  ');
     });
     const opened = s.crates.filter((c) => c.opened).length;
     const zombies = s.enemies.filter((e) => e.kind === 'zombie' && e.hp > 0).length;
     const estate = this.missionId === 'm02'; // no crates and no zombie count: the squatters are the goal
-    this.registry.set('m_counters', lootCounters({ ammo: s.ammo, food: FOOD_SHOWN ? s.loot.food : undefined, scrap: s.loot.scrap, ...(estate ? {} : { crates: { opened, total: s.crates.length }, zombies }) }));
+    const squatters = s.enemies.filter((e) => e.kind === 'human' && e.hp > 0).length;
+    this.registry.set('m_counters', lootCounters({ ammo: s.ammo, food: FOOD_SHOWN ? s.loot.food : undefined, scrap: s.loot.scrap, ...(estate ? { squatters } : { crates: { opened, total: s.crates.length }, zombies }) }));
     const first = this.chosen()[0];
     const buttons = first ? barButtons(s, first).map((b) => ((b.id === 'bond' && this.pending === 'bond') || (b.id === 'finish' && this.pending === 'finish') || (b.id === 'highlight' && this.highlight) ? { ...b, active: true } : b)) : [];
     const bar: BarModel | null = first ? { name: name(first), hp: first.hp, buttons } : null;
@@ -992,7 +994,7 @@ export class MissionScene extends Phaser.Scene {
     this.squad.publish();
     this.registry.set('m_sel', lines.length ? lines.join('\n') : 'Nobody selected');
     const said = this.door ? '' : this.speaker(); // Theo's subtitles come before the entry hints
-    const hint = this.pending === 'hold' ? 'Click where to hold (right-click cancels)' : this.pending === 'takedown' ? 'Click an enemy to take down' : this.pending === 'lure' ? 'Click where to throw the lure' : this.pending === 'bond' ? 'Click to mark up to 3 zombies for the bond move (right-click cancels)' : this.pending === 'finish' ? 'Click a fallen squatter who is about to turn (right-click cancels)' : said || this.entryHint();
+    const hint = this.pending === 'hold' ? 'Click where to hold (right-click cancels)' : this.pending === 'takedown' ? 'Click an enemy to take down' : this.pending === 'lure' ? 'Click where to throw the lure' : this.pending === 'bond' ? 'Click to mark up to 3 zombies for the bond move (right-click cancels)' : this.pending === 'finish' ? 'Click a fallen squatter who is about to turn (right-click cancels)' : said;
     this.registry.set('m_hint', this.rescue || this.door ? '' : this.time.now < this.toastUntil ? this.toastText : hint); // the rescue and the door scene are cutscenes: no hints
     let banner = '';
     if (s.status === 'failed') banner = `${failText(s)}\nPress any key to try again.`;
@@ -1070,13 +1072,13 @@ export class MissionScene extends Phaser.Scene {
   }
 }
 
-/** Screen overlay over the mission: loot, selection, hints, controls and the pause / end banner. */
+/** Screen overlay over the mission: loot, selection, hints, the Help button and the pause / end banner. */
 export class MissionHudScene extends Phaser.Scene {
   private counters!: CounterRow;
   private sel!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
-  private help!: Phaser.GameObjects.Text;
+  private help!: HelpButton;
 
   constructor() {
     super('MissionHud');
@@ -1090,14 +1092,12 @@ export class MissionHudScene extends Phaser.Scene {
     this.sel = this.add.text(16, height - barH() - 12, '', { fontFamily: FONT, fontSize: '18px', color: '#e8e6de', ...box }).setOrigin(0, 1).setVisible(false);
     this.hint = this.add.text(width / 2, height - barH() - 12, '', { fontFamily: FONT, fontSize: '20px', color: '#f0dc8a', wordWrap: { width: HINT_WRAP }, align: 'center', ...box }).setOrigin(0.5, 1).setVisible(false);
     this.banner = this.add.text(width / 2, height * 0.35, '', { fontFamily: FONT, fontSize: '34px', color: '#ffffff', backgroundColor: '#141614d0', padding: { x: 24, y: 14 }, align: 'center' }).setOrigin(0.5).setVisible(false);
-    this.help = this.add.text(width - 16, 14, fillHelp(HELP), {
-      fontFamily: FONT, fontSize: '14px', color: '#a8a69e', align: 'right',
-    }).setOrigin(1, 0);
+    this.help = new HelpButton(this);
   }
 
   /** Text size (DESIGN §19): sizes and rows follow the option each frame, so a change in the pause menu applies at once. */
   private layout(): void {
-    this.help.setText(fillHelp(HELP)); // a key rebound in the pause menu shows at once
+    this.help.layout();
     scaleText(this.sel, 18, 10, 6);
     scaleText(this.hint, 20, 10, 6);
     scaleText(this.banner, 34, 24, 14);

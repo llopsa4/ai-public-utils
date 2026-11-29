@@ -3,7 +3,7 @@ import base1 from '../data/base1.json';
 import intro from '../data/intro.json';
 import m01 from '../data/missions/m01.json';
 import { type Grid } from '../sim/grid';
-import { type Dressing, groundDressing, pathTiles, pathTilesOf } from './terrain';
+import { type Dressing, type Outbuilding, type WallSet, groundDressing, pathTiles, pathTilesOf } from './terrain';
 
 const YARD = 5; // tiles around the house
 
@@ -22,7 +22,8 @@ export interface HouseMap {
   frontDoor: { x: number; y: number };
   furniture: { key: string; x: number; y: number }[];
   shed?: Box; // Mission 1's shed
-  buildings?: Box[]; // Mission 2's garage and generator shed
+  buildings?: Outbuilding[]; // Mission 2's garage and generator shed
+  walls?: WallSet; // the house's wall art: the cabin unless the data says `lodge` (Mission 2)
   fence?: Box; // Mission 2's estate fence: its yard keeps the house-yard dressing
   crates?: { x: number; y: number }[];
   layouts?: { crates?: { x: number; y: number }[] }[];
@@ -55,7 +56,12 @@ export function houseDressing(grid: Grid, extract?: Box, h: HouseMap = M01): Dre
 }
 
 /** Furniture that lies flat on the floor; the rest stands upright. */
-export const FLAT_FURNITURE: ReadonlySet<string> = new Set(['furn_rug']);
+export const FLAT_FURNITURE: ReadonlySet<string> = new Set(['furn_rug', 'lodge_rug']);
+
+/** A concrete floor tile: the bunker room (`q`) and the floor of an estate outbuilding. Looks only. */
+export function concreteAt(h: HouseMap, x: number, y: number): boolean {
+  return h.map[y]?.[x] === 'q' || (h.buildings ?? []).some((b) => inBox(b, x, y) && h.map[y]?.[x] !== '#');
+}
 
 /** An upright house piece at a tile position (fractional for the steps). */
 export interface HousePiece {

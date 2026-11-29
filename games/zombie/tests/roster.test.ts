@@ -62,7 +62,7 @@ test('Ray swings the hatchet and June the war club: damage, silence and the anim
 });
 
 test('trait lines name Ray and June and read the numbers from characters.json', () => {
-  assert.match(traitLine('Ray'), /Tracker.*6 tiles/);
+  assert.match(traitLine('Ray'), /Tracker.*enemies within 6 tiles/);
   assert.match(traitLine('June'), /quick draw.*0\.75 s/);
   assert.equal(chars.hunter.tracker.radius, 6);
   assert.equal(chars.archer.quickDraw.bowCooldown, 0.75);
@@ -99,7 +99,7 @@ test('the manifest registers final figures and arrows for Ray and June', () => {
 test('Theo is named, speaks with his own portrait and has a trait line', () => {
   assert.equal(SURVIVOR_NAME.tinkerer, 'Theo');
   assert.equal(speakerWho('Theo'), 'tinkerer');
-  assert.match(traitLine('Theo'), /Resourceful/);
+  assert.match(traitLine('Theo'), /traps in half the time.*spike pit costs 1 scrap/);
   for (const mood of ['neutral', 'afraid', 'determined', 'hurt'] as const) assert.ok(uiItem(portraitKey('tinkerer', mood)), mood);
   for (const hurt of [false, true]) assert.ok(uiItem(smallPortraitKey('tinkerer', hurt)));
 });

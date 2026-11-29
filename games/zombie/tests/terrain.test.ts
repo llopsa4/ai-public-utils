@@ -4,7 +4,10 @@ import manifest from '../art/manifest.json';
 import intro from '../src/data/intro.json';
 import base1 from '../src/data/base1.json';
 import m01 from '../src/data/missions/m01.json';
-import { FLAT_FURNITURE, houseDressing, housePieces, introDressing, porchSteps } from '../src/render/dressing';
+import m02 from '../src/data/missions/m02.json';
+import base2 from '../src/data/base2.json';
+import { estateWallKey, fenceRun, outbuildingDoors, setPrefix } from '../src/render/terrain';
+import { FLAT_FURNITURE, concreteAt, type HouseMap, houseDressing, housePieces, introDressing, porchSteps } from '../src/render/dressing';
 import { easeAlpha, FADE_ALPHA, Occlusion, overlaps, spriteRect } from '../src/render/occlude';
 import { tileToWorld } from '../src/render/iso';
 import {
@@ -18,7 +21,7 @@ const keys = manifest.keys as unknown as Record<string, { group?: string; scale?
 const envKeys = Object.entries(keys).filter(([, k]) => k.group === 'env').map(([k]) => k);
 
 test('the environment kit: every key is a 2x key with a placeholder, an even source size and a sane anchor', () => {
-  assert.ok(envKeys.length >= 75 && envKeys.length <= 90, `${envKeys.length} env keys (the kit plus the visual-pass ground, trees and house, and the Mission 2 estate)`);
+  assert.ok(envKeys.length >= 100 && envKeys.length <= 115, `${envKeys.length} env keys (the kit plus the visual-pass ground, trees and house, and the Mission 2 estate with its lodge)`);
   for (const k of envKeys) {
     const e = keys[k]!;
     assert.equal(e.scale, 2, k);
@@ -304,4 +307,57 @@ test('the house pieces: steps outside the front door; furniture on wall-side flo
   const upright = housePieces();
   assert.equal(upright.length, 6, 'five upright pieces and the steps');
   for (const f of upright.slice(0, 5)) assert.ok(Math.abs(f.x - Math.round(f.x)) + Math.abs(f.y - Math.round(f.y)) > 0.2, `${f.key} pushed toward its wall`);
+});
+
+test('the estate fence turns with its run, broken sections included', () => {
+  for (const [x, y] of base2.breaches) assert.equal(m02.map[y!]![x!], 'f', `breach ${x},${y} is in the fence`);
+  assert.deepEqual(base2.breaches.map(([x, y]) => fenceRun(m02.map, x!, y!)), ['se', 'se', 'sw', 'sw', 'sw', 'sw']);
+  const { x, y, w, h } = m02.fence;
+  for (const corner of [[x, y], [x + w - 1, y], [x, y + h - 1], [x + w - 1, y + h - 1]]) assert.equal(fenceRun(m02.map, corner[0]!, corner[1]!), 'se');
+});
+
+test('the estate walls (A17 batch 2): lodge house, concrete bunker room, metal outbuildings with open doorways', () => {
+  const e = m02 as unknown as HouseMap & { walls: 'lodge' };
+  const mission = createMission(m02 as unknown as MissionSpec);
+  const g = mission.grid;
+  const n = g.size;
+  assert.equal(e.walls, 'lodge');
+  assert.equal(setPrefix('lodge'), 'lodge_');
+  assert.equal(setPrefix(), '');
+  // the lodge has the pieces Base 2's openings use: doors in an se wall, windows in both runs (no sw door, so no key for one)
+  const mission0 = createMission(m02 as unknown as MissionSpec);
+  for (const o of base2.openings) {
+    const run = wallRun(mission0.grid, o.x, o.y);
+    for (const fixed of [true, false]) assert.ok(envKeys.includes(openingKey(o.kind as 'door' | 'window', run, fixed, 'lodge')), `${o.id}: ${openingKey(o.kind as 'door' | 'window', run, fixed, 'lodge')}`);
+  }
+  for (const k of ['lodge_roof_top', 'lodge_roof_trim', 'lodge_roof_ridge']) assert.ok(envKeys.includes(k), k);
+  const seen = new Map<string, number>();
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (g.tiles[y * n + x] !== WALL) continue;
+    const k = estateWallKey(e, wallRun(g, x, y), x, y);
+    assert.ok(envKeys.includes(k), k);
+    seen.set(k.replace(/_(se|sw)$/, ''), (seen.get(k.replace(/_(se|sw)$/, '')) ?? 0) + 1);
+  }
+  assert.deepEqual([...seen.keys()].sort(), ['concrete_wall', 'lodge_wall', 'metal_wall']);
+  assert.equal(estateWallKey(e, 'sw', 42, 25), 'concrete_wall_sw', 'the bunker room wall inside the house');
+  assert.equal(estateWallKey(e, 'se', 44, 31), 'concrete_wall_se', 'the bunker room wall on the hall side');
+  assert.equal(estateWallKey(e, 'se', 44, 24), 'lodge_wall_se', 'the outer wall stays lodge, even beside the bunker room');
+  assert.equal(estateWallKey(e, 'sw', 49, 26), 'lodge_wall_sw', 'the east outer wall stays lodge');
+  assert.equal(estateWallKey(e, 'se', 30, 24), 'lodge_wall_se');
+  assert.equal(estateWallKey(e, 'se', 54, 42), 'metal_wall_se', 'the garage');
+  assert.equal(estateWallKey(e, 'se', 23, 43), 'metal_wall_se', 'the generator shed');
+  const doors = outbuildingDoors(e);
+  assert.deepEqual(doors, [
+    { key: 'garage_door_sw', x: 52, y: 44 }, { key: 'garage_door_sw', x: 52, y: 45 }, { key: 'garage_door_sw', x: 52, y: 46 },
+    { key: 'shed_door_sw', x: 25, y: 44 },
+  ]);
+  for (const d of doors) {
+    assert.ok(envKeys.includes(d.key), d.key);
+    assert.notEqual(g.tiles[d.y * n + d.x], WALL, 'a doorway is walkable');
+    assert.ok(concreteAt(e, d.x, d.y), 'the doorway has the concrete floor');
+  }
+  assert.ok(concreteAt(e, 55, 45) && concreteAt(e, 22, 45) && concreteAt(e, 44, 26), 'garage, shed and bunker room floors are concrete');
+  assert.ok(!concreteAt(e, 54, 42) && !concreteAt(e, 30, 30), 'walls and the wood floor are not');
+  for (const f of e.furniture) assert.ok(envKeys.includes(f.key) && f.key.startsWith('lodge_'), `${f.key}: lodge furniture`);
+  assert.ok(FLAT_FURNITURE.has('lodge_rug'));
 });

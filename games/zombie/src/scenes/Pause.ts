@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { type ActionId, keyLabel, keyNameOf, refusal, shownActions } from '../sim/keymap';
+import { type ActionId, actionFor, keyLabel, keyNameOf, refusal, shownActions } from '../sim/keymap';
 import { liveKeys, rebindKey, resetKeys } from '../sim/options';
-import { keyOf } from './actionKeys';
+import { fillHelp } from './actionKeys';
 import { DEBRIEF_SCENE } from './Debrief';
 import { DIALOGUE_SCENE } from './Dialogue';
 import { CARD_SCENE } from './Card';
@@ -9,14 +9,19 @@ import { KitButton, kitSlice, menuButton, titleBackdrop } from './kit';
 import { type BiosPage, drawBiosPage } from './biosPage';
 import { UI_FONT, drawOptionsPage } from './optionsPage';
 import type { Progress } from '../sim/bios';
+import { type HelpScene, helpTabs } from '../sim/help';
+import type { SurvivorKind } from '../sim/mission';
+import { type HelpPage, drawHelpPage } from './helpPage';
 
-// Pause menu (DESIGN §19): Esc in Intro, Mission 1 and Base 1 (R goes straight to its Restart question;
-// losing window focus opens it too). Like the dialogue box it freezes every other running scene while
+// Pause menu (DESIGN §19): Esc in every playable scene (R goes straight to its Restart question; losing window
+// focus opens it too). The help key and the HUD's "?" button open it straight on the Help page (DESIGN §27). Like the dialogue box it freezes every other running scene while
 // it is open and resumes exactly those when it closes. It never opens over a dialogue.
 
 export const PAUSE_SCENE = 'Pause';
+/** Emitted on `game.events` by a HUD's "?" button: the playable scene below opens Help. */
+export const HELP_EVENT = 'help:open';
 
-type Page = 'main' | 'restart' | 'quit' | 'options' | 'controls' | 'keys' | 'bios';
+type Page = 'main' | 'restart' | 'quit' | 'options' | 'help' | 'keys' | 'bios';
 
 /** What a playable scene tells the pause menu. */
 export interface PauseHooks {
@@ -26,9 +31,11 @@ export interface PauseHooks {
   failed: () => boolean;
   restart: () => void;
   quit: () => void;
-  /** The scene's key lines (its HUD help) for the Controls page. */
-  controls: () => readonly string[];
-  /** The scene's start hints for the Controls page. */
+  /** Which scene Help describes (its tabs keep only what this scene uses). */
+  helpScene: () => HelpScene;
+  /** The survivors in the scene, for the Survivors tab. */
+  present: () => readonly SurvivorKind[];
+  /** The scene's own start hints, for the *This scene* tab (with `{action}` placeholders). */
   hints: () => readonly string[];
   /** Replaces the Quit page's note when Continue would not start the scene from its beginning (Base 1's herd checkpoint). */
   quitNote?: () => string;
@@ -43,7 +50,7 @@ interface PauseData {
 
 let open = false; // one menu at a time, also in the frame between launch and create
 
-/** Wires Esc, R and window blur of a playable scene to the pause menu. Call once in `create`. */
+/** Wires Esc, R, the help key, the HUD's "?" button and window blur of a playable scene to the pause menu. Call once in `create`. */
 export function bindPause(scene: Phaser.Scene, hooks: PauseHooks): void {
   const launch = (page: Page): void => {
     if (open || !scene.scene.isActive() || scene.scene.isActive(DIALOGUE_SCENE) || scene.scene.isActive(DEBRIEF_SCENE)) return;
@@ -58,25 +65,23 @@ export function bindPause(scene: Phaser.Scene, hooks: PauseHooks): void {
   kb.on('keydown-R', () => {
     if (!hooks.failed()) launch('restart');
   });
+  const openHelp = (): void => {
+    if (!hooks.failed()) launch('help');
+  };
+  kb.on('keydown', (e: KeyboardEvent) => {
+    const name = keyNameOf(e.keyCode);
+    if (!e.repeat && name && actionFor(liveKeys(), name) === 'help') openHelp();
+  });
   const lostFocus = (): void => launch('main');
   const events = scene.game.events;
   events.on(Phaser.Core.Events.BLUR, lostFocus);
   events.on(Phaser.Core.Events.HIDDEN, lostFocus);
+  events.on(HELP_EVENT, openHelp);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
     events.off(Phaser.Core.Events.BLUR, lostFocus);
     events.off(Phaser.Core.Events.HIDDEN, lostFocus);
+    events.off(HELP_EVENT, openHelp);
   });
-}
-
-/** The key map's own lines (pan and squad keys, from the live map), then the scene's lines split into one item each. */
-export function controlLines(scene: readonly string[]): string[] {
-  const pan = (['panUp', 'panLeft', 'panDown', 'panRight'] as const).map(keyOf).join(' ');
-  return [
-    `Pan: ${pan}, the arrow keys or the screen edge`,
-    'Zoom: mouse wheel',
-    `Select survivor: ${keyOf('select1')} / ${keyOf('select2')}    Next survivor: ${keyOf('cycle')}`,
-    ...scene.flatMap((line) => line.split(/ {2,}/)).filter((l) => l !== ''),
-  ];
 }
 
 /** The Keys page: the actions in two columns, in the order of `data/keys.json`. */
@@ -96,6 +101,8 @@ export class PauseScene extends Phaser.Scene {
   private captured: KeyboardEvent | null = null;
   /** The Bios page while it is showing (its arrow keys and wheel go here). */
   private bios: BiosPage | null = null;
+  /** The Help page while it is showing (its arrow keys and wheel go here). */
+  private help: HelpPage | null = null;
 
   constructor() {
     super(PAUSE_SCENE);
@@ -135,11 +142,18 @@ export class PauseScene extends Phaser.Scene {
       if (this.page === 'main') this.show('restart');
     }));
     kb.on('keydown', (e: KeyboardEvent) => this.capture(e));
-    kb.on('keydown-LEFT', () => this.page === 'bios' && this.bios?.step(-1));
-    kb.on('keydown-RIGHT', () => this.page === 'bios' && this.bios?.step(1));
-    kb.on('keydown-UP', () => this.page === 'bios' && this.bios?.scroll(-48));
-    kb.on('keydown-DOWN', () => this.page === 'bios' && this.bios?.scroll(48));
-    this.input.on('wheel', (_p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => this.page === 'bios' && this.bios?.scroll(dy));
+    // The help key closes Help again (or steps back to the menu it was opened from).
+    kb.on('keydown', (e: KeyboardEvent) => {
+      if (this.listening !== null || e === this.captured || e.repeat || this.page !== 'help') return;
+      const name = keyNameOf(e.keyCode);
+      if (name && actionFor(liveKeys(), name) === 'help') this.back();
+    });
+    const pager = (): BiosPage | HelpPage | null => (this.page === 'bios' ? this.bios : this.page === 'help' ? this.help : null);
+    kb.on('keydown-LEFT', () => pager()?.step(-1));
+    kb.on('keydown-RIGHT', () => pager()?.step(1));
+    kb.on('keydown-UP', () => pager()?.scroll(-48));
+    kb.on('keydown-DOWN', () => pager()?.scroll(48));
+    this.input.on('wheel', (_p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => pager()?.scroll(dy));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       open = false;
       if (this.resumeOnClose) for (const k of this.paused) if (this.scene.isPaused(k)) this.scene.resume(k);
@@ -216,7 +230,7 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5);
     const actions = shownActions();
     const perColumn = Math.ceil(actions.length / KEY_COLUMNS);
-    const ROW = 38; // the rows, the refusal note and the buttons all fit inside the panel
+    const ROW = Math.min(38, Math.floor(494 / perColumn)); // the rows, the refusal note and the buttons all fit inside the panel
     const bound = liveKeys();
     actions.forEach((a, i) => {
       const col = Math.floor(i / perColumn);
@@ -226,9 +240,9 @@ export class PauseScene extends Phaser.Scene {
       const waiting = this.listening === a.id;
       const cell = new KitButton(this, {
         x: x + 340,
-        y: y - 17,
+        y: y - (ROW - 4) / 2,
         w: 170,
-        h: 34,
+        h: ROW - 4,
         label: waiting ? 'Press a key...' : keyLabel(bound[a.id]),
         fontFamily: UI_FONT,
         fontPx: 20,
@@ -263,6 +277,7 @@ export class PauseScene extends Phaser.Scene {
     }
     this.children.removeAll(true);
     this.bios = null;
+    this.help = null;
     const { width, height } = this.scale;
     const cx = width / 2;
     // The title art dimmed behind the panel once it is final (Z57), else plain black; either way it blocks the world below.
@@ -282,7 +297,7 @@ export class PauseScene extends Phaser.Scene {
       y += 70;
       this.button(cx, y, 'Options', 26, () => this.show('options'), '#c8c6be');
       y += 70;
-      this.button(cx, y, 'Controls', 26, () => this.show('controls'), '#c8c6be');
+      this.button(cx, y, 'Help', 26, () => this.show('help'), '#c8c6be');
       y += 70;
       this.button(cx, y, 'Bios', 26, () => this.show('bios'), '#c8c6be');
       y += 70;
@@ -304,15 +319,8 @@ export class PauseScene extends Phaser.Scene {
     } else if (page === 'bios') {
       this.bios = drawBiosPage(this, cx, this.hooks.progress(), () => this.show('main'));
     } else {
-      title('Controls', 70);
-      const style = { fontFamily: UI_FONT, fontSize: '17px', color: '#d6d4cc', lineSpacing: 3, wordWrap: { width: 640 } };
-      this.add.text(cx - 570, 140, controlLines(this.hooks.controls()).join('\n'), style);
-      const hints = this.hooks.hints();
-      if (hints.length > 0) {
-        this.add.text(cx + 60, 140, 'Hints at the start', { ...style, color: '#e8c46a' });
-        this.add.text(cx + 60, 172, hints.join('\n'), { ...style, wordWrap: { width: 520 } });
-      }
-      this.button(cx, height - 66, 'Back', 26, () => this.show('main'), '#a8a69e');
+      const tabs = helpTabs(this.hooks.helpScene(), this.hooks.present(), this.hooks.hints(), fillHelp);
+      this.help = drawHelpPage(this, cx, tabs, () => this.back());
     }
   }
 }

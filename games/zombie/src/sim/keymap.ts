@@ -8,7 +8,7 @@ import { FOOD_SHOWN } from './food';
 /** Every action id; `tests/options.test.ts` checks this list against `data/keys.json`. */
 export type ActionId =
   | 'panUp' | 'panDown' | 'panLeft' | 'panRight'
-  | 'select1' | 'select2' | 'cycle' | 'freeze' | 'alert'
+  | 'select1' | 'select2' | 'select3' | 'select4' | 'select5' | 'cycle' | 'freeze' | 'alert' | 'help'
   | 'weapon1' | 'weapon2' | 'weapon3'
   | 'crouch' | 'hold' | 'freefire' | 'takedown' | 'carry' | 'lure' | 'finish' | 'bond' | 'highlight'
   | 'fix' | 'cook' | 'eat' | 'give' | 'build' | 'trap';

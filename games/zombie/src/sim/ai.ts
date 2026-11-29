@@ -26,6 +26,10 @@ export interface AiState {
   near: boolean;
   /** Human only: a base-wave raider (DESIGN §25) that advances on the survivors instead of guarding a post. */
   assault?: boolean;
+  /** Raider only: the tick it found no way to its survivor; absent while it has one (DESIGN §25). */
+  shutOut?: number;
+  /** Raider only: shut out long enough, it is on its way to break something down (sim/base.ts). */
+  breaking?: boolean;
   /** Zombie only: its last sighting was a squatter, not a survivor (DESIGN §26); the music ignores such a chase. */
   prey?: 'human';
 }
@@ -376,28 +380,21 @@ function stepHuman(s: MissionState, e: Enemy, heard: readonly Noise[]): void {
 }
 
 /**
- * The reachable tile nearest to `to` (straight-line distance), by a flood from the unit's tile with the
- * pathfinder's moves (8 directions, no cutting a blocked corner); ties go to the tile reached first.
+ * Every tile reachable from the unit's tile (as `y * size + x`, in the order reached) with the pathfinder's moves
+ * (8 directions, no cutting a blocked corner); empty when the start is off the map.
  */
-export function nearestReachable(g: Grid, from: readonly [number, number], to: readonly [number, number]): Pt | null {
+export function reachableTiles(g: Grid, from: readonly [number, number]): number[] {
   const n = g.size;
   const sx = Math.round(from[0]);
   const sy = Math.round(from[1]);
-  if (sx < 0 || sy < 0 || sx >= n || sy >= n) return null;
+  if (sx < 0 || sy < 0 || sx >= n || sy >= n) return [];
   const seen = new Uint8Array(n * n);
   const queue: number[] = [sy * n + sx];
   seen[sy * n + sx] = 1;
-  let best: Pt = [sx, sy];
-  let bd = Math.hypot(sx - to[0], sy - to[1]);
   for (let i = 0; i < queue.length; i++) {
     const k = queue[i]!;
     const x = k % n;
     const y = (k - x) / n;
-    const d = Math.hypot(x - to[0], y - to[1]);
-    if (d < bd - 1e-9) {
-      bd = d;
-      best = [x, y];
-    }
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         if (dx === 0 && dy === 0) continue;
@@ -408,6 +405,23 @@ export function nearestReachable(g: Grid, from: readonly [number, number], to: r
         seen[ny * n + nx] = 1;
         queue.push(ny * n + nx);
       }
+    }
+  }
+  return queue;
+}
+
+/** The reachable tile nearest to `to` (straight-line distance); ties go to the tile reached first. */
+export function nearestReachable(g: Grid, from: readonly [number, number], to: readonly [number, number]): Pt | null {
+  const n = g.size;
+  let best: Pt | null = null;
+  let bd = Infinity;
+  for (const k of reachableTiles(g, from)) {
+    const x = k % n;
+    const y = (k - x) / n;
+    const d = Math.hypot(x - to[0], y - to[1]);
+    if (d < bd - 1e-9) {
+      bd = d;
+      best = [x, y];
     }
   }
   return best;
@@ -430,8 +444,9 @@ function nearestSurvivor(s: MissionState, e: Enemy): Survivor | undefined {
 
 // Base-wave raider (DESIGN §25): knows where the camp is. Shoots a survivor it sees in gun range,
 // standing still to fire; otherwise advances on the nearest survivor. Barricades and fixed openings
-// stop it (it never chews): sealed out, it walks to the reachable tile nearest that survivor and waits
-// there facing them, firing over a barricade at anyone standing in view.
+// stop it: shut out, it walks to the reachable tile nearest that survivor and waits there facing them,
+// firing over a barricade at anyone standing in view. Shut out for `breakIn.wait` seconds it breaks its
+// way in (the base does that, sim/base.ts). With no survivor in view it shoots a zombie in its sights.
 function stepAssault(s: MissionState, e: Enemy): void {
   const ai = e.ai;
   ai.mode = 'alert';
@@ -447,22 +462,36 @@ function stepAssault(s: MissionState, e: Enemy): void {
       return;
     }
   }
+  const z = seen ? null : zombieInSights(s, e); // like a squatter, it defends itself from the dead (DESIGN §26)
+  if (z) {
+    e.path = [];
+    face(e, z.x, z.y);
+    fire(s, e, GUN, z);
+    return;
+  }
   const t = seen ?? nearestSurvivor(s, e);
   if (!t) {
     e.path = [];
     return;
   }
   ai.target = t.id;
-  if (e.path.length === 0 || s.tick % REPATH === 0) {
+  // shut out, it re-plans on the clock only: a failed search covers the whole map
+  if (s.tick % REPATH === 0 || (e.path.length === 0 && ai.shutOut === undefined)) {
     const p = route(s.grid, e, [t.x, t.y]);
-    if (p.length > 0) e.path = p;
-    else {
-      const stand = nearestReachable(s.grid, [e.x, e.y], [t.x, t.y]);
-      const here: Pt = [Math.round(e.x), Math.round(e.y)];
-      e.path = stand && !sameTile(here, stand) ? (findPath(s.grid, here, stand) ?? []) : [];
+    const here: Pt = [Math.round(e.x), Math.round(e.y)];
+    if (p.length > 0 || sameTile(here, [Math.round(t.x), Math.round(t.y)])) {
+      e.path = p;
+      delete ai.shutOut;
+      delete ai.breaking;
+    } else {
+      ai.shutOut ??= s.tick;
+      if (!ai.breaking) {
+        const stand = nearestReachable(s.grid, here, [t.x, t.y]);
+        e.path = stand && !sameTile(here, stand) ? (findPath(s.grid, here, stand) ?? []) : [];
+      }
     }
   }
-  if (walkPath(s.grid, e, H.speed.assault) === 0) face(e, t.x, t.y);
+  if (walkPath(s.grid, e, H.speed.assault) === 0 && !ai.breaking) face(e, t.x, t.y);
 }
 
 function patrol(s: MissionState, e: Enemy): void {

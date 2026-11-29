@@ -1,12 +1,13 @@
 // Traps for Base 1 (DESIGN §12): a spike pit and a noise can. Survivors build them (T, pick a type, click
-// a tile) and re-arm spent pits. Only zombies trigger them. Pure TypeScript, same 10 Hz tick as base.ts;
+// a tile) and re-arm spent pits. Theo's Rig (DESIGN §5) builds in half the time and pays less for a pit. Zombies and raiders trigger them, survivors never. Pure TypeScript, same 10 Hz tick as base.ts;
 // base.ts calls `stepTrapWork` and `stepTraps` from its own tick.
 import base from '../data/base1.json';
+import chars from '../data/characters.json';
 import { REPATH, route } from './ai';
 import { damage, face } from './combat';
 import { FLOOR, getTile } from './grid';
 import type { BaseState } from './base';
-import type { Order, Survivor } from './mission';
+import type { Order, Survivor, SurvivorKind } from './mission';
 import { emitNoise } from './noise';
 import { TICK_HZ } from './time';
 import { ADJACENT, dist } from './vision';
@@ -16,7 +17,7 @@ const T = base.traps;
 
 export type TrapKind = 'spike' | 'can';
 
-/** A built trap. A spike pit is `armed` until a zombie steps on it; a can rings, then rests for `cooldown` ticks. */
+/** A built trap. A spike pit is `armed` until an enemy steps on it; a can rings, then rests for `cooldown` ticks. */
 export interface Trap {
   id: string;
   kind: TrapKind;
@@ -29,9 +30,14 @@ export interface Trap {
 export type TrapResult = 'ok' | 'invalid' | 'blocked' | 'scrap';
 type Work = Extract<Order, { type: 'work' }>;
 
-export const TRAP_TICKS: Record<TrapKind, number> = { spike: secs(T.spike.time), can: secs(T.can.time) };
 export const REARM_TICKS = secs(T.spike.rearmTime);
-export const trapCost = (kind: TrapKind): number => T[kind].cost;
+
+const rigOf = (who: SurvivorKind): { trapTime: number; spikeCost: number } | undefined => (chars[who] as { rig?: { trapTime: number; spikeCost: number } }).rig;
+
+/** The work ticks to build a trap, by who builds it. Re-arming takes `REARM_TICKS` for everyone. */
+export const trapTicks = (kind: TrapKind, who: SurvivorKind): number => secs(T[kind].time * (rigOf(who)?.trapTime ?? 1));
+/** The scrap a new trap costs, by who builds it. */
+export const trapCost = (kind: TrapKind, who: SurvivorKind): number => (kind === 'spike' ? rigOf(who)?.spikeCost : undefined) ?? T[kind].cost;
 
 export const trapAt = (s: BaseState, x: number, y: number): Trap | undefined => s.traps.find((t) => t.x === x && t.y === y);
 
@@ -52,12 +58,12 @@ const send = (u: Survivor, job: 'trap' | 'rearm', target: string): void => {
   u.path = [];
 };
 
-/** T, a type, then click a tile: the survivor walks up, works 2 s, and the scrap is paid when the trap stands. */
+/** T, a type, then click a tile: the survivor walks up, works, and the scrap is paid when the trap stands. */
 export function orderTrap(s: BaseState, id: string, kind: TrapKind, x: number, y: number): TrapResult {
   const u = alive(s, id);
   if (!u) return 'invalid';
   if (!buildable(s, x, y)) return 'blocked';
-  if (s.scrap < T[kind].cost) return 'scrap';
+  if (s.scrap < trapCost(kind, u.kind)) return 'scrap';
   send(u, 'trap', `${kind}:${x},${y}`);
   return 'ok';
 }
@@ -91,11 +97,12 @@ export function stepTrapWork(s: BaseState, u: Survivor, w: Work): void {
   }
   u.path = [];
   face(u, spot.x, spot.y);
-  if (w.left < 0) w.left = spec ? TRAP_TICKS[spec.kind] : REARM_TICKS;
+  if (w.left < 0) w.left = spec ? trapTicks(spec.kind, u.kind) : REARM_TICKS;
   if (--w.left > 0) return;
   if (spec) {
-    if (s.scrap < T[spec.kind].cost) return stop(u);
-    s.scrap -= T[spec.kind].cost;
+    const cost = trapCost(spec.kind, u.kind);
+    if (s.scrap < cost) return stop(u);
+    s.scrap -= cost;
     s.traps.push({ id: `t${s.traps.length + 1}`, kind: spec.kind, x: spec.x, y: spec.y, armed: true, cooldown: 0 });
   } else if (t) {
     if (s.scrap < T.spike.rearmCost) return stop(u);
@@ -105,19 +112,19 @@ export function stepTrapWork(s: BaseState, u: Survivor, w: Work): void {
   stop(u);
 }
 
-/** Zombies on a trap's tile set it off; survivors never do. Run once per tick after the mission tick. */
+/** Enemies, zombie or raider, on a trap's tile set it off; survivors never do. Run once per tick after the mission tick. */
 export function stepTraps(s: BaseState): void {
   for (const t of s.traps) {
     if (t.cooldown > 0) t.cooldown--;
-    const z = s.enemies.find((e) => e.side === 'zombie' && e.hp > 0 && Math.round(e.x) === t.x && Math.round(e.y) === t.y);
-    if (!z) continue;
+    const e = s.enemies.find((e) => e.hp > 0 && Math.round(e.x) === t.x && Math.round(e.y) === t.y);
+    if (!e) continue;
     if (t.kind === 'spike') {
       if (!t.armed) continue;
       t.armed = false;
-      damage(s, z, T.spike.damage);
+      damage(s, e, T.spike.damage);
     } else if (t.cooldown <= 0) {
       t.cooldown = secs(T.can.cooldown);
-      emitNoise(s, t.x, t.y, T.can.radius, 'can', z.id); // the zombie that rang it does not answer its own noise
+      emitNoise(s, t.x, t.y, T.can.radius, 'can', e.id); // whoever rang it does not answer its own noise
     }
   }
 }

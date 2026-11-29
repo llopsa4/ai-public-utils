@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type BaseState, addZombie, baseButtons, createBase, orderMove, placeBarricade, stepBase } from '../src/sim/base';
-import { type TrapKind, REARM_TICKS, TRAP_TICKS, orderRearm, orderTrap, trapAt } from '../src/sim/traps';
+import { type BaseState, addRaider, addZombie, baseButtons, createBase, orderMove, placeBarricade, stepBase } from '../src/sim/base';
+import { observeStats, statsOf } from '../src/sim/stats';
+import { type TrapKind, REARM_TICKS, orderRearm, orderTrap, trapAt, trapCost, trapTicks } from '../src/sim/traps';
 
 const run = (s: BaseState, ticks: number): void => {
   for (let i = 0; i < ticks; i++) stepBase(s);
@@ -30,13 +31,13 @@ test('build: the survivor walks up, works 2 s, then the scrap is spent and the t
   run(s, 5);
   assert.equal(s.scrap, 4, 'no scrap is spent before the work is done');
   assert.equal(s.traps.length, 0);
-  run(s, 100 + TRAP_TICKS.spike);
+  run(s, 100 + trapTicks('spike', 'fighter'));
   assert.equal(s.scrap, 2, 'a spike pit costs 2');
   assert.deepEqual(s.traps.map((t) => [t.kind, t.x, t.y, t.armed]), [['spike', 15, 27, true]]);
   assert.equal(fighter(s).order, null, 'the worker is free again');
 
   assert.equal(orderTrap(s, 'scout', 'can', 17, 27), 'ok');
-  run(s, 100 + TRAP_TICKS.can);
+  run(s, 100 + trapTicks('can', 'scout'));
   assert.equal(s.scrap, 1, 'a noise can costs 1');
   assert.equal(s.traps.length, 2);
 });
@@ -172,4 +173,72 @@ test('the bar offers Spike pit and Noise can, greyed without scrap', () => {
   s.scrap = 1;
   assert.deepEqual(baseButtons(s, fighter(s)).filter((b) => b.id === 'spike' || b.id === 'can').map((b) => [b.id, b.enabled]), [['spike', false], ['can', true]]);
   assert.equal(baseButtons(s, fighter(s), 'can').find((b) => b.id === 'can')!.active, true);
+});
+
+const raider = (s: BaseState, x: number, y: number) => {
+  const id = addRaider(s, x, y);
+  return s.enemies.find((e) => e.id === id)!;
+};
+
+test('spike pit: a raider takes the same 60 damage and the pit is spent', () => {
+  const s = createBase({ calm: true });
+  far(s);
+  addTrap(s, 'spike', 10, 25);
+  const r = raider(s, 10, 25);
+  const hp = r.hp;
+  run(s, 1);
+  assert.equal(r.hp, Math.max(0, hp - 60));
+  assert.equal(trapAt(s, 10, 25)!.armed, false);
+});
+
+test('spike pit: a raider it kills counts as a trap kill', () => {
+  const s = createBase({ calm: true });
+  far(s);
+  addTrap(s, 'spike', 10, 25);
+  const r = raider(s, 10, 25);
+  r.hp = 60;
+  observeStats(s);
+  run(s, 1);
+  observeStats(s);
+  assert.equal(r.hp, 0);
+  assert.equal(statsOf(s).trapKills, 1);
+});
+
+test('noise can: a raider walking through rattles it and draws zombies', () => {
+  const s = createBase({ calm: true });
+  far(s);
+  addTrap(s, 'can', 10, 25);
+  const r = raider(s, 10, 25);
+  r.cooldown = 100; // holds its fire: a shot would draw the zombie by itself
+  const z = zombie(s, 15, 25); // 5 tiles: out of its sight, within the can's 6
+  run(s, 1);
+  assert.equal(s.noises.some((n) => n.kind === 'can' && n.from === r.id), true);
+  assert.equal(trapAt(s, 10, 25)!.cooldown, 50);
+  run(s, 1);
+  assert.equal(z.ai.mode, 'investigate');
+  assert.deepEqual(z.ai.goal, [10, 25]);
+});
+
+/** The same Base 1 worker as Theo. */
+const asTheo = (s: BaseState) => Object.assign(fighter(s), { kind: 'tinkerer' as const });
+
+test('Rig: Theo builds in half the time and pays 1 scrap for a spike pit; the others are unchanged', () => {
+  for (const kind of ['fighter', 'scout', 'hunter', 'archer'] as const) {
+    assert.deepEqual([trapTicks('spike', kind), trapTicks('can', kind), trapCost('spike', kind), trapCost('can', kind)], [20, 20, 2, 1], kind);
+  }
+  assert.deepEqual([trapTicks('spike', 'tinkerer'), trapTicks('can', 'tinkerer'), trapCost('spike', 'tinkerer'), trapCost('can', 'tinkerer')], [10, 10, 1, 1]);
+});
+
+test('Rig: with 1 scrap Theo is offered the pit, builds it in 1 s and pays 1', () => {
+  const s = createBase({ calm: true });
+  const theo = asTheo(s);
+  put(theo, 15, 26); // already next to the spot, so only the work takes time
+  s.scrap = 1;
+  assert.equal(baseButtons(s, theo).find((b) => b.id === 'spike')!.enabled, true);
+  assert.equal(orderTrap(s, theo.id, 'spike', 15, 27), 'ok');
+  run(s, trapTicks('spike', 'tinkerer') - 1);
+  assert.equal(s.traps.length, 0, 'still working');
+  run(s, 1);
+  assert.equal(s.traps.length, 1);
+  assert.equal(s.scrap, 0);
 });

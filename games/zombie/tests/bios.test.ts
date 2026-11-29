@@ -4,12 +4,12 @@ import { test } from 'node:test';
 import bios from '../src/data/bios.json';
 import { checkpointOf, createBase } from '../src/sim/base';
 import { BEATS, BIO_ORDER, type Beat, bioTabs, progressOfBase, progressOfIntro, progressOfMission, progressOfSave } from '../src/sim/bios';
-import { STAGES, newCampaign, parseSave, saveCampaign, toBase1, toDone, toMission1, withCheckpoint } from '../src/sim/campaign';
+import { STAGES, newCampaign, parseSave, saveCampaign, toBase1, toBase2, toEnd, toMission1, toMission2, withCheckpoint } from '../src/sim/campaign';
 import { uiOf } from '../src/render/ui';
 import { newSurvivor } from '../src/sim/mission';
 import { createIntro } from '../src/sim/tutorial';
 
-/** Every beat the story reaches today: up to Base 1's end. The Mission 2 flow (PLAN Z100) adds the rest. */
+/** Every beat up to Base 1's end. */
 const TO_DONE = BEATS.slice(0, BEATS.indexOf('done') + 1);
 
 // Z84: which Bios tabs and entries each point of the story shows (DESIGN §24).
@@ -32,9 +32,15 @@ test('the save names how far the story got: tabs in join order, entries only for
   assert.deepEqual(beatsOf(progressOfSave(b1), 'hunter'), ['rescue', 'base1']);
   assert.deepEqual(beatsOf(progressOfSave(b1), 'archer'), ['rescue', 'base1']);
 
-  const done = toDone(b1);
+  const done = toMission2(b1, { food: 0, scrap: 0, ammo: 0 });
   assert.deepEqual(beatsOf(progressOfSave(done), 'fighter'), TO_DONE);
   assert.deepEqual(beatsOf(progressOfSave(done), 'archer'), ['rescue', 'base1', 'herd', 'done']);
+  assert.ok(!kinds(progressOfSave(done)).includes('tinkerer')); // Theo is still behind the bunker door
+
+  const b2 = toBase2(done, { food: 0, scrap: 0, ammo: 0 });
+  assert.deepEqual(kinds(progressOfSave(b2)), ['fighter', 'scout', 'hunter', 'archer', 'tinkerer']);
+  assert.deepEqual(beatsOf(progressOfSave(b2), 'tinkerer'), ['bunker', 'base2']);
+  assert.deepEqual(beatsOf(progressOfSave(toEnd(b2)), 'tinkerer'), ['bunker', 'base2', 'hut']); // after Ray's hut card
 });
 
 test('a herd checkpoint in the save shows the herd entry, and not the last one', () => {
@@ -95,7 +101,7 @@ test('the Base 1 pause: the herd entry from the warning, the last entry only aft
 });
 
 test('tabs carry the header fields: full name, age, role, and the Dakota name for Ray and June only', () => {
-  const tabs = bioTabs(progressOfSave(toDone(newCampaign())));
+  const tabs = bioTabs(progressOfSave(toMission2(newCampaign(), { food: 0, scrap: 0, ammo: 0 })));
   assert.deepEqual(tabs.map((t) => [t.name, t.fullName, t.age]), [['Cass', 'Cass Mireles', 34], ['Eli', 'Eli Varga', 24], ['Ray', 'Ray Bluestone', 40], ['June', 'June Bluestone', 15]]);
   assert.ok(tabs.every((t) => t.role.length > 0 && t.background.length > 0));
   assert.deepEqual(tabs.map((t) => t.dakota), [null, null, { name: 'Tahca Wanyaka', meaning: 'Sees the Deer' }, { name: 'Wakpa Win', meaning: 'River Woman' }]);
@@ -107,7 +113,7 @@ test('no secrets: Cass\'s brother and Eli\'s mum appear nowhere in the bios', ()
 });
 
 test('Theo has no tab until the bunker door opens; then he is last, with entries from that beat on', () => {
-  assert.ok(!kinds(progressOfSave(toDone(newCampaign()))).includes('tinkerer'));
+  assert.ok(!kinds(progressOfSave(toMission2(newCampaign(), { food: 0, scrap: 0, ammo: 0 }))).includes('tinkerer'));
   const at = (last: Beat) => ({ beats: BEATS.slice(0, BEATS.indexOf(last) + 1), eli: true });
   assert.deepEqual(kinds(at('bunker')), ['fighter', 'scout', 'hunter', 'archer', 'tinkerer']);
   assert.deepEqual(beatsOf(at('bunker'), 'tinkerer'), ['bunker']);

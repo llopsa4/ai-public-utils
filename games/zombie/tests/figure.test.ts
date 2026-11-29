@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FIGURES, animDone, atlasScale, animFrame, drawnFacing, frameName, phaseOf, pickFrame, screenFacing, zombieVariant, ZOMBIE_VARIANTS } from '../src/render/figure';
+import { FIGURES, animDone, atlasScale, animFrame, drawnFacing, figureKeyOf, frameName, hasArt, phaseOf, pickFrame, screenFacing, zombieVariant, ZOMBIE_VARIANTS } from '../src/render/figure';
 
 // Z25: which anim and frame a figure shows, and which way it faces (no Phaser).
 
@@ -112,6 +112,34 @@ test('zombie figures: stand-ins use all nine, final art is preferred', () => {
   const crowd = new Set(Array.from({ length: 100 }, (_, i) => zombieVariant(`h${i}`, onlyFresh)));
   assert.deepEqual([...crowd].sort(), ['zombie_fresh_a', 'zombie_fresh_b', 'zombie_fresh_c']);
   assert.equal(zombieVariant('z7'), zombieVariant('z7')); // stable
+});
+
+test('squatters and raiders draw as the squatter; a turned one keeps a zombie figure until its own art is in', () => {
+  assert.equal(figureKeyOf({ side: 'survivor', kind: 'fighter', id: 'fighter' }), 'fighter');
+  assert.equal(figureKeyOf({ side: 'human', kind: 'human', id: 'h1' }), 'squatter');
+  const risen = { side: 'zombie', kind: 'zombie', id: 'h1-z', turned: true };
+  const standins = { squatter_turned: ['idle_se_0.png', 'bite_se_0.png'] };
+  assert.equal(figureKeyOf(risen, standins), zombieVariant('h1-z'));
+  const sample = { squatter_turned: ['bite_se_0.png'] }; // the idle sample is packed
+  assert.equal(hasArt('squatter_turned', sample), true);
+  assert.equal(figureKeyOf(risen, sample), 'squatter_turned');
+  assert.equal(figureKeyOf({ ...risen, turned: false }, sample), zombieVariant('h1-z'));
+  assert.ok(!ZOMBIE_VARIANTS.includes('squatter_turned')); // never part of the ordinary crowd
+});
+
+test('a squatter walks its patrol, runs on alert, walks as a raider, and plays its shot, club swing and death', () => {
+  const counts = FIGURES.squatter!.anims;
+  const human = (mode: string, o: Record<string, unknown> = {}) => ({ side: 'human', hp: 80, path: [] as unknown[], act: null, ai: { mode }, ...o });
+  const at = (u: object) => pickFrame(u as never, counts, 0, 0, 0, 0).anim;
+  assert.equal(at(human('patrol')), 'idle');
+  assert.equal(at(human('patrol', { path: moving })), 'walk');
+  assert.equal(at(human('search', { path: moving })), 'walk');
+  assert.equal(at(human('body', { path: moving })), 'walk');
+  assert.equal(at(human('alert', { path: moving })), 'run');
+  assert.equal(at(human('alert', { path: moving, ai: { mode: 'alert', assault: true } })), 'walk');
+  assert.equal(at(human('alert', { act: { kind: 'shot', tick: 0 } })), 'shot');
+  assert.equal(at(human('alert', { act: { kind: 'club', tick: 0 } })), 'club');
+  assert.equal(at(human('alert', { hp: 0 })), 'death');
 });
 
 test('phase is stable and below one second', () => {

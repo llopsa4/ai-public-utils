@@ -1,0 +1,86 @@
+{
+  "tabs": [
+    { "id": "controls", "title": "Controls", "entries": [
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Left-click a survivor: select. Shift-click adds to the selection. Drag: box select." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Left-click the ground: walk there. Double-click: run." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Left-click an enemy: attack it with the chosen weapon. Right-click: cancel." },
+      { "scenes": ["m01"], "text": "Left-click a crate: walk over and open it." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Pan: {panUp} {panLeft} {panDown} {panRight}, the arrow keys or the screen edge. Mouse wheel: zoom." },
+      { "scenes": ["intro", "m01"], "text": "{select1} / {select2}: select a survivor. {cycle}: next survivor. Click a squad card to select, double-click it to centre the camera." },
+      { "scenes": ["base1", "m02"], "text": "{select1} / {select2} / {select3} / {select4}: select a survivor. {cycle}: next survivor. Click a squad card to select, double-click it to centre the camera." },
+      { "scenes": ["base2"], "text": "{select1} / {select2} / {select3} / {select4} / {select5}: select a survivor. {cycle}: next survivor. Click a squad card to select, double-click it to centre the camera." },
+      { "scenes": ["intro"], "text": "{weapon1} / {weapon2}: choose a weapon. {hold}: hold. {alert}: jump to an attack." },
+      { "scenes": ["m01", "base1", "m02", "base2"], "text": "{weapon1} / {weapon2} / {weapon3}: choose a weapon. {alert}: jump to an attack." },
+      { "scenes": ["m01", "base1", "m02", "base2"], "text": "{freeze}: pause time and look around. No orders while paused." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "{help}: help. Esc: menu (it cancels an aimed action first). R: restart." }
+    ] },
+    { "id": "survivors", "title": "Survivors", "entries": [
+      { "scenes": ["intro", "m01"], "who": "fighter", "text": "Knife. Takes enemies down unseen and carries bodies." },
+      { "scenes": ["m02"], "who": "fighter", "text": "Knife and gun. Takes enemies down unseen and carries bodies." },
+      { "scenes": ["base1", "base2"], "who": "fighter", "text": "Knife and gun." },
+      { "scenes": ["intro", "base1", "base2"], "who": "scout", "text": "Gun and club. Sees further than the others." },
+      { "scenes": ["m01", "m02"], "who": "scout", "text": "Gun and club. Sees further than the others and throws noise lures." },
+      { "scenes": ["base1", "m02", "base2"], "who": "hunter", "text": "Bow, gun and hatchet. The toughest of the group." },
+      { "scenes": ["base1", "m02", "base2"], "who": "archer", "text": "Bow, gun and war club." },
+      { "scenes": ["base2"], "who": "tinkerer", "text": "Gun and shovel. Fragile and slow." }
+    ] },
+    { "id": "actions", "title": "Actions", "entries": [
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Knife (Cass): a silent close strike." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Gun: a loud shot. All survivors share the ammo." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Club (Eli): a weak, silent close strike." },
+      { "scenes": ["base1", "m02", "base2"], "text": "Bow (Ray and June): a silent long shot. The number is the arrows left." },
+      { "scenes": ["base1", "m02", "base2"], "text": "Hatchet (Ray) and war club (June): silent close strikes." },
+      { "scenes": ["base2"], "text": "Shovel (Theo): a weak, silent close strike." },
+      { "scenes": ["m01", "m02"], "text": "Takedown ({takedown}, then click an enemy): Cass walks up and kills it silently. It fails if the enemy sees her." },
+      { "scenes": ["m01", "m02"], "text": "Carry ({carry}): Cass picks up the body beside her, or puts it down. She is slower while carrying." },
+      { "scenes": ["m01", "m02"], "text": "Lure ({lure}, then click within 8 tiles): Eli throws a noise that draws zombies. Ready again after 10 s." },
+      { "scenes": ["m02", "base2"], "text": "Finish ({finish}, then click a body): stop a fallen human from rising as a zombie." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Hold ({hold}, then click to set the facing): wait there, watching that way, and attack what comes into the cone. Any new order ends it." },
+      { "scenes": ["m01", "base1", "m02", "base2"], "text": "Free fire ({freefire}): lets Hold use the gun. Off at first." },
+      { "scenes": ["m01", "base1", "m02", "base2"], "text": "Crouch ({crouch}): switch between walking, crouching and crawling." },
+      { "scenes": ["m01", "base1"], "text": "Bond ({bond}, then click a spot): once per scene. Eli draws up to 3 zombies away and Cass finishes them silently. Both must be within 10 tiles of the spot." },
+      { "scenes": ["base1"], "text": "Bond cannot target zombies from the herd." },
+      { "scenes": ["m02", "base2"], "text": "Theo's highlight ({highlight}): shows every enemy through walls, zombies red and humans orange." },
+      { "scenes": ["base1", "base2"], "text": "Fix ({fix}), Barricade ({build}), Spike pit and Noise can ({trap}): see Traps and building." }
+    ] },
+    { "id": "stealth", "title": "Stealth", "entries": [
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Zombies see only close by, inside the grey circle around each one. They also come to any noise that reaches them." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Rings show noise. Running is louder than walking, and a gunshot carries furthest. Knife, club and bow are silent." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Cass makes no noise when she moves." },
+      { "scenes": ["m01", "base1", "m02", "base2"], "text": "Crouching and crawling are silent and slower. A zombie must be closer to see a low survivor." },
+      { "scenes": ["m01", "base1", "m02", "base2"], "text": "In bushes or behind low cover, a low survivor is hidden unless an enemy is right beside them." },
+      { "scenes": ["m02"], "text": "Squatters see inside their cones, much further than zombies. In the far half of a cone they only see standing survivors." },
+      { "scenes": ["m02"], "text": "Squatters react to gunshots and alarms, not to footsteps or lures. One who sees you raises the alarm and shoots." },
+      { "scenes": ["m02"], "text": "A squatter who sees a fallen friend comes to search. Carry bodies out of sight." },
+      { "scenes": ["m02"], "text": "Squatters and zombies attack each other." }
+    ] },
+    { "id": "combat", "title": "Combat", "titles": { "m02": "Combat and Finish", "base2": "Combat and Finish" }, "entries": [
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Left-click an enemy to attack with the chosen weapon. The survivor walks into range first." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "Ammo is shared and scarce. A gunshot draws every zombie that hears it." },
+      { "scenes": ["base1", "m02", "base2"], "text": "Each bow holds 8 arrows. Any survivor who walks over a spent arrow returns it to its owner." },
+      { "scenes": ["intro"], "text": "On Hold, a close weapon hits only an enemy in the cone and right beside the survivor." },
+      { "scenes": ["m01"], "text": "On Hold, a close weapon hits only an enemy in the cone and right beside the survivor. The gun needs Free fire." },
+      { "scenes": ["base1", "m02", "base2"], "text": "On Hold, Ray and June shoot their bows into the cone while they have arrows. A close weapon hits only right beside the survivor. The gun needs Free fire." },
+      { "scenes": ["m02", "base2"], "text": "A human killed by a zombie rises as a zombie after 30 s. The number over the body counts down." },
+      { "scenes": ["m02", "base2"], "text": "Finish it first: Ray and June spend one arrow from range. Anyone else, or an archer out of arrows, crouches beside the body for 2 s." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "If any survivor dies, the scene is lost." }
+    ] },
+    { "id": "traps", "title": "Traps and building", "entries": [
+      { "scenes": ["base1", "base2"], "text": "Fix ({fix}), then click a broken window or door: 3 s and 1 scrap. A fixed opening holds enemies back until they break it." },
+      { "scenes": ["base1", "base2"], "text": "Barricade ({build}), then click a tile: 1 scrap for each piece." },
+      { "scenes": ["base1", "base2"], "text": "Trap ({trap}), then click a tile. Press {trap} again to switch between spike pit and noise can. Building takes 2 s." },
+      { "scenes": ["base1", "base2"], "text": "Spike pit, 2 scrap: badly hurts the first enemy to step on it. Click a spent pit in trap mode to re-arm it for 1 scrap." },
+      { "scenes": ["base1", "base2"], "text": "Noise can, 1 scrap: rattles when an enemy walks through and draws zombies to it." },
+      { "scenes": ["base1", "base2"], "text": "Survivors never set off traps." },
+      { "scenes": ["base2"], "text": "Raiders set off both traps. A raider kept out for 20 s breaks through." },
+      { "scenes": ["base2"], "text": "Theo builds traps in half the time, and his spike pit costs 1 scrap." }
+    ] },
+    { "id": "scene", "title": "This scene", "entries": [
+      { "scenes": ["intro"], "text": "Follow the step at the top of the screen to learn to move, fight and hold." },
+      { "scenes": ["m01"], "text": "Goal: kill every zombie and open every crate." },
+      { "scenes": ["base1"], "text": "Goal: fix up the house and set traps, then survive the herd. After the herd warning you can retry from the warning." },
+      { "scenes": ["m02"], "text": "Goal: take down every squatter." },
+      { "scenes": ["base2"], "text": "Goal: survive 3 waves of raiders. Repair between waves. You can retry from the start of a wave." }
+    ] }
+  ]
+}

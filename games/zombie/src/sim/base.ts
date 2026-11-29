@@ -8,13 +8,14 @@ import m01 from '../data/missions/m01.json';
 import type { StartPose } from './campaign';
 import { type BarButton, barButtons, unlockGun } from './abilities';
 import { type Difficulty, isDifficulty, tuning } from './difficulty';
-import { REPATH, nearTarget, newAi, route } from './ai';
+import { REPATH, nearTarget, newAi, reachableTiles, route } from './ai';
 import { face } from './combat';
 import { BUSH, COVER, FLOOR, getTile, isBlocked, setTile } from './grid';
 import { type MissionSpec, type MissionState, type Order, type Survivor, createMission, stepMission } from './mission';
 import { type Pt, findPath, nearestFree } from './path';
 import { TICK_HZ } from './time';
-import { type Trap, stepTrapWork, stepTraps, trapAt } from './traps';
+import { type Trap, stepTrapWork, stepTraps, trapAt, trapCost } from './traps';
+import type { Waves } from './base2';
 import { ADJACENT, dist } from './vision';
 
 export { TICK_HZ };
@@ -53,7 +54,7 @@ export interface Said {
 /** Story moments the scene reacts to (dialogue, arrow). Oldest first; the scene reads the new ones. */
 export interface BaseEvent {
   tick: number;
-  kind: 'herdWarning' | 'herdArrives' | 'win';
+  kind: 'herdWarning' | 'herdArrives' | 'waveArrives' | 'waveBeaten' | 'win';
 }
 
 /** The map edge the herd comes from (DESIGN §12), rolled when Base 1 starts or restarts. */
@@ -85,6 +86,7 @@ export interface BaseState extends MissionState {
   layout: number; // which roamer spawn set this run uses (DESIGN §21 run shuffles), 0 = `roamers.spawns`
   herd: HerdState;
   events: BaseEvent[];
+  waves?: Waves; // Base 2's wave schedule (sim/base2.ts); absent in Base 1
 }
 
 export type PlaceResult = 'ok' | 'blocked' | 'occupied' | 'scrap';
@@ -173,7 +175,7 @@ export function createBase(from?: { food?: number; scrap?: number; ammo?: number
  * Survivors start where Mission 1 ended, on that tile and facing. A tile Base 1 has blocked (the sealed back door, the
  * stove) or that an earlier survivor took falls back to the nearest free one. A survivor with no pose stays put.
  */
-function placeSurvivors(s: BaseState, start: readonly StartPose[]): void {
+export function placeSurvivors(s: BaseState, start: readonly StartPose[]): void {
   const n = s.grid.size;
   const taken = new Set<number>();
   for (const u of s.survivors) {
@@ -389,7 +391,7 @@ export function addZombie(s: BaseState, x: number, y: number, toward: readonly [
 
 /**
  * A base-wave raider (DESIGN §25) at (x, y) facing `toward`: a human who advances on the survivors, shoots those in
- * view and is stopped by barricades (sim/ai.ts `stepAssault`). Ids must not start with `r` or `h` (roamers, herd).
+ * view and is stopped by barricades until it has waited long enough to break through (`breakIn`). Ids must not start with `r` or `h` (roamers, herd).
  */
 export function addRaider(s: BaseState, x: number, y: number, toward: readonly [number, number] = [0, 1], id = `g${s.enemies.length + 1}`): string {
   return addEnemy(s, 'human', x, y, toward, id, true);
@@ -645,8 +647,48 @@ function chew(s: BaseState): void {
 }
 
 /**
+ * A raider shut out for `breakIn.wait` seconds (DESIGN §25) takes the barricade or fixed opening it can reach that is
+ * nearest its survivor, walks up and breaks it; then the next, until it has a way in. Shooting comes first. Runs on
+ * re-plan ticks only.
+ */
+function breakIn(s: BaseState): void {
+  const rule = enemies.human.breakIn;
+  if (s.tick % REPATH !== 0) return;
+  const n = s.grid.size;
+  for (const e of s.enemies) {
+    if (!e.ai.assault || e.hp <= 0 || e.ai.shutOut === undefined || s.tick - e.ai.shutOut < secs(rule.wait)) continue;
+    const t = s.survivors.find((u) => u.id === e.ai.target && u.hp > 0);
+    if (!t || (e.ai.lastSeenTick === s.tick && dist(e.x, e.y, t.x, t.y) <= enemies.human.gun.range)) continue;
+    const here = tileOf(e);
+    const reach = new Set(reachableTiles(s.grid, here));
+    const beside = (b: Chewable): Pt[] => {
+      const out: Pt[] = [];
+      for (let y = b.y - 1; y <= b.y + 1; y++) for (let x = b.x - 1; x <= b.x + 1; x++) if (x >= 0 && y >= 0 && x < n && y < n && reach.has(y * n + x)) out.push([x, y]);
+      return out;
+    };
+    const b = chewables(s)
+      .filter((c) => beside(c).length > 0)
+      .sort((p, q) => dist(p.x, p.y, t.x, t.y) - dist(q.x, q.y, t.x, t.y))[0];
+    e.ai.breaking = b !== undefined;
+    if (!b) continue;
+    if (Math.abs(b.x - here[0]) > 1 || Math.abs(b.y - here[1]) > 1) {
+      const to = beside(b).sort((p, q) => dist(p[0], p[1], here[0], here[1]) - dist(q[0], q[1], here[0], here[1]))[0]!;
+      e.path = findPath(s.grid, here, to) ?? [];
+      continue;
+    }
+    e.path = [];
+    face(e, b.x, b.y);
+    if (e.cooldown > 0) continue;
+    b.hp -= rule.damage;
+    e.cooldown = secs(rule.cooldown);
+    e.act = { kind: 'club', tick: s.tick };
+    if (b.hp <= 0) broken(s, b);
+  }
+}
+
+/**
  * One 0.1 s tick: work orders, the spawn schedule, herd marching, the mission tick (orders, AI, combat),
- * hunger (food on), traps, then chewing. Base 1 is won when the whole herd is dead (DESIGN §12; the mission rules'
+ * hunger (food on), traps, then chewing and raiders breaking in. Base 1 is won when the whole herd is dead (DESIGN §12; the mission rules'
  * own "success" is ignored) and failed when any survivor dies. Frozen after either.
  */
 export function stepBase(s: BaseState): void {
@@ -660,6 +702,7 @@ export function stepBase(s: BaseState): void {
   if (s.foodOn) stepHunger(s);
   stepTraps(s);
   chew(s);
+  breakIn(s);
   reachBlockers(s);
   if (s.survivors.some((u) => u.hp <= 0)) s.status = 'failed';
   else if (!s.calm && herdCleared(s)) {
@@ -672,12 +715,12 @@ export function stepBase(s: BaseState): void {
 
 /**
  * The bar for one survivor in Base 1: weapons, Hold and Crouch (Takedown, Carry and Lure are mission
- * tools and are not offered), then Eat, Give, Fix, Cook, Barricade, Spike pit and Noise can (T picks the type);
+ * tools and are not offered; Finish only in Base 2, where raiders can rise), then Eat, Give, Fix, Cook, Barricade, Spike pit and Noise can (T picks the type);
  * Eat, Give and Cook only with food on. `armed` is the pending click mode.
  */
 export function baseButtons(s: BaseState, u: Survivor, armed: 'fix' | 'build' | 'hold' | 'spike' | 'can' | 'bond' | null = null): BarButton[] {
   const out = barButtons(s, u)
-    .filter((b) => b.id !== 'takedown' && b.id !== 'carry' && b.id !== 'lure' && b.id !== 'finish')
+    .filter((b) => b.id !== 'takedown' && b.id !== 'carry' && b.id !== 'lure' && (b.id !== 'finish' || s.waves !== undefined))
     .map((b) => ((b.id === 'hold' && armed === 'hold') || (b.id === 'bond' && armed === 'bond') ? { ...b, active: true } : b));
   const meal = s.hunger[u.id]?.meal ?? false;
   const work = u.order?.type === 'work' ? u.order.job : null;
@@ -687,8 +730,8 @@ export function baseButtons(s: BaseState, u: Survivor, armed: 'fix' | 'build' | 
     { id: 'fix', label: 'Fix', key: 'X', enabled: s.openings.some((o) => !o.fixed) && s.scrap >= base.fix.cost, active: armed === 'fix' || work === 'fix' },
     { id: 'cook', label: 'Cook', key: 'K', enabled: !meal && s.food >= base.cook.food, active: work === 'cook' },
     { id: 'build', label: 'Barricade', key: 'B', enabled: s.scrap >= base.barricade.cost, active: armed === 'build' },
-    { id: 'spike', label: 'Spike pit', key: 'T', enabled: s.scrap >= base.traps.spike.cost, active: armed === 'spike' || work === 'trap' },
-    { id: 'can', label: 'Noise can', key: 'T', enabled: s.scrap >= base.traps.can.cost, active: armed === 'can' },
+    { id: 'spike', label: 'Spike pit', key: 'T', enabled: s.scrap >= trapCost('spike', u.kind), active: armed === 'spike' || work === 'trap' },
+    { id: 'can', label: 'Noise can', key: 'T', enabled: s.scrap >= trapCost('can', u.kind), active: armed === 'can' },
   );
   return s.foodOn ? out : out.filter((b) => b.id !== 'eat' && b.id !== 'give' && b.id !== 'cook');
 }

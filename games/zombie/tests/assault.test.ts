@@ -1,9 +1,10 @@
-// Z99: base-wave raiders (DESIGN §25) advance on the survivors, shoot those in view and are stopped by barricades.
+// Z99, Z94: base-wave raiders (DESIGN §25) advance on the survivors, shoot those in view, are stopped by barricades
+// and break through when kept out too long.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import enemies from '../src/data/enemies.json';
 import { nearestReachable, newAi } from '../src/sim/ai';
-import { type BaseState, addRaider, addZombie, cloneBase, createBase, stepBase } from '../src/sim/base';
+import { type BaseState, addRaider, cloneBase, createBase, stepBase } from '../src/sim/base';
 import { COVER, isBlocked } from '../src/sim/grid';
 import { type MissionState, createMission, setStance, stepMission } from '../src/sim/mission';
 import { findPath } from '../src/sim/path';
@@ -123,7 +124,7 @@ function sealAll(s: BaseState): void {
   }
 }
 
-test('Base 1 sealed: raiders stay outside and never chew a fixed opening; a zombie beside them does', () => {
+test('Base 1 sealed: raiders wait outside, then break through a fixed opening and get in', () => {
   const s = createBase({ calm: true });
   sealAll(s);
   for (const u of s.survivors) {
@@ -135,20 +136,40 @@ test('Base 1 sealed: raiders stay outside and never chew a fixed opening; a zomb
   addRaider(s, 20, 40, [0, -1]);
   const raiders = s.enemies.filter((e) => e.kind === 'human');
   assert.deepEqual(raiders.map((e) => e.id), ['g1', 'g2']);
-  runB(s, 400);
-  for (const o of s.openings) assert.deepEqual([o.fixed, o.hp], [true, 100], `${o.id} untouched`);
+  const wait = enemies.human.breakIn.wait * 10;
+  runB(s, wait);
+  for (const o of s.openings) assert.deepEqual([o.fixed, o.hp], [true, 100], `${o.id} untouched while they wait`);
   for (const e of raiders) {
     assert.ok(!isBlocked(s.grid, Math.round(e.x), Math.round(e.y)));
     assert.equal(findPath(s.grid, [Math.round(e.x), Math.round(e.y)], [27, 28]), null, `${e.id} is still outside`);
     assert.ok(dist(e.x, e.y, 27, 28) < dist(30, 45, 27, 28), `${e.id} came up to the house`);
-    assert.equal(e.act, null, `${e.id} never bit or shot`);
+    assert.equal(e.act, null, `${e.id} has not struck or shot`);
   }
   for (const u of s.survivors) assert.equal(u.hp, u.maxHp);
-  // the contrast: a zombie that hunts the same survivors chews its way in
-  const z = addZombie(s, 30, 45, [0, -1], 'h1');
-  s.herd.spawned = 1;
-  runB(s, 400);
-  assert.ok(s.enemies.find((e) => e.id === z)!.act?.kind === 'bite' || s.openings.some((o) => o.hp < 100));
+  for (let i = 0; i < 600 && s.openings.every((o) => o.fixed); i++) stepBase(s);
+  assert.ok(s.openings.some((o) => !o.fixed), 'an opening is broken down');
+  assert.ok(raiders.some((e) => e.act?.kind === 'club' || e.act?.kind === 'shot'));
+  runB(s, 100);
+  assert.ok(s.survivors.some((u) => u.hp < u.maxHp), 'and they get at the squad');
+});
+
+test('a raider shut out starts the wait again once it has had a way in', () => {
+  const s = createBase({ calm: true });
+  sealAll(s);
+  for (const u of s.survivors) {
+    [u.x, u.y, u.path] = [27, 28, []];
+    u.stance = 'crouch';
+  }
+  addRaider(s, 30, 45, [0, -1]);
+  const g = s.enemies[0]!;
+  runB(s, 100);
+  assert.ok(g.ai.shutOut !== undefined);
+  const door = s.openings[0]!;
+  door.fixed = false;
+  s.grid.tiles[door.y * s.grid.size + door.x] = 0;
+  runB(s, 5);
+  assert.equal(g.ai.shutOut, undefined);
+  assert.equal(g.ai.breaking, undefined);
 });
 
 test('a raider round-trips through a base checkpoint copy', () => {

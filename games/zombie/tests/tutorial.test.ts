@@ -178,7 +178,7 @@ test('step 2: only Cass may attack with the knife; the kill brings Eli in and a 
   assert.deepEqual(s.survivors.map((u) => u.kind), ['fighter', 'scout']);
   assert.equal(s.enemies.length, 2);
   const [cass, eli, z] = [fighter(s), scout(s), zombie(s)];
-  assert.equal(z.hp, 60);
+  assert.equal(z.hp, STEPS[2]!.zombie!.hp);
   assert.equal(z.ai.mode, 'investigate');
   assert.ok(Math.abs(Math.hypot(z.x - cass.x, z.y - cass.y) - 6) <= 1, 'the zombie starts about 6 tiles from Cass');
   assert.ok(Math.abs(Math.hypot(eli.x - cass.x, eli.y - cass.y) - 7) <= 1, 'Eli starts about 7 tiles from Cass');
@@ -214,13 +214,35 @@ test("step 3: the zombie closes in on Cass, the world freezes, and only Eli's pi
   assert.ok(cass.hp > 0);
 });
 
+test('step 3: before the freeze there is no hint and Eli may not attack, so no round is spent early', () => {
+  const s = afterKnife();
+  assert.equal(hintOf(s), '');
+  assert.deepEqual(admit(s, 'attack', ['scout'], s.zombieId!), []);
+  assert.deepEqual(admit(s, 'attack', ['scout', 'fighter'], s.zombieId!), ['fighter']);
+  assert.deepEqual(admit(s, 'move', ['scout']), ['scout']);
+  assert.equal(give(s, { type: 'attack', ids: ['scout'], target: s.zombieId! }), false);
+  assert.ok(until(s, () => s.waiting));
+  assert.equal(s.ammo, 3);
+  assert.equal(hintOf(s), STEPS[2]!.hint);
+});
+
+test('step 3: one frozen shot kills the rescue zombie, so the counter goes 3 to 2', () => {
+  const s = frozenForShot();
+  const z = zombie(s);
+  assert.ok(give(s, { type: 'attack', ids: ['scout'], target: z.id }));
+  run(s, 1);
+  assert.equal(z.hp, 0);
+  assert.equal(s.ammo, 2);
+});
+
 test('step 3: it freezes only once, so the shooting is not interrupted again', () => {
   const s = frozenForShot();
-  assert.ok(give(s, { type: 'attack', ids: ['scout'], target: s.zombieId! }));
+  resume(s);
   const tick = s.tick;
   run(s, 5);
   assert.equal(s.tick, tick + 5);
   assert.equal(s.waiting, false);
+  assert.deepEqual(admit(s, 'attack', ['scout'], s.zombieId!), ['scout']);
 });
 
 test('step 4: the zombie waits in view until Hold is ordered; killing it without Hold does not count, with Hold it does and ends the intro', () => {

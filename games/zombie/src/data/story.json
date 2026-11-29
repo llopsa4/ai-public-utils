@@ -3,14 +3,18 @@
     "intro": "The woods camp",
     "mission1": "Mission 1: the house in the woods",
     "base1": "Base 1: the house",
-    "done": "Base 1 held"
+    "mission2": "Mission 2: Theo's house",
+    "base2": "Base 2: Theo's house",
+    "end": "Ray's hut"
   },
   "ending": "To be continued...",
   "cards": {
     "Intro": "The woods — day 30",
     "Mission": "The house in the woods — day 30, afternoon",
     "Base": "The house — day 30, evening",
-    "Mission2": "Theo's house — day 31"
+    "Mission2": "Theo's house — day 31",
+    "Base2": "Theo's house — day 31, evening",
+    "Hut": "Ray's hut"
   },
   "barks": {
     "Cass": {
@@ -85,20 +89,43 @@
     }
   },
   "speaker": {
-    "call": ["Theo (speaker): (placeholder) Hello? Is someone out there? Please, I'm sealed in the bunker. I can show you where they are.", "Ray: (placeholder) That voice... that's Theo. June's maths tutor."],
-    "guards": ["Theo (speaker): (placeholder) Two at the gate, one walking the fence, one at the garage, one at the solar field. Six more inside."],
-    "inside": ["Theo (speaker): (placeholder) You're in the house. One is hammering at my door; the rest are in the rooms around the hall."],
-    "half": ["Theo (speaker): (placeholder) Half of them are down. Keep going."]
+    "call": ["Theo (speaker): Hello? You're not them. Please, I'm sealed in the bunker and the power's off.", "Ray: I know that voice. Theo, June's maths tutor. He's all right.", "Theo (speaker): Ray? June's dad? Oh, good. Statistically, I'd given up on good."],
+    "guards": ["Theo (speaker): Okay, short version. One at the gate. Three walking the fence: south, west and north.", "Theo (speaker): One at the garage, one by my solar panels, which they broke. The rest are indoors."],
+    "inside": ["Theo (speaker): You're in. One's hammering on my door. The others are in the rooms, so check your corners."],
+    "half": ["Theo (speaker): That's half of them. Worst case, the other half heard it. Please keep going."]
   },
   "dialogue": {
+    "base1Why": [
+      { "speaker": "Cass", "mood": "neutral", "text": "I counted twice. Not enough rounds for another night like that. Nothing to eat." },
+      { "speaker": "Eli", "mood": "afraid", "text": "So where do we go? Everything close is empty or full of them." },
+      { "speaker": "Ray", "mood": "neutral", "text": "June's maths tutor, Theo. He talked about his house during the lessons. Out in the woods, stocked for something like this." },
+      { "speaker": "June", "mood": "neutral", "text": "He showed me his shelves. All labelled. He has a spreadsheet for beans." },
+      { "speaker": "Ray", "mood": "afraid", "text": "I've only met him on a screen. I don't know if he's there, or alive." },
+      { "speaker": "Cass", "mood": "determined", "text": "A prepper's house should have supplies. That's enough to go on." },
+      { "speaker": "June", "mood": "determined", "text": "Fine. But if he's home, I'm not doing homework." },
+      { "speaker": "Cass", "mood": "determined", "text": "Pack light. We leave at first light." }
+    ],
+    "base2Leave": [
+      { "speaker": "Theo", "mood": "afraid", "text": "Worst case, there's a fourth wave. Everyone for miles knows where my house is now." },
+      { "speaker": "Cass", "mood": "determined", "text": "Then we can't stay. Walls don't help if they keep coming." },
+      { "speaker": "Eli", "mood": "afraid", "text": "Okay, but where? We're running out of houses." },
+      { "speaker": "Ray", "mood": "neutral", "text": "I have a hunting shack. Built it myself, far from everything." },
+      { "speaker": "June", "mood": "neutral", "text": "Dad. You're actually telling them?" },
+      { "speaker": "Ray", "mood": "neutral", "text": "I didn't know them before. Now I do." },
+      { "speaker": "Theo", "mood": "afraid", "text": "Does anyone else know it exists? No? That beats my cameras. Sorry, one second, the good case." },
+      { "speaker": "Cass", "mood": "determined", "text": "Take what you can carry. We move now." }
+    ],
     "m02Power": [
-      { "speaker": "Theo", "mood": "neutral", "text": "(placeholder) That was the last of them. Give me a moment: the backup battery should hold the door motor." },
-      { "speaker": "Theo", "mood": "determined", "text": "(placeholder) There. Stand back from the door." }
+      { "speaker": "Theo", "mood": "neutral", "text": "That was the last one. I think. Sorry, one second, I saved a backup cell for one door cycle." },
+      { "speaker": "Theo", "mood": "determined", "text": "Plan B is me shouting through it for a very long time. Stand back." }
     ],
     "m02Meet": [
-      { "speaker": "Ray", "mood": "neutral", "text": "(placeholder) Theo. Good to meet you off a screen." },
-      { "speaker": "June", "mood": "neutral", "text": "(placeholder) Hi, Theo." },
-      { "speaker": "Theo", "mood": "neutral", "text": "(placeholder) I'm out of food. If you'll have me, I'm coming with you. The cache is yours: ammo and scrap." }
+      { "speaker": "Ray", "mood": "neutral", "text": "Theo. Good to meet you off a screen." },
+      { "speaker": "Theo", "mood": "neutral", "text": "Ray. Hi. And June. You're taller than on video." },
+      { "speaker": "June", "mood": "determined", "text": "And you're skinnier. Did you do your homework, Theo?" },
+      { "speaker": "Cass", "mood": "neutral", "text": "You coming, or staying down there?" },
+      { "speaker": "Theo", "mood": "afraid", "text": "I'm out of food, so yes, I'm coming, sorry, one second, backpack." },
+      { "speaker": "Theo", "mood": "neutral", "text": "The cache is yours: ammo and scrap. Not the good case. This isn't the real emergency yet." }
     ],
     "intro": {
       "start": [
@@ -411,24 +438,44 @@
         "text": "Is that the last one?"
       },
       {
-        "speaker": "Eli",
+        "speaker": "Ray",
         "mood": "neutral",
-        "text": "I think so. I think we actually did it."
-      },
-      {
-        "speaker": "Cass",
-        "mood": "neutral",
-        "text": "Sit down before you fall down."
+        "text": "Wait. Listen first... Nothing moving. That was the last."
       },
       {
         "speaker": "Eli",
         "mood": "neutral",
-        "text": "We held. Against that. I never thought we would."
+        "text": "We held. That was mile ninety all night long, and we held."
+      },
+      {
+        "speaker": "June",
+        "mood": "determined",
+        "text": "I kept score, Tahca Wanyaka. You lose again."
+      },
+      {
+        "speaker": "Ray",
+        "mood": "neutral",
+        "text": "Count your arrows instead, Wakpa Win."
+      },
+      {
+        "speaker": "Eli",
+        "mood": "afraid",
+        "text": "My hands won't stop shaking. Is that normal?"
       },
       {
         "speaker": "Cass",
         "mood": "neutral",
-        "text": "Neither did I. Eat, sleep. Tomorrow we find out how far we are from anything alive."
+        "text": "Normal. Sit down before you fall down."
+      },
+      {
+        "speaker": "June",
+        "mood": "neutral",
+        "text": "Fine by me. I still call the room with the bed."
+      },
+      {
+        "speaker": "Cass",
+        "mood": "determined",
+        "text": "Sleep. All of you. I'll take the watch."
       }
     ],
     "hunger": {

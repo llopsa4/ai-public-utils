@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import m02 from '../src/data/missions/m02.json';
 import story from '../src/data/story.json';
+import { selectWeapon } from '../src/sim/abilities';
 import { enemyViewer } from '../src/sim/ai';
 import { bioTabs, progressOfMission } from '../src/sim/bios';
 import { type BunkerSpec, THEO, doorLinesDone, doorWaits, newDoorScene, stepDoor } from '../src/sim/bunker';
 import { FLOOR, WALL } from '../src/sim/grid';
 import { highlightAvailable } from '../src/sim/highlight';
 import { type MissionSpec, type MissionState, createMission, inZone, stepMission, underRoof } from '../src/sim/mission';
+import { MIN_CARRY_AMMO, createMission2 } from '../src/sim/mission2';
 import { findPath } from '../src/sim/path';
 import { SPEAKER_BEATS, toZone } from '../src/sim/speaker';
 import { missionResult } from '../src/sim/stats';
@@ -125,7 +127,10 @@ test('the door scene: the squad gathers, the door opens, Theo walks out and join
   assert.deepEqual([s.loot.ammo, s.loot.scrap, s.loot.food], [spec.cache.ammo, spec.cache.scrap, 0], 'ammo and scrap, no food');
   const r = missionResult(s);
   assert.equal(r.scene, 'mission2');
-  assert.deepEqual(r.rows[r.rows.length - 1], ['Squatters down', '12 of 12']);
+  assert.deepEqual(r.rows.slice(-2), [
+    ['Squatters down', '12 of 12'],
+    ['Bunker cache', '+12 ammo, +12 scrap'],
+  ]);
 });
 
 test('Bios in Mission 2: Theo has no tab until the bunker door opens', () => {
@@ -138,4 +143,30 @@ test('Bios in Mission 2: Theo has no tab until the bunker door opens', () => {
   doorLinesDone(s, d, spec.bunker, spec.cache);
   assert.deepEqual(kinds(), ['fighter', 'scout', 'hunter', 'archer', 'tinkerer']);
   assert.deepEqual(bioTabs(progressOfMission()).map((t) => t.kind), ['fighter', 'scout'], 'Mission 1 unchanged');
+});
+
+test("carry-in: Cass has her pistol, and the save's ammo and scrap come along", () => {
+  const s = createMission2(spec, { ammo: 7, scrap: 4 }, 'normal');
+  const cass = s.survivors.find((u) => u.kind === 'fighter')!;
+  assert.ok(cass.weapons.includes('pistol'));
+  assert.equal(cass.weapons.filter((w) => w === 'pistol').length, 1);
+  assert.ok(selectWeapon(s, cass.id, 'pistol'));
+  assert.deepEqual([s.ammo, s.loot.scrap, s.loot.ammo, s.loot.food], [7, 4, 0, 0]);
+});
+
+test("carry-in: at least 3 ammo, with the difficulty bonus on top; without a save, the spec's own start", () => {
+  assert.equal(createMission2(spec, { ammo: 0, scrap: 0 }, 'normal').ammo, MIN_CARRY_AMMO);
+  assert.equal(createMission2(spec, { ammo: 1, scrap: 0 }, 'hard').ammo, MIN_CARRY_AMMO);
+  assert.equal(createMission2(spec, { ammo: 0, scrap: 0 }, 'easy').ammo, MIN_CARRY_AMMO + 2);
+  const none = createMission2(spec, null, 'normal');
+  assert.deepEqual([none.ammo, none.loot.scrap], [fresh().ammo, 0]);
+});
+
+test("carry-in: the door scene adds Theo's cache to what was carried", () => {
+  const s = createMission2(spec, { ammo: 5, scrap: 4 }, 'normal');
+  for (const e of humans(s)) e.hp = 0;
+  const d = newDoorScene(s, spec.bunker);
+  while (d.beat === 'gather') stepDoor(s, d, spec.bunker);
+  doorLinesDone(s, d, spec.bunker, spec.cache);
+  assert.deepEqual([s.ammo, s.loot.scrap], [5 + spec.cache.ammo, 4 + spec.cache.scrap]);
 });

@@ -95,4 +95,5 @@ in `art/frames/env/`; a key with a file there uses it, otherwise the stand-in sh
 and `forestBorder` lays out the forest outside the map: `bakeGround` bakes its ground, mist and far-side trees, and
 `addForestFront` adds the near-side trees as sprites. `src/render/occlude.ts` fades walls and trees in front of survivors and
 `src/render/outline.ts` draws the hover outline and the see-through survivor. `src/render/highlight.ts` draws Theo's
-enemy highlight (`src/sim/highlight.ts` says when it exists).
+enemy highlight (`src/sim/highlight.ts` says when it exists). `src/render/spread.ts` (pure, tested) draws raiders sharing a
+spot apart in `Base.ts`, for looks and click picking only.

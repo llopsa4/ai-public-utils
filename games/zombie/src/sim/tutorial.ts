@@ -24,6 +24,8 @@ export interface ZombieSpawn {
   mode: 'wander' | 'investigate';
   /** Spawn about this many tiles from the survivors, on the walkable tile nearest to (x, y); absent: exactly at (x, y). */
   near?: number;
+  /** Starting hit points, instead of the usual zombie's. */
+  hp?: number;
 }
 
 /** A survivor who walks into the camp when a step begins (Eli, DESIGN §15). */
@@ -44,7 +46,7 @@ export interface StepSpec {
   by?: SurvivorKind;
   /** An attack order must come from a survivor holding this weapon. */
   weapon?: string;
-  /** The world keeps running until the zombie is this close to a survivor, then freezes for the order. */
+  /** The world keeps running until the zombie is this close to a survivor, then freezes for the order; the hint waits for it. */
   stopWithin?: number;
   arrives?: Arrival;
   at?: { x: number; y: number };
@@ -149,9 +151,14 @@ function freezesFor(step: StepSpec | null): boolean {
   return step?.order !== undefined && step.stopWithin === undefined;
 }
 
-/** The step's text for the hud, or an empty string when the intro is over. */
+/** The step's zombie is still walking up (`stopWithin`) and has not frozen the world yet. */
+function approaching(s: IntroState): boolean {
+  return currentStep(s)?.stopWithin !== undefined && s.zombieId !== null && s.stopped !== s.zombieId;
+}
+
+/** The step's text for the hud; empty while its zombie is still walking up, and when the intro is over. */
 export function hintOf(s: IntroState): string {
-  return s.note ?? currentStep(s)?.hint ?? '';
+  return approaching(s) ? '' : (s.note ?? currentStep(s)?.hint ?? '');
 }
 
 /** Where the scene should point the player: the fire, or the zombie the step waits for. */
@@ -206,8 +213,8 @@ function spawnZombie(s: IntroState, at: ZombieSpawn): void {
     kind: 'zombie',
     x: spec.x,
     y: spec.y,
-    hp: enemiesData.zombie.hp,
-    maxHp: enemiesData.zombie.hp,
+    hp: at.hp ?? enemiesData.zombie.hp,
+    maxHp: at.hp ?? enemiesData.zombie.hp,
     facing: unitFacing,
     path: [],
     cooldown: 0,
@@ -287,11 +294,15 @@ export function ackSay(s: IntroState): void {
 /**
  * The order filter (DESIGN §15 *Tutorial pause*): which of `ids` may be sent `type` right now. While
  * the world waits for the step's order only that order is accepted (from the right survivor, with the
- * right weapon, at the step's zombie); otherwise everything is. Selection and weapon switching never
+ * right weapon, at the step's zombie); otherwise everything is, except that the step's survivor may not
+ * attack a zombie that is still walking up, so no round is spent before the freeze. Selection and weapon switching never
  * go through here. Does not change the state: once the order took hold the scene calls `resume`.
  */
 export function admit(s: IntroState, type: OrderKind, ids: readonly string[], target?: string): string[] {
   const step = currentStep(s);
+  if (type === 'attack' && target === s.zombieId && approaching(s)) {
+    return ids.filter((id) => s.survivors.some((u) => u.id === id && u.kind !== step!.by));
+  }
   if (!s.waiting || !step?.order) return [...ids];
   if (step.order !== type || (type === 'attack' && (target === undefined || target !== s.zombieId))) return [];
   return ids.filter((id) => {

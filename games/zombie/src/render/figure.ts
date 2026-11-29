@@ -2,6 +2,7 @@
 // tests can run it. The Phaser side is render/units.ts. Time is the sim's: `tick + frac` at 10 Hz, so a
 // paused scene freezes every figure.
 import animsData from '../data/anims.json';
+import standinData from '../../art/frames/standins.json';
 import manifest from '../../art/manifest.json';
 import { TICK_HZ } from '../sim/time';
 
@@ -77,7 +78,7 @@ export interface Subject {
   running?: boolean;
   order?: { type: string; left?: number } | null;
   carrying?: string | null;
-  ai?: { mode: string; near?: boolean };
+  ai?: { mode: string; near?: boolean; assault?: boolean };
 }
 
 export interface Pick {
@@ -106,6 +107,22 @@ export function zombieVariant(id: string, figures: Record<string, { status: stri
   return pool[h % pool.length]!;
 }
 
+/** True once a figure's SE idle is real art (`art:pack` takes it off the stand-in list), so a staged idle sample counts. */
+export function hasArt(key: string, standins: Readonly<Record<string, readonly string[]>> = standinData): boolean {
+  return !standins[key]?.includes('idle_se_0.png');
+}
+
+/**
+ * The figure key a unit draws with. A human enemy (squatter or raider) is `squatter`. A squatter risen as a zombie
+ * (`turned`, DESIGN §26) is `squatter_turned` once that has art, and an ordinary zombie of the crowd until then.
+ */
+export function figureKeyOf(u: { side: string; kind: string; id: string; turned?: boolean }, standins?: Readonly<Record<string, readonly string[]>>): string {
+  if (u.side === 'survivor') return u.kind;
+  if (u.kind === 'human') return 'squatter';
+  if (u.turned && hasArt('squatter_turned', standins)) return 'squatter_turned';
+  return zombieVariant(u.id);
+}
+
 /** The anim a living unit plays from its sim state, before the one-shot `act` cue. */
 function stateAnim(u: Subject, counts: Counts): { anim: string; moving: boolean; fast: boolean } {
   const moving = u.path.length > 0;
@@ -123,6 +140,8 @@ function stateAnim(u: Subject, counts: Counts): { anim: string; moving: boolean;
   }
   const mode = u.ai?.mode ?? 'wander';
   if (!moving) return { anim: 'idle', moving: false, fast: false };
+  // A human enemy runs while on alert; patrolling, searching or advancing as a base raider (DESIGN §25) it walks.
+  if (u.side === 'human') return { anim: mode === 'alert' && !u.ai?.assault ? 'run' : 'walk', moving, fast: false };
   if (mode === 'chase' || mode === 'alert') return { anim: 'lurch', moving, fast: false };
   // Near what it goes for, a walking zombie reaches out (DESIGN §7); a figure without `reach` keeps shambling.
   return { anim: u.ai?.near && counts.reach ? 'reach' : 'shamble', moving, fast: mode === 'investigate' };

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cycleNext, pressCard, selectIndex, squadCards } from '../src/render/squad';
+import { actionFor, bindKey, defaultBindings, resolveKeys } from '../src/sim/keymap';
 
 // Z35: squad panel cards and the selection they drive (no Phaser).
 const units = [
@@ -47,6 +48,27 @@ test('F-keys pick by roster slot and ignore a dead or missing slot', () => {
   assert.equal(selectIndex(units, 1), 'scout');
   assert.equal(selectIndex(units, 2), null);
   assert.equal(selectIndex(units, 5), null);
+});
+
+test('all five survivors get a select key on their card, none of them the reload key', () => {
+  const five = ['fighter', 'scout', 'hunter', 'archer', 'tinkerer'].map((id) => ({ id, hp: 100, maxHp: 100 }));
+  const d = defaultBindings();
+  const keys = [d.select1, d.select2, d.select3, d.select4, d.select5];
+  const cards = squadCards(five, new Set(), nameOf, keys);
+  assert.deepEqual(cards.map((c) => c.key), ['F1', 'F2', 'F3', 'F4', 'F6']);
+  assert.equal(actionFor(d, 'F3'), 'select3');
+  assert.equal(selectIndex(five, 2), 'hunter');
+  assert.equal(actionFor(d, 'F6'), 'select5');
+  assert.equal(selectIndex(five, 4), 'tinkerer');
+  assert.equal(actionFor(d, 'F5'), null);
+});
+
+test('the later select keys can be rebound', () => {
+  const r = bindKey({}, 'select5', 'F7');
+  assert.ok(r.ok);
+  const b = resolveKeys(r.ok ? r.overrides : {});
+  assert.equal(actionFor(b, 'F7'), 'select5');
+  assert.equal(actionFor(b, 'F6'), null);
 });
 
 test('Tab cycles living survivors and wraps; with nothing selected it picks the first', () => {

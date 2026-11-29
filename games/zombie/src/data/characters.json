@@ -17,12 +17,12 @@
   "fighter": {
     "hp": 100,
     "vision": { "range": 6, "angle": 90 },
-    "speed": { "run": 5, "walk": 3, "crouch": 1.5, "crawl": 0.8 },
+    "speed": { "run": 5, "walk": 3, "crouch": 2.5, "crawl": 1.2 },
     "primary": "knife",
     "weapons": ["knife"],
     "takedown": { "time": 1 },
     "carrySpeed": 0.6,
-    "moveNoise": { "run": 0 }
+    "moveNoise": { "run": 0, "walk": 0 }
   },
   "scout": {
     "hp": 100,
@@ -53,6 +53,7 @@
     "vision": { "range": 6, "angle": 90 },
     "speed": { "run": 4.5, "walk": 2.5, "crouch": 1.4, "crawl": 0.7 },
     "primary": "pistol",
-    "weapons": ["pistol", "shovel"]
+    "weapons": ["pistol", "shovel"],
+    "rig": { "trapTime": 0.5, "spikeCost": 1 }
   }
 }

@@ -14,8 +14,8 @@ import { Tooltip, kitSlice, uiImage } from './kit';
 import { ui } from './uiScale';
 
 // Squad panel (DESIGN §17): one card per survivor down the left edge, always visible, so an off-screen
-// survivor can be watched. Click selects, Shift-click adds, double-click centres the camera; F1/F2 and Tab
-// select from the keyboard. The head on each card is the dialogue portrait, cropped to the face: hurt under 35% HP, else the mood of the survivor's last line (DESIGN §6). The bar is the only health display (no HP number, DESIGN §17). The overlay reads the
+// survivor can be watched. Click selects, Shift-click adds, double-click centres the camera; the select keys
+// (F1-F4 and F6) and Tab select from the keyboard. The head on each card is the dialogue portrait, cropped to the face: hurt under 35% HP, else the mood of the survivor's last line (DESIGN §6). The bar is the only health display (no HP number, DESIGN §17). The overlay reads the
 // registry key `m_squad` and reports a card click as the game event `dw-squad`.
 
 const FONT = GAME_FONT;
@@ -36,6 +36,17 @@ export function overSquad(r: Phaser.Data.DataManager, x: number, y: number): boo
   return !!cards && cards.length > 0 && x >= X && x <= X + W && y >= Y && y <= Y + cards.length * (H + GAP) - GAP;
 }
 
+/** The leftmost x free of squad cards for something whose top is at `top`: five cards at large text reach low (Base 2). */
+export function clearOfSquad(r: Phaser.Data.DataManager, top: number): number {
+  const cards = r.get('m_squad') as SquadCard[] | null | undefined;
+  const m = squadMetrics(options().textSize, !!cards?.some((c) => c.hunger));
+  const bottom = m.y + (cards?.length ?? 0) * (m.h + m.gap);
+  return top < bottom ? m.x + m.w + 8 : 16;
+}
+
+/** The select keys in roster order: the i-th selects the i-th survivor. */
+const SELECT_ACTIONS = ['select1', 'select2', 'select3', 'select4', 'select5'] as const;
+
 /** What a scene gives the panel; it keeps owning its selection and its camera. */
 export interface SquadHooks {
   units: () => readonly SquadUnit[]; // the roster, in order
@@ -47,7 +58,7 @@ export interface SquadHooks {
 }
 
 /**
- * Wires a playable scene to the panel: F1/F2 and Tab (browser defaults blocked), card clicks, and
+ * Wires a playable scene to the panel: the select keys and Tab (browser defaults blocked), card clicks, and
  * `publish()` for the scene to call once a frame. Cleans up when the scene shuts down.
  */
 export function bindSquad(scene: Phaser.Scene, h: SquadHooks): { publish: () => void } {
@@ -56,8 +67,7 @@ export function bindSquad(scene: Phaser.Scene, h: SquadHooks): { publish: () => 
   };
   // The keys come from the live key map (rebindable); `bindActionKeys` keeps F1 and Tab from the browser.
   bindActionKeys(scene, {
-    select1: () => pick(selectIndex(h.units(), 0)),
-    select2: () => pick(selectIndex(h.units(), 1)),
+    ...Object.fromEntries(SELECT_ACTIONS.map((a, i) => [a, () => pick(selectIndex(h.units(), i))])),
     cycle: () => pick(cycleNext(h.units(), h.selection())),
   });
   const onPress = (p: SquadPress): void => {
@@ -70,7 +80,7 @@ export function bindSquad(scene: Phaser.Scene, h: SquadHooks): { publish: () => 
     scene.registry.set('m_squad', null);
   });
   return {
-    publish: () => scene.registry.set('m_squad', squadCards(h.units(), h.selection(), h.nameOf, [keyOf('select1'), keyOf('select2')], h.hungerOf)),
+    publish: () => scene.registry.set('m_squad', squadCards(h.units(), h.selection(), h.nameOf, SELECT_ACTIONS.map(keyOf), h.hungerOf)),
   };
 }
 
@@ -131,7 +141,7 @@ export class SquadScene extends Phaser.Scene {
       const portrait = this.add.rectangle(X + 6, y + (H - PORTRAIT) / 2, PORTRAIT, PORTRAIT, 0x1a1c19).setOrigin(0, 0).setStrokeStyle(1, 0x8a8d86);
       const head = uiImage(this, 'portrait_fighter_neutral', X + 6, y + (H - PORTRAIT) / 2, PORTRAIT).setVisible(false);
       const name = this.add.text(X + PORTRAIT + 14, y + ui(5), '', { fontFamily: FONT, fontSize: `${ui(15)}px`, color: '#e8e6de' });
-      const key = this.add.text(X + 6 + PORTRAIT / 2, y + H - 6, c.key, { fontFamily: FONT, fontSize: `${ui(11)}px`, color: '#a8a69e' }).setOrigin(0.5, 1);
+      const key = this.add.text(X + 6 + PORTRAIT / 2, y + H - 6, c.key, { fontFamily: FONT, fontSize: `${ui(11)}px`, color: '#e8e6de', stroke: '#0f110f', strokeThickness: 3 }).setOrigin(0.5, 1);
       const word = this.add.text(X + PORTRAIT + 14, y + ui(41), '', { fontFamily: FONT, fontSize: `${ui(11)}px`, color: '#e8c46a' }); // DESIGN §19: the hunger bar's word
       box.on('pointerover', () => (this.hover = c.id));
       box.on('pointerout', () => {
@@ -147,6 +157,7 @@ export class SquadScene extends Phaser.Scene {
       });
       return { id: c.id, box, frame, portrait, head, headKey: '', name, key, word };
     });
+    this.children.bringToTop(this.bars); // the card panels above are newer; the health bars must draw over them
   }
 
   update(): void {

@@ -6,12 +6,12 @@ import { options } from '../sim/options';
 import { ui } from '../scenes/uiScale';
 import { hasFigure } from './atlas';
 import { stateCue } from './cues';
-import { FIGURES, type Facing, atlasScale, drawnFacing, frameName, phaseOf, pickFrame, screenFacing, zombieVariant } from './figure';
+import { FIGURES, type Facing, atlasScale, drawnFacing, figureKeyOf, frameName, phaseOf, pickFrame, screenFacing } from './figure';
 import { anchorOf } from './placeholders';
 
 // The one place a sim unit becomes a picture, shared by the Mission, Intro and Base scenes. A figure
-// with an atlas (survivors, zombies) animates from the sim state; anything else (the human guard, or
-// a figure whose atlas is missing) stays the old grey capsule, squashed for crouch and crawl.
+// with an atlas (survivors, zombies, squatters) animates from the sim state; a figure whose atlas is
+// missing stays the old grey capsule, squashed for crouch and crawl.
 const STANCE_SCALE: Record<Stance, number> = { walk: 1, crouch: 0.72, crawl: 0.4 };
 const [AX, AY] = manifest.figures.anchor;
 // Contact shadow: a 2:1 ellipse (the iso foreshortening) in world px. Depth 0.55 sits above the ground (0), decals
@@ -20,8 +20,6 @@ const SHADOW_W = 34;
 const SHADOW_H = 17;
 const SHADOW_ALPHA = 0.32;
 const SHADOW_DEPTH = 0.55;
-
-const figureKey = (u: Survivor | Enemy): string | null => (u.side === 'survivor' ? u.kind : u.kind === 'zombie' ? zombieVariant(u.id) : null);
 
 const legacyKeyOf = (u: Survivor | Enemy): string => (u.side === 'survivor' ? `survivor_${u.kind}` : u.kind === 'zombie' ? 'zombie' : 'human_guard');
 
@@ -46,9 +44,9 @@ export class UnitSprite {
   constructor(scene: Phaser.Scene, u: Survivor | Enemy, ring?: Phaser.GameObjects.Image) {
     this.ring = ring;
     this.legacy = legacyKeyOf(u);
-    const key = figureKey(u);
-    const def = key ? FIGURES[key] : undefined;
-    this.key = key && def && hasFigure(scene, def.atlas, key) ? key : null;
+    const key = figureKeyOf(u);
+    const def = FIGURES[key];
+    this.key = def && hasFigure(scene, def.atlas, key) ? key : null;
     this.group = def?.atlas ?? '';
     this.scale = 1 / atlasScale(this.group);
     this.phase = phaseOf(u.id);
