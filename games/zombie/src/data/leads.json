@@ -1,0 +1,10 @@
+{
+  "notes": "The named survivors' camp leads at Ray's hut (DESIGN §28 *Leads*), read by src/sim/leads.ts. Keyed by survivor kind. `post` is the building type they may lead, or 'builders'; each leads one post and each post has one lead. The bonus counts only while the lead is in camp (inside the buildable area, or `reach` tiles past its edge) and not badly wounded. `work` multiplies the work done at the post, `makes` adds to each batch of output, `cost` multiplies building costs (rounded up, paid when a site or upgrade is placed). Cass's guard aim and earlier dusk warning come with H11. Eli scouts for the map board (Milestone 3) and the medic is one of the open roster characters: neither has a post yet.",
+  "reach": 3,
+  "leads": {
+    "fighter": { "post": "watchtower", "title": "Guard captain", "bonus": "better guard aim and an earlier dusk warning (from the first wave)" },
+    "hunter": { "post": "hunting_lodge", "title": "Head hunter", "bonus": "half as much food again", "work": 1.5 },
+    "archer": { "post": "workshop", "title": "Fletcher", "bonus": "6 arrows from each wood, not 4", "makes": { "arrows": 2 } },
+    "tinkerer": { "post": "builders", "title": "Master builder", "bonus": "builds a quarter faster and a fifth cheaper", "work": 1.25, "cost": 0.8 }
+  }
+}

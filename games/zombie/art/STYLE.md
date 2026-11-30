@@ -149,7 +149,7 @@ reviews; **Claude never draws** (DESIGN §9). The art spec for batch 1 is below 
   | --- | --- |
   | `kit` (2x) | `kit_panel` 96 (insets 12), `kit_button_normal/hover/pressed/disabled/active` 96 (10), `kit_card` 96 (8), `kit_tooltip` 64 (6), `kit_slider_track` 128x24 (ends 6, 3-slice), `kit_slider_knob` 32x40, `kit_check_off/on` 40 |
   | `icon_bar` (2x) | `icon_bar_<id>` 96: knife gun club takedown carry lure hold freefire crouch eat give fix cook barricade spike can |
-  | `icon_hud` (2x) | `icon_hud_<id>` 48: food scrap ammo hunger zombie herd crate hp |
+  | `icon_hud` (2x) | `icon_hud_<id>` 48: food scrap ammo hunger zombie herd crate hp, wood medicine (the hut's top bar, §28) |
   | `portrait` (2x) | `portrait_<fighter\|scout\|hunter\|archer\|tinkerer>_<neutral\|afraid\|determined\|hurt>` 256 |
   | `portrait_small` (2x) | `portrait_small_<fighter\|scout\|hunter\|archer\|tinkerer>_<neutral\|hurt>` 72 |
   | `cursor` (1x) | `cursor_select/attack/use/move/run` 32, hot spots in the manifest (select (6,3), the rest centre (16,16)): Codex may move them to fit its drawing |

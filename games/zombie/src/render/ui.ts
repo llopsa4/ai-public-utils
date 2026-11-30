@@ -96,7 +96,7 @@ export function barIconKey(id: string): string | null {
   return ITEMS.has(name) ? name : null;
 }
 
-/** The HUD icon for a counter (`food`, `scrap`, `ammo`, `hunger`, `zombie`, `herd`, `crate`, `hp`, `squatter`). */
+/** The HUD icon for a counter (`food`, `scrap`, `ammo`, `hunger`, `zombie`, `herd`, `crate`, `hp`, `squatter`, `wood`, `medicine`). */
 export function hudIconKey(id: string): string | null {
   const name = `icon_hud_${id}`;
   return ITEMS.has(name) ? name : null;

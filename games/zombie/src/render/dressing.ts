@@ -2,7 +2,7 @@
 import base1 from '../data/base1.json';
 import intro from '../data/intro.json';
 import m01 from '../data/missions/m01.json';
-import { type Grid } from '../sim/grid';
+import { type Grid, WATER } from '../sim/grid';
 import { type Dressing, type Outbuilding, type WallSet, groundDressing, pathTiles, pathTilesOf } from './terrain';
 
 const YARD = 5; // tiles around the house
@@ -15,7 +15,7 @@ interface Box {
 }
 const inBox = (b: Box, x: number, y: number, pad = 0): boolean => x >= b.x - pad && y >= b.y - pad && x < b.x + b.w + pad && y < b.y + b.h + pad;
 
-/** A map with a house (Mission 1 and Base 1, Mission 2): what the dressing and the house pieces read from its data. */
+/** A map with a house (Mission 1 and Base 1, Mission 2, Ray's hut): what the dressing and the house pieces read from its data. */
 export interface HouseMap {
   map: string[];
   roof: Box;
@@ -25,6 +25,7 @@ export interface HouseMap {
   buildings?: Outbuilding[]; // Mission 2's garage and generator shed
   walls?: WallSet; // the house's wall art: the cabin unless the data says `lodge` (Mission 2)
   fence?: Box; // Mission 2's estate fence: its yard keeps the house-yard dressing
+  clearing?: Box; // Ray's hut's clearing (DESIGN §28): its trees stay small and it keeps the house-yard dressing
   crates?: { x: number; y: number }[];
   layouts?: { crates?: { x: number; y: number }[] }[];
 }
@@ -45,7 +46,7 @@ export function houseDressing(grid: Grid, extract?: Box, h: HouseMap = M01): Dre
   const dressing = groundDressing(n, {
     keepOut: (x, y) => {
       const i = y * n + x;
-      return path.has(i) || used.has(i) || h.map[y]?.[x] === 'q' || inBox(h.roof, x, y) || blocks.some((b) => inBox(b, x, y)) || (extract !== undefined && inBox(extract, x, y));
+      return path.has(i) || used.has(i) || grid.tiles[i] === WATER || h.map[y]?.[x] === 'q' || inBox(h.roof, x, y) || blocks.some((b) => inBox(b, x, y)) || (extract !== undefined && inBox(extract, x, y));
     },
     noScatter: (x, y) => grid.tiles[y * n + x] !== 0,
     yard: clearingOf(h),
@@ -96,7 +97,7 @@ export function housePieces(h: HouseMap = M01): HousePiece[] {
 
 /** Where a house map's trees stay small: the house yard, and on an estate everything inside the fence. */
 export function clearingOf(h: HouseMap): (x: number, y: number) => boolean {
-  return (x, y) => inBox(h.roof, x, y, YARD) || (h.fence !== undefined && inBox(h.fence, x, y, 1));
+  return (x, y) => inBox(h.roof, x, y, YARD) || (h.fence !== undefined && inBox(h.fence, x, y, 1)) || (h.clearing !== undefined && inBox(h.clearing, x, y));
 }
 
 /** Where Mission 1 and Base 1 trees stay small: the house yard. */

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import bios from '../src/data/bios.json';
 import { checkpointOf, createBase } from '../src/sim/base';
 import { BEATS, BIO_ORDER, type Beat, bioTabs, progressOfBase, progressOfIntro, progressOfMission, progressOfSave } from '../src/sim/bios';
-import { STAGES, newCampaign, parseSave, saveCampaign, toBase1, toBase2, toEnd, toMission1, toMission2, withCheckpoint } from '../src/sim/campaign';
+import { STAGES, newCampaign, parseSave, saveCampaign, toBase1, toBase2, toHut, toMission1, toMission2, withCheckpoint } from '../src/sim/campaign';
 import { uiOf } from '../src/render/ui';
 import { newSurvivor } from '../src/sim/mission';
 import { createIntro } from '../src/sim/tutorial';
@@ -40,7 +40,7 @@ test('the save names how far the story got: tabs in join order, entries only for
   const b2 = toBase2(done, { food: 0, scrap: 0, ammo: 0 });
   assert.deepEqual(kinds(progressOfSave(b2)), ['fighter', 'scout', 'hunter', 'archer', 'tinkerer']);
   assert.deepEqual(beatsOf(progressOfSave(b2), 'tinkerer'), ['bunker', 'base2']);
-  assert.deepEqual(beatsOf(progressOfSave(toEnd(b2)), 'tinkerer'), ['bunker', 'base2', 'hut']); // after Ray's hut card
+  assert.deepEqual(beatsOf(progressOfSave(toHut(b2, { scrap: 0, ammo: 0 })), 'tinkerer'), ['bunker', 'base2', 'hut']); // after Ray's hut card
 });
 
 test('a herd checkpoint in the save shows the herd entry, and not the last one', () => {

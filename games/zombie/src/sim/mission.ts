@@ -7,7 +7,7 @@ import { type BondState, newBond, stepBond } from './bond';
 import { type Difficulty, tuning } from './difficulty';
 import { type AiState, REPATH, newAi, route, stepEnemy, walkPath } from './ai';
 import { activeWeapon, face, fire, hasAmmo, inReach, pickUpArrows, weapon } from './combat';
-import { BUSH, COVER, FLOOR, type Grid, type Kind, TREE, WALL, makeGrid, setTile } from './grid';
+import { BUSH, COVER, FLOOR, type Grid, type Kind, TREE, WALL, WATER, makeGrid, setTile } from './grid';
 import { type NoiseHolder, ageRings, emitNoise } from './noise';
 import { type Pt, nearestFree } from './path';
 import { type RngState, makeRng } from './rng';
@@ -171,7 +171,7 @@ export interface MissionSpec {
   layouts?: Pick<MissionSpec, 'enemies' | 'crates'>[];
 }
 
-const TILE_CHARS: Record<string, Kind> = { '.': FLOOR, ',': FLOOR, q: FLOOR, '#': WALL, D: WALL, T: TREE, c: COVER, b: BUSH, f: COVER, G: COVER, s: COVER, i: COVER, g: COVER, p: COVER };
+const TILE_CHARS: Record<string, Kind> = { '.': FLOOR, ',': FLOOR, q: FLOOR, '#': WALL, D: WALL, T: TREE, c: COVER, b: BUSH, f: COVER, G: COVER, s: COVER, i: COVER, g: COVER, p: COVER, w: WATER };
 
 function unit(v: [number, number]): [number, number] {
   const d = Math.hypot(v[0], v[1]);

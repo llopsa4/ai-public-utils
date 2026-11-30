@@ -1,0 +1,12 @@
+{
+  "notes": "Morale, cold and sickness at Ray's hut (DESIGN §28 *Morale*, *Sick and Bitten*, *Winter*), read by src/sim/morale.ts. Morale is one meter from 0 to `max` (it starts at hut.json's `morale`); 0 loses the game. Each meal: `meal.fed` when everyone ate, `meal.cooked` more when anyone had a cooked meal, `meal.hungryEach` for each person who went hungry. Each dawn, for the night just past: `night.coldEach` for each person who slept cold, `night.pitLit` for each fire pit that burned (at most `night.pits` count), `sickEach` for each person still sick. A townsperson who dies costs `death`, one who leaves `left`. Below `low.below` everyone works at `low.work` speed (times the hunger slowdown); below `leave.below` one townsperson (the last to arrive who is well) leaves in the night, seen at dawn. Sickness (townsfolk only for now; the named feel hunger and cold in morale only): `sick.hungerMeals` meals missed in a row (two days) makes someone sick; after a cold night `sick.coldShare` of those who slept cold fall sick, rounded up, the longest cold first. The sick cannot work. A staffed infirmary beds `beds` of them (buildings.json); in a bed they are well after `sick.bedDays` dawns, or `sick.medicineDays` with a medicine (used at the first dawn in bed while the stock has one). A sick townsperson with no bed for `sick.dieAfterDays` dawns in a row dies. Bites wait for Milestone 2.",
+  "max": 100,
+  "meal": { "fed": 1, "cooked": 1, "hungryEach": -1 },
+  "night": { "coldEach": -1, "pitLit": 1, "pits": 2 },
+  "sickEach": -1,
+  "death": -10,
+  "left": -3,
+  "low": { "below": 30, "work": 0.75 },
+  "leave": { "below": 20 },
+  "sick": { "hungerMeals": 4, "coldShare": 0.5, "bedDays": 2, "medicineDays": 1, "dieAfterDays": 3 }
+}

@@ -329,7 +329,8 @@ end of Base 1 go to Mission 2, with **at least 3 ammo**; Base 2 gets what Missio
 Theo's cache. An existing **"Base 1 held"** save (stage `done`) continues into Mission 2 with the stock
 it holds (Base 1's starting stock, the only one it stored; at least 3 ammo). Until the hut is built,
 the story ends after Base 2 with a **Ray's hut title card**, then "To be continued..." with **Replay
-Base 2** and **Menu**.
+Base 2** and **Menu**. *Superseded 2026-11-29 by §28 *Saves* (built by H3): a clean v3 save, the hut card
+leads into the hut, and the end page, Replay Base 2 and the `done` stage are gone.*
 
 ## §19 Pause, options and feedback (2026-11-23)
 - **Pause menu:** Esc opens it in Intro, Mission 1 and Base 1 (Esc first cancels a pending order;

@@ -7,7 +7,7 @@ import { barIconKey, cursorArtFor, cursorCss, hudIconKey, isFinal, nineSlice, po
 test('the manifest holds every UI item the plan names', () => {
   assert.equal(uiGroup('kit').length, 12);
   assert.equal(uiGroup('icon_bar').length, 23);
-  assert.equal(uiGroup('icon_hud').length, 10); // Z119 added icon_hud_help, Z131 icon_hud_squatter
+  assert.equal(uiGroup('icon_hud').length, 12); // Z119 added icon_hud_help, Z131 icon_hud_squatter, H5 wood and medicine
   assert.equal(uiGroup('cursor').length, 6);
   assert.equal(uiGroup('portrait').length, 20);
   assert.equal(uiGroup('portrait_small').length, 10);

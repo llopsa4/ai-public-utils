@@ -4,6 +4,120 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
 ## Working on
+- H14 (herd against a long wall) done 2026-11-30, uncommitted; no claims held, no art keys. `approachBlocker` is now
+  `approachPlanner` (`src/sim/base.ts`): one flood per connected area and one choice per survivor in it, shared by all
+  shut-out zombies in the pass, remade when a blocker breaks. A full barricade ring did stall the herd in Base 1 (the
+  new test in `tests/base.test.ts` failed before the fix). The walled-wave benchmark is no longer `todo`: 55 of 60 at
+  the wall, mean 10.7 → 0.8 ms, p95 35 → 2.4 ms. Not changed: raiders (`breakIn`, `stepAssault`) still flood once
+  each on re-plan ticks, not measured on the 128 map. Typecheck, 583 tests and 4 e2e pass; no eyes-on Chromium check.
+  Next: H11 (Opus).
+- H10 (leads and People panel) done 2026-11-30, uncommitted; no claims held, no new art keys. New `src/sim/leads.ts`,
+  `src/data/leads.json`, `src/sim/people.ts`, `tests/leads.test.ts`. Choices of mine for the user to judge: Ray's
+  lodge works at 1.5×; June's workshop makes 6 arrows a wood (not 4); Theo's builders work 1.25× and pay 0.8× (rounded
+  up, so a 2-wood wall stays 2); "away" means outside the buildable area (plus 3 tiles), so a direct order inside camp
+  keeps the bonus; "wounded" means down at 0 HP (H11 brings the state); assigning a lead walks them to the post once;
+  Cass can lead a watchtower now but the effect comes with H11; the People list counts townsfolk by job and health
+  instead of one row each. Buildings now store `paid`, so a cancel or demolish never returns more than was paid. Not
+  done: Eli's lead (map board), a medic (open roster), no save of leads (the hut restarts on day 16). Seen, not fixed
+  (from H7): at 150 % text the action bar covers the builders row while a survivor is selected, and the "Hunting lodge"
+  stand-in label is partly hidden behind Ray's hut wall. Typecheck, 582 tests (581 pass, 1 todo H14), 4 e2e (one at a
+  time) and Chromium pass. Next: H14 (Sonnet), then H11 (Opus).
+- H9 (morale, cold and sickness) done 2026-11-30, uncommitted; no claims held, no new art keys. New `src/sim/morale.ts`,
+  `src/data/morale.json`, `tests/morale.test.ts`; infirmary `beds` in `buildings.json`. Choices of mine for the user to
+  judge (all in `morale.json`): morale 0-100 from 70; +1 a meal when everyone ate, +1 more with any cooked meal, -1 per
+  hungry person a meal; at dawn -1 per cold sleeper (named too), +1 per lit fire pit (two at most), -1 per sick
+  person; -10 a death, -3 someone leaving. Below 30 everyone works at 75 % (times hunger's half); below 20 the last
+  well townsperson to arrive leaves each night (seen at dawn). Four missed meals in a row (two days) make a
+  townsperson sick; after a cold night half the cold townsfolk (rounded up, the longest cold first) fall sick. A
+  staffed infirmary has 4 beds: well after 2 dawns in bed, 1 with a medicine (used at once if there is one); with no
+  bed a sick townsperson dies at the 3rd dawn. The sick keep their post but do not work and are not given new posts;
+  they rest at the bed's spot round the infirmary (it is solid) or at home; drawn at 55 % alpha as a stand-in. The top
+  bar reads "Morale 61 (+1) · 2 sick" (trend from after the dawn night, before breakfast); the meal note adds "2 fell
+  sick · morale -10"; the loss banner "Morale reached 0: the camp broke apart." Day 16 with no wood: everyone cold,
+  two sick, morale 70 to 61 by breakfast. Not done: sickness for the named (they feel hunger and cold in morale only),
+  overwork (laws), bites (Milestone 2), the People panel listing the sick (H10), no save of morale or the sick (the hut
+  still restarts on day 16). Typecheck, 576 tests (575 pass, 1 todo H14), 4 e2e (one at a time) and Chromium pass.
+  Next: H10 (Sonnet).
+- H8 (production and food) done 2026-11-30, uncommitted; no claims held, no new art keys. New `src/sim/produce.ts`,
+  `src/sim/upkeep.ts`, `src/data/upkeep.json`, `tests/produce.test.ts`; rates added to `buildings.json`. Choices of
+  mine for the user to judge: every rate (per worker: lodge 1 food / 80 s, garden 1 food / 120 s, woodcutter 1 wood /
+  60 s and a tree per 3 wood, workshop 1 wood → 4 arrows / 90 s; about 8 food or 11 wood a day for two workers), the
+  area growing 0.25 tiles a tree up to radius 40 and felling the tree nearest the camp's middle (not near the
+  woodcutters), 1 food a meal (0.6 cooked, a cook serves 8), townsfolk eating before the named when short, hungry
+  work at half speed, 2 wood a home a night plus 1 for every 4 °C below zero (Ray's hut first, then homes, then fire
+  pits), storehouse caps +40 / 60 / 30 / 30 / 5, arrows kept apart from ammo (`state.arrows`, not on the top bar),
+  a full store pausing the work, and the note after each meal ("Supper: 9 fed, 9 food · 2 wood for the night",
+  stand-in wording until H13). Day 16 as is: 9 eat 18 food a day against 20 + carried, so a lodge or garden is
+  needed early. Not done: hunger and cold do nothing to morale or health yet (H9; `missed` and `cold` are kept),
+  woodcutters stand at their camp rather than walking to the trees, the panels' "about n a day" ignores hunger,
+  no save of the camp. Typecheck, 565 tests (564 pass, 1 todo H14), 4 e2e (one at a time) and Chromium pass.
+  Next: H9 (Opus).
+- H7 (build menu and builders) done 2026-11-30, uncommitted; no claims held. New `src/data/buildings.json`,
+  `src/sim/build.ts`, `src/scenes/hutBuild.ts`, `src/scenes/BuildMenu.ts`, `tests/build.test.ts`. Choices of mine for
+  the user to judge: every cost, build time, worker count and footprint in `buildings.json` (square footprints 1-3;
+  the cabin is 2 x 2 so an upgrade keeps the tent's footprint), the buildable area (radius 17 round the clearing's
+  middle, Ray's hut excluded), a demolish refund of half, builders all on the oldest site, the panel on the right
+  middle, and that day 16's townsfolk now start idle (H6's fixed jobs are gone: the player gives posts). Not done:
+  the lead slot (H10), output (H8), named survivors helping to build, gates letting townsfolk through but not zombies
+  and walls being chewed (H11 / H14), the wall fade for buildings, a 150 % text check of the menu, and a save of the
+  camp (the hut still restarts on day 16). For Codex later (K6/A23): 14 stand-in keys `bld_<type>` (env, 2x, cube
+  stand-ins sized to the footprint: 256 / 384 px wide for 2 / 3 tiles, anchor on the footprint's centre); sites draw
+  the same key at 45 % alpha. Typecheck, 557 tests (556 pass, 1 todo H14), 4 e2e (one at a time) and Chromium pass.
+  Next: H8 (Opus).
+- H6 (townsfolk walkers) done 2026-11-29, uncommitted; no claims held. New `src/sim/town.ts` + `src/data/town.json`
+  (`state.town` on the hut), `src/render/townsfolk.ts`, and `townsfolk` + `shelters` in `hut.json` (the map is
+  unchanged). Day 16: four townsfolk with homes inside Ray's hut; out to work from the day's start, home from the first
+  tick of dusk, each up to 12 s late by id; one who sees a living zombie within 8 tiles runs (4.5 tiles/s) to a free
+  shelter tile in the hut and waits until none has been within 12 tiles for 10 s. Choices of mine for the user to judge:
+  the stand-in jobs before H7's buildings (deadwood by the north treeline, water at the ford, snares on the logging
+  track, the yard fire; they only stand there), the speeds and radii, and the six cloth tints. Not done: zombies do not
+  hunt townsfolk (H11), clicking a townsperson does nothing, townsfolk are not in the save (the hut restarts on day
+  16). For Codex later (K6/A23): one stand-in figure key, `townsfolk` (22 × 46 capsule, anchor 0.5 / 0.92, drawn
+  with a tint per person; the final wants an animated figure sheet, idle and walk at least, made to take tints).
+  Typecheck, 546 tests (545 pass, 1 todo H14), 4 e2e (smoke passed on a rerun alone) and Chromium (morning at work,
+  dusk at home) pass. Next: H7 (Opus).
+- H5 (resources and top bar) done 2026-11-29, uncommitted; no claims held (released). New `src/sim/stock.ts` (food,
+  wood, scrap, ammo, medicine; caps; trend since the last dawn), a top bar at the hut that wraps at large text, and the
+  next-wave countdown (nights 19, 23, 27, 30 in `clock.json`). Day 16: carried scrap and ammo, plus the carried food on
+  top of 20 food, 30 wood, 1 medicine. Choices of mine for the user to judge: caps 80 / 100 / 60 / 60 / 10 (food, wood,
+  scrap, ammo, medicine; a carry above a cap is kept), morale shows a fixed 70 until H9, the trend is "since this
+  morning" and hidden at zero, the bar's wording. For Codex later (K6/A23): two stand-in UI keys, `icon_hud_wood` and
+  `icon_hud_medicine` (48 × 48, `icon_hud`); only the UI atlas changed. Typecheck, 538 tests (537 pass, 1 todo H14),
+  4 e2e and Chromium at 100 / 150 % pass. Next: H6 (Opus).
+- H4 (day clock) done 2026-11-29, uncommitted; no claims held, no art keys. New `src/sim/clock.ts` and
+  `src/data/clock.json`: days 16–30 from the sim tick, dusk at 4200 and dawn at 6000 ticks of each day, light fades
+  (60 s before night, 40 s before morning) drawn with the §20 dusk overlay, temperature per day and night. The hut
+  objective line is a stand-in clock ("Ray's hut, day 16 · Night · 1 °C · 1×"); H5's top bar replaces it. Choices of
+  mine for the user to judge: speed keys 4 / 5 / 6 (new rebindable actions; a speed key does not unpause), °C and
+  the temperature numbers (8 / 1 on day 16 down to −4 / −14 on day 30). Not done: sleet and snow (not in this row);
+  no Help line for the speed keys (H13, needs approval). Typecheck, 531 tests (530 pass, 1 todo), 4 e2e and
+  Chromium (10 / 20 / 30 ticks a second, pause, dusk, night, day 17, Keys page) pass. Next: H5 (Sonnet).
+- H3 (hut stage and map) done 2026-11-29, uncommitted; no claims held. One new stand-in key for Codex later (K6/A23):
+  `ground_water` (env, 2x, 128 × 64 diamond, the creek). The map is made by `node scripts/hut-map.mjs` into
+  `src/data/hut.json` (128 × 128; Ray's hut reuses the cabin walls and furniture). New `WATER` tile (`w`): blocks
+  walking, not sight. The hut runs in the Base scene as a third kind (`HUT`): calm, no food, no checkpoint (dawn saves
+  are H12); its objective line "Ray's hut, day 16" and the card "Ray's hut — day 16" are stand-ins until H13. Help
+  for the hut reuses the Base 2 entries minus raiders, Finish, window fixing and the Base 2 goal (no new wording).
+  Save is v3: v2 saves, the `done` stage and the end page are no longer read; Base 2's win saves `hut` with the scrap
+  and ammo left (food carried as is; H5 sets the day-16 stock). Ground baked in ≤ 1024 px pieces for every scene;
+  Base 1 screenshot shows no seams. Typecheck, 524 tests (+1 todo) and 4 e2e pass (the old "Base 1 held" e2e went).
+- H2 (performance check, 128 × 128) done 2026-11-29, uncommitted; no claims held, no art keys, no game code changed. New
+  `tests/perfHut.test.ts` (synthetic hut map; walkers are plain route followers, zombies use the real Base tick). Run
+  alone, per tick: ordinary day 0.2 ms, open wave 0.2 ms, 60 chasing 2.6 ms (p95 14 ms of a 16 ms budget); 40 dawn
+  routes 7 ms. Walled wave: 8.6 ms mean, p95 22 ms, and 0 of 60 reach the wall: `approachBlocker` tries only the 8
+  blocker-side tiles nearest the survivor, all inside a long wall. Row H14 (marked `todo` in the test); whether a full
+  barricade ring does this in Base 1 is unchecked (a sealed Base 1 house is chewed normally). Chromium (Intel UHD 620):
+  100 figures and 5,000 tree sprites hold 120 Hz; the probe had no sim tick, HUD, fog or cones, and was removed after.
+  Townsfolk as zombie prey is not measured (H6). H3 gained a note: bake the 128 ground in pieces. Typecheck, 520 tests
+  (519 pass, 1 todo); e2e not rerun.
+- Z122 (Y and N in the docs) closed 2026-11-29, no edit: DESIGN §19 already says what `keys.json` holds (Esc, Enter, R, arrows reserved; N is Finish; Y and N only answer the pause question). No code, no commit.
+- H1 (day on the prologue cards) done 2026-11-29, uncommitted: `src/data/story.json` cards now read day 12 (Intro, Mission, Base), day 13 (Mission2), days 13–14 (Base2); the journey (day 15) has no card in the build yet, so it is a follow-up. Typecheck, 515 tests and all 5 e2e pass; no eyes-on Chromium check of the Intro card yet. Lowercase "day" kept to match the other cards.
+- Z114 (tidy the base screen) done 2026-11-29, uncommitted; no claims held, no art keys. New `src/scenes/baseKind.ts`:
+  a `BaseKind` per base (`BASE1`, `BASE2`) holding the map, walls, estate dressing, Finish, weather, hearth, texts
+  (objective, edge label, fail banner, quit note, resume toast) and hooks (step, hints, progress, win save, restart
+  data); `BaseData` moved there (re-exported from `Base.ts`). `Base.ts` keeps only the start, checkpoint and
+  story-event flow branching on Base 2, since those genuinely differ. Nothing behaves differently. New
+  `tests/baseKind.test.ts`. Typecheck, 515 unit tests and all 5 e2e pass. Next: the user's T5 playtest, then H1 (Haiku).
 - Hut grill done 2026-11-29: DESIGN §28 and PLAN rows H1–H13. For Codex later: K6 (Claude's brief) opens A23, the hut
   art (buildings, the shared townsfolk figure with tints, winter ground and snow). Nothing to take yet.
 - Z100 (flow and save) done 2026-11-27, uncommitted; no claims held, no art keys. Code: `src/sim/campaign.ts` (stages

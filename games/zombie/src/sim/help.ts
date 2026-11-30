@@ -6,7 +6,7 @@ import { traitLine } from './traits';
 // scene uses. Pure (no Phaser, no storage): the caller passes `fill`, which turns `{action}` into the live key.
 
 /** The scenes Help knows, as `help.json` names them. */
-export type HelpScene = 'intro' | 'm01' | 'base1' | 'm02' | 'base2';
+export type HelpScene = 'intro' | 'm01' | 'base1' | 'm02' | 'base2' | 'hut';
 
 /** One paragraph of a tab. A survivor's paragraph carries a heading (the name) and the trait line. */
 export interface HelpEntry {

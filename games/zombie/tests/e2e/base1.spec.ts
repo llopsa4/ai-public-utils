@@ -24,7 +24,7 @@ async function continueToBase(page: Page, seed: boolean): Promise<void> {
   if (seed) {
     await page.goto('/');
     await page.evaluate(
-      ([key]) => localStorage.setItem(key!, JSON.stringify({ version: 2, stage: 'base1', food: 5, scrap: 4, ammo: 5, cassGun: false })),
+      ([key]) => localStorage.setItem(key!, JSON.stringify({ version: 3, stage: 'base1', food: 5, scrap: 4, ammo: 5, cassGun: false })),
       [SAVE_KEY],
     );
   }

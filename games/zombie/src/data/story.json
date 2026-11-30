@@ -5,16 +5,15 @@
     "base1": "Base 1: the house",
     "mission2": "Mission 2: Theo's house",
     "base2": "Base 2: Theo's house",
-    "end": "Ray's hut"
+    "hut": "Ray's hut"
   },
-  "ending": "To be continued...",
   "cards": {
-    "Intro": "The woods — day 30",
-    "Mission": "The house in the woods — day 30, afternoon",
-    "Base": "The house — day 30, evening",
-    "Mission2": "Theo's house — day 31",
-    "Base2": "Theo's house — day 31, evening",
-    "Hut": "Ray's hut"
+    "Intro": "The woods — day 12",
+    "Mission": "The house in the woods — day 12, afternoon",
+    "Base": "The house — day 12, evening",
+    "Mission2": "Theo's house — day 13",
+    "Base2": "Theo's house — days 13–14, evening",
+    "Hut": "Ray's hut — day 16"
   },
   "barks": {
     "Cass": {

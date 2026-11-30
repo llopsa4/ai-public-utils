@@ -1,4 +1,8 @@
 {
+  "ui": [
+    "icon_hud_medicine.png",
+    "icon_hud_wood.png"
+  ],
   "zombie_decayed": [
     "bite_ne_0.png",
     "bite_ne_1.png",

@@ -370,6 +370,7 @@ function stepSchedule(s: BaseState): void {
  * the whole camp). Unreachable (sealed in): they walk beside the blocker nearest to them and chew it.
  */
 function stepHerd(s: BaseState): void {
+  let approach: Approach | null = null;
   for (const e of s.enemies) {
     if (!isHerd(e) || e.hp <= 0 || e.ai.mode !== 'wander') continue;
     const t = s.survivors.filter((u) => u.hp > 0).sort((a, b) => dist(e.x, e.y, a.x, a.y) - dist(e.x, e.y, b.x, b.y))[0];
@@ -380,7 +381,7 @@ function stepHerd(s: BaseState): void {
     if (s.tick % REPATH !== 0) continue;
     const p = route(s.grid, e, [t.x, t.y]);
     if (p.length > 0) e.path = p;
-    else approachBlocker(s, e, chewables(s));
+    else (approach ??= approachPlanner(s))(e);
   }
 }
 
@@ -580,33 +581,57 @@ function stepHunger(s: BaseState): void {
 type Chewable = Barricade;
 const chewables = (s: BaseState): Chewable[] => [...s.barricades, ...s.openings.filter((o) => o.fixed)];
 
+/** Sends one shut-out zombie toward a blocker. */
+type Approach = (e: BaseState['enemies'][number]) => void;
+
 /**
- * A chasing zombie with no route (walled off) walks to the reachable tile beside a chewable, as near
- * the survivor as it can get. Runs on re-plan ticks only (the zombie AI clears an unreachable route).
+ * A zombie with no route to its survivor (walled off) walks to the tile beside a chewable that it can reach and that
+ * is nearest that survivor. What it can reach is flooded once for each connected area and the choice made once for
+ * each survivor in it, so a herd shares both. Make a new planner when a blocker is broken or a tile changes. Runs on
+ * re-plan ticks only (the zombie AI clears an unreachable route).
  */
-function approachBlocker(s: BaseState, e: BaseState['enemies'][number], list: readonly Chewable[]): void {
-  const t = s.survivors.find((u) => u.id === e.ai.target && u.hp > 0);
-  if (!t) return;
-  const here = tileOf(e);
+function approachPlanner(s: BaseState): Approach {
+  const n = s.grid.size;
   const beside = new Map<number, Pt>();
-  for (const b of list) {
+  for (const b of chewables(s)) {
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const x = b.x + dx;
         const y = b.y + dy;
-        if (!isBlocked(s.grid, x, y)) beside.set(y * s.grid.size + x, [x, y]);
+        if (!isBlocked(s.grid, x, y)) beside.set(y * n + x, [x, y]);
       }
     }
   }
-  const cands = [...beside.values()].sort((a, b) => Math.hypot(a[0] - t.x, a[1] - t.y) - Math.hypot(b[0] - t.x, b[1] - t.y));
-  for (const c of cands.slice(0, 8)) {
-    if (c[0] === here[0] && c[1] === here[1]) return; // already beside the nearest one
-    const p = findPath(s.grid, here, c);
-    if (p) {
-      e.path = p;
-      return;
+  const areas: { has: Uint8Array; spots: Map<string, Pt | null> }[] = [];
+  const areaOf = (here: Pt) => {
+    const k = here[1] * n + here[0];
+    let area = areas.find((a) => a.has[k] === 1);
+    if (!area) {
+      area = { has: new Uint8Array(n * n), spots: new Map() };
+      for (const r of reachableTiles(s.grid, here)) area.has[r] = 1;
+      areas.push(area);
     }
-  }
+    return area;
+  };
+  return (e) => {
+    const t = s.survivors.find((u) => u.id === e.ai.target && u.hp > 0);
+    if (!t || beside.size === 0) return;
+    const here = tileOf(e);
+    const area = areaOf(here);
+    let spot = area.spots.get(t.id);
+    if (spot === undefined) {
+      spot = null;
+      let best = Infinity;
+      for (const [k, c] of beside) {
+        const d = Math.hypot(c[0] - t.x, c[1] - t.y);
+        if (area.has[k] === 1 && d < best) [spot, best] = [c, d];
+      }
+      area.spots.set(t.id, spot);
+    }
+    if (!spot || (spot[0] === here[0] && spot[1] === here[1])) return; // nothing in reach, or already there
+    const p = findPath(s.grid, here, spot);
+    if (p) e.path = p;
+  };
 }
 
 function broken(s: BaseState, b: Chewable): void {
@@ -632,9 +657,10 @@ function chew(s: BaseState): void {
   const list = chewables(s);
   if (list.length === 0) return;
   const bite = enemies.zombie.bite;
+  let approach: Approach | null = null;
   for (const e of s.enemies) {
     if (e.kind !== 'zombie' || e.hp <= 0 || (e.ai.mode !== 'chase' && !isHerd(e)) || e.path.length > 0) continue;
-    if (s.tick % REPATH === 0) approachBlocker(s, e, list);
+    if (s.tick % REPATH === 0) (approach ??= approachPlanner(s))(e);
     if (e.path.length > 0 || e.cooldown > 0) continue;
     const [tx, ty] = tileOf(e);
     const b = list.find((c) => c.hp > 0 && Math.abs(c.x - tx) <= 1 && Math.abs(c.y - ty) <= 1);
@@ -642,7 +668,10 @@ function chew(s: BaseState): void {
     b.hp -= bite.damage;
     e.cooldown = Math.round(bite.cooldown * TICK_HZ);
     e.act = { kind: 'bite', tick: s.tick };
-    if (b.hp <= 0) broken(s, b);
+    if (b.hp <= 0) {
+      broken(s, b);
+      approach = null; // the open ground changed
+    }
   }
 }
 

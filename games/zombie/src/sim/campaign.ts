@@ -1,5 +1,5 @@
-// Story flow and the save slot (DESIGN §15, §18, §25): New Game -> Intro -> Mission 1 -> Base 1 -> Mission 2 -> Base 2
-// -> Ray's hut card -> end.
+// Story flow and the save slot (DESIGN §15, §18, §25, §28 *Saves*): New Game -> Intro -> Mission 1 -> Base 1 -> Mission 2
+// -> Base 2 -> Ray's hut card -> the hut (day 16).
 // One `localStorage` slot, written at the start of each scene, so Continue resumes there. Pure
 // TypeScript: no Phaser, storage is passed in so tests can fake it.
 import story from '../data/story.json';
@@ -7,13 +7,10 @@ import { type BaseState, restoreBase } from './base';
 import { restoreBase2 } from './base2';
 
 export const SAVE_KEY = 'deadwoods.save';
-const VERSION = 2; // 1 was the slice; those saves are discarded
+const VERSION = 3; // a clean v3 for the hut (DESIGN §28 *Saves*): older saves are not read
 
-/**
- * The scenes of the story, in order. The save always names the one that is about to start; `end` is the page after
- * Ray's hut card. An older save's `done` ("Base 1 held") is read as `mission2` (DESIGN §18).
- */
-export const STAGES = ['intro', 'mission1', 'base1', 'mission2', 'base2', 'end'] as const;
+/** The scenes of the story, in order. The save always names the one that is about to start. */
+export const STAGES = ['intro', 'mission1', 'base1', 'mission2', 'base2', 'hut'] as const;
 export type Stage = (typeof STAGES)[number];
 
 /** Where a survivor stood and which way they faced when Mission 1 was won; Base 1 starts them there (DESIGN §12). */
@@ -31,14 +28,14 @@ export interface Campaign {
   food: number;
   scrap: number;
   ammo: number;
-  /** Cass has taken back her pistol (Base 1 arrival beat, DESIGN §5). Absent in older v2 saves: false. */
+  /** Cass has taken back her pistol (Base 1 arrival beat, DESIGN §5). */
   cassGun: boolean;
   /**
    * Base 1 as it was when the herd warning came (DESIGN §12, §18), or Base 2 at the start of its latest repair gap
    * (DESIGN §25): the fail screen's Retry and Continue resume there. Null until then.
    */
   checkpoint: BaseState | null;
-  /** The previous scene's end tiles and facings, for a base's start (DESIGN §12): Mission 1's for Base 1, Mission 2's for Base 2. Null otherwise. */
+  /** The previous scene's end tiles and facings, for a base's start (DESIGN §12): Mission 1's for Base 1, Mission 2's for Base 2. Null otherwise (the hut starts everyone at its door). */
   start: StartPose[] | null;
 }
 
@@ -47,23 +44,22 @@ export type Carry = { food: number; scrap: number; ammo: number; start?: readonl
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export const TITLES: Readonly<Record<Stage, string>> = story.stages;
-export const ENDING: string = story.ending;
 
 /** How a stage is started: the Phaser scene, its start data and its location card (`src/scenes/Card.ts`). */
 export interface SceneStart {
   key: 'Intro' | 'Mission' | 'Base';
-  data?: { mission?: string; base2?: boolean };
+  data?: { mission?: string; base2?: boolean; hut?: boolean };
   card?: string;
 }
 
-/** The scene that plays each stage; `end` has none (the menu shows "To be continued..." instead). */
-export const SCENES: Readonly<Record<Stage, SceneStart | null>> = {
+/** The scene that plays each stage. */
+export const SCENES: Readonly<Record<Stage, SceneStart>> = {
   intro: { key: 'Intro' },
   mission1: { key: 'Mission' },
   base1: { key: 'Base' },
   mission2: { key: 'Mission', data: { mission: 'm02' }, card: 'Mission2' },
   base2: { key: 'Base', data: { base2: true }, card: 'Base2' },
-  end: null,
+  hut: { key: 'Base', data: { hut: true }, card: 'Hut' },
 };
 
 /** A new game starts at the Intro with nothing carried (the Intro and Mission 1 set their own start stock). */
@@ -91,14 +87,9 @@ export function toBase2(c: Campaign, carry: Carry): Campaign {
   return { ...toBase1(c, carry), stage: 'base2', cassGun: true };
 }
 
-/** Base 2 is won: the save keeps what Base 2 started with, so Replay Base 2 starts from the same stock. */
-export function toEnd(c: Campaign): Campaign {
-  return { ...c, stage: 'end', checkpoint: null };
-}
-
-/** Replay Base 2 from the end page: same stock and tiles, no checkpoint. The old campaign is not changed. */
-export function replayBase2(c: Campaign): Campaign {
-  return { ...c, stage: 'base2', checkpoint: null };
+/** Base 2 is won: the hut starts with the scrap and ammo left and the food carried (DESIGN §28 *Resources*). */
+export function toHut(c: Campaign, left: { scrap: number; ammo: number }): Campaign {
+  return { ...c, stage: 'hut', scrap: left.scrap, ammo: left.ammo, cassGun: true, checkpoint: null, start: null };
 }
 
 /** Keeps (or, with null, drops) the herd checkpoint. The old campaign is not changed. */
@@ -141,12 +132,11 @@ export function parseSave(text: string | null): Campaign | null {
   }
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
-  // "Base 1 held" (stage `done`, before Z100) continues into Mission 2 with the stock it holds (DESIGN §18)
-  const stage = r.stage === 'done' ? 'mission2' : STAGES.find((s) => s === r.stage);
+  const stage = STAGES.find((s) => s === r.stage);
   if (r.version !== VERSION || !stage || !count(r.food) || !count(r.scrap) || !count(r.ammo)) return null;
   // A checkpoint that does not fit this build is dropped alone; the rest of the save still loads.
   const checkpoint = stage === 'base1' ? restoreBase(r.checkpoint) : stage === 'base2' ? restoreBase2(r.checkpoint) : null;
-  const posed = stage === 'base1' || stage === 'base2' || stage === 'end';
+  const posed = stage === 'base1' || stage === 'base2';
   const cassGun = r.cassGun === true || STAGES.indexOf(stage) >= STAGES.indexOf('mission2'); // hers from Base 1 on
   return { version: VERSION, stage, food: r.food, scrap: r.scrap, ammo: r.ammo, cassGun, checkpoint, start: posed ? parseStart(r.start) : null };
 }

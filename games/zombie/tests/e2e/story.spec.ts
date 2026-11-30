@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// Z100: the story flow after Base 1 (DESIGN §18, §25). Base 1's win talk, debrief and "why they go" lead into
+// Z100, H3: the story flow after Base 1 (DESIGN §18, §25, §28). Base 1's win talk, debrief and "why they go" lead into
 // Mission 2; Base 2 keeps its wave checkpoint in the save (reload + Continue resumes there); Base 2's win leads
-// through Ray's hut card to the end page, whose Replay Base 2 starts Base 2 again. The sim is driven with dw.step.
+// through Ray's hut card into the hut, which a reload resumes. The sim is driven with dw.step.
 
 const SAVE_KEY = 'deadwoods.save';
 
@@ -62,7 +62,9 @@ async function beatWavesTo(page: Page, n: number): Promise<void> {
   throw new Error(`could not reach wave ${n + 1}`);
 }
 
-const base = { version: 2, food: 0, cassGun: true, checkpoint: null, start: null };
+const base = { version: 3, food: 0, cassGun: true, checkpoint: null, start: null };
+/** The map size of the scene `dw` is driving. */
+const mapSize = (page: Page) => page.evaluate(() => (window.dw?.state as { grid?: { size: number } } | undefined)?.grid?.size ?? 0);
 
 test('Base 1 won: the talk, the debrief and "why they go", then Mission 2 with the stock left', async ({ page }) => {
   test.setTimeout(120_000);
@@ -83,15 +85,7 @@ test('Base 1 won: the talk, the debrief and "why they go", then Mission 2 with t
   expect(errors).toEqual([]);
 });
 
-test('an old "Base 1 held" save continues into Mission 2', async ({ page }) => {
-  const errors = watchErrors(page);
-  await continueFrom(page, { ...base, stage: 'done', scrap: 2, ammo: 0 });
-  await page.waitForFunction(() => (window.dw?.state as { mission?: string } | undefined)?.mission === 'm02', null, { timeout: 15_000 });
-  expect(await page.evaluate(() => window.dw!.state.ammo)).toBeGreaterThanOrEqual(3); // at least 3 rounds
-  expect(errors).toEqual([]);
-});
-
-test('Base 2: the wave checkpoint survives a reload; the win goes through the hut card to the end page and Replay', async ({ page }) => {
+test('Base 2: the wave checkpoint survives a reload; the win goes through the hut card into the hut, which a reload resumes', async ({ page }) => {
   test.setTimeout(180_000);
   const errors = watchErrors(page);
   const start = [{ id: 'tinkerer', x: 40, y: 40, facing: [0, 1] }];
@@ -111,17 +105,21 @@ test('Base 2: the wave checkpoint survives a reload; the win goes through the hu
   await beatWavesTo(page, 3);
   expect(await page.evaluate(() => window.dw!.state.status)).toBe('success');
   await page.waitForFunction(() => (window as unknown as { dwGame: Game }).dwGame.scene.isActive('Dialogue'), null, { timeout: 15_000 });
-  expect(await saved(page)).toMatchObject({ stage: 'end', scrap: 21, ammo: 13, checkpoint: null });
+  expect(await saved(page)).toMatchObject({ version: 3, stage: 'hut', scrap: 21, ammo: 13, checkpoint: null });
   await closeOverlays(page);
-  await page.waitForFunction(() => (window as unknown as { dwGame: Game }).dwGame.scene.isActive('Menu'), null, { timeout: 15_000 });
 
-  // The end page: Enter is Replay Base 2, from the same stock and with no checkpoint
-  await page.waitForTimeout(2500); // the hut card
-  await page.evaluate(() => delete (window as unknown as { dw?: unknown }).dw);
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => typeof window.dw !== 'undefined', null, { timeout: 15_000 });
+  // Ray's hut card, then the hut: the 128 x 128 camp map with the five named (DESIGN §28)
+  await page.waitForFunction(() => (window.dw?.state as { grid?: { size: number } } | undefined)?.grid?.size === 128, null, { timeout: 15_000 });
   expect(await active(page, 'Base')).toBe(true);
-  expect(await saved(page)).toMatchObject({ stage: 'base2', scrap: 21, ammo: 13, checkpoint: null });
-  expect(await page.evaluate(() => (window.dw!.state as unknown as { waves: { n: number } }).waves.n)).toBe(0);
+  const hut = () => page.evaluate(() => ({ who: (window.dw!.state.survivors as { id: string }[]).map((u) => u.id), ammo: window.dw!.state.ammo, enemies: (window.dw!.state.enemies as unknown[]).length }));
+  expect(await hut()).toEqual({ who: ['fighter', 'scout', 'hunter', 'archer', 'tinkerer'], ammo: 13, enemies: 0 });
+  await page.waitForTimeout(3500); // the card and the fade-in
+  await page.evaluate(() => window.dw!.step(100));
+  expect(await page.evaluate(() => window.dw!.state.status)).toBe('playing');
+
+  // Reload and Continue: back in the hut
+  await continueFrom(page);
+  expect(await mapSize(page)).toBe(128);
+  expect(await saved(page)).toMatchObject({ stage: 'hut', scrap: 21, ammo: 13 });
   expect(errors).toEqual([]);
 });

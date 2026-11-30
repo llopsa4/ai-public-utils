@@ -4,7 +4,7 @@ import { ambience } from '../audio/ambience';
 import { CALM } from '../audio/mood';
 import { resetMoods } from '../render/moods';
 import { isFinal, uiOf } from '../render/ui';
-import { type Campaign, ENDING, SCENES, TITLES, browserStorage, hasSlot, loadCampaign, newCampaign, replayBase2, saveCampaign } from '../sim/campaign';
+import { type Campaign, SCENES, TITLES, browserStorage, hasSlot, loadCampaign, newCampaign, saveCampaign } from '../sim/campaign';
 import { TITLE_BG, TITLE_LOGO, kitSlice, menuButton, titleBackdrop } from './kit';
 import { changeScene } from './Card';
 import { type BiosPage, BIOS_PANEL_W, drawBiosPage } from './biosPage';
@@ -18,13 +18,8 @@ import { scaled } from '../render/cues';
 
 const FONT = GAME_FONT;
 
-/** The menu's pages: the title, the "replace your save?" question, the end page (stage `end`) and Options. */
-type Page = 'main' | 'confirm' | 'end' | 'options' | 'records' | 'bios';
-
-/** Start data: Base 2's win comes back here through Ray's hut card straight to the end page (DESIGN §18, §25). */
-export interface MenuData {
-  page?: 'end';
-}
+/** The menu's pages: the title, the "replace your save?" question, Options, Records and Bios. */
+type Page = 'main' | 'confirm' | 'options' | 'records' | 'bios';
 
 /**
  * Title screen: Continue (when a readable save exists) resumes the saved scene's start; New Game starts
@@ -64,7 +59,6 @@ export class MenuScene extends Phaser.Scene {
   /** Every scene of the story reads the campaign from the registry and saves the next one itself. */
   private play(c: Campaign): void {
     const scene = SCENES[c.stage];
-    if (!scene) return this.show('end'); // the story is over for now: no scene to start
     this.registry.set('campaign', c);
     changeScene(this, scene.key, scene.data, scene.card);
   }
@@ -85,7 +79,6 @@ export class MenuScene extends Phaser.Scene {
   private enter(): void {
     if (this.page === 'bios') return; // Enter reads nothing on the Bios page
     if (this.page === 'confirm') this.begin(newCampaign());
-    else if (this.page === 'end') this.begin(replayBase2(this.save!));
     else if (this.save) this.play(this.save);
     else this.newGame();
   }
@@ -129,12 +122,7 @@ export class MenuScene extends Phaser.Scene {
       this.button(cx, height - 50, 'Back', 26, secondary, () => this.show('main'));
       return;
     }
-    if (page === 'end') {
-      const replayY = Math.max(height * 0.5, bottom + 96);
-      note(bottom + 30, ENDING, primary, 28);
-      this.button(cx, replayY, 'Replay Base 2', 32, primary, () => this.begin(replayBase2(this.save!)));
-      this.button(cx, replayY + 76, 'Menu', 26, secondary, () => this.show('main'));
-    } else if (page === 'confirm') {
+    if (page === 'confirm') {
       const confirmY = Math.max(height * 0.5 + 20, bottom + 132);
       note(bottom + 30, 'Start a new game?', primary, 28);
       note(bottom + 76, this.save ? 'Your saved game will be replaced.' : 'The save in this browser cannot be read; it will be replaced.');
@@ -216,12 +204,12 @@ export class MenuScene extends Phaser.Scene {
     ambience.update(CALM); // the calm woods bed under the title (DESIGN §6)
   }
 
-  create(data?: MenuData): void {
+  create(): void {
     const storage = browserStorage();
     this.save = loadCampaign(storage);
     this.slotUsed = hasSlot(storage);
     this.sys.settings.data = {}; // Phaser keeps start data across starts: a later Quit comes back to the title
-    this.show(data?.page === 'end' && this.save?.stage === 'end' ? 'end' : 'main');
+    this.show('main');
     const kb = this.input.keyboard;
     kb?.on('keydown-ENTER', () => this.enter());
     kb?.on('keydown-ESC', () => {

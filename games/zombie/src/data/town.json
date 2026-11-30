@@ -1,0 +1,10 @@
+{
+  "notes": "Townsfolk at Ray's hut (DESIGN §28 *People*), read by src/sim/town.ts. Speeds in tiles per second; times in seconds. A townsperson leaves for work up to `staggerSec` after the day starts and for home up to `staggerSec` after dusk begins, each at their own offset. One who sees a living zombie within `fleeRadius` runs to the nearest shelter and stays until none has been within `calmRadius` for `calmSec`.",
+  "speed": { "walk": 2.5, "run": 4.5 },
+  "staggerSec": 12,
+  "fleeRadius": 8,
+  "calmRadius": 12,
+  "calmSec": 10,
+  "lookEveryTicks": 5,
+  "retrySec": 5
+}

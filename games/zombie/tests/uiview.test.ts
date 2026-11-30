@@ -82,5 +82,5 @@ test('layoutCounters: icon, pad, text, gap, next; the row width is where the las
   const bare = layoutCounters([{ icon: null, text: 'abc' }], widthOf, 24, 30, 6, 20);
   assert.equal(bare.items[0].icon, null);
   assert.equal(bare.width, 30);
-  assert.deepEqual(layoutCounters([], widthOf, 24, 30, 6, 20), { items: [], width: 0 });
+  assert.deepEqual(layoutCounters([], widthOf, 24, 30, 6, 20), { items: [], width: 0, height: 0 });
 });

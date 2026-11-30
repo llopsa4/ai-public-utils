@@ -57,7 +57,44 @@ Run `npm run typecheck && npm test` before finishing a task.
   overlay that draws the arrows and the flash from the registry (`fx_alerts`, `fx_flash`).
   Speed: `sim/path.ts` `findPath` uses a binary heap and reused typed arrays, and refuses a goal in another open
   area at once from an area map cached per grid (rebuilt when any tile changes); `scenes/ground.ts` `bakeGround`
-  draws a scene's whole ground into one render texture (do not add per-tile ground images back).
+  draws a scene's whole ground once into render textures of at most 1024 × 1024 (`render/pieces.ts`; pieces lost in
+  the mist are not made, H3), so the hut's 128 × 128 map stays inside any GPU limit (do not add per-tile ground
+  images back).
+- `src/data/hut.json` (Ray's hut, 128 × 128): its `map`, `roof`, `frontDoor` and `clearing` are written by
+  `node scripts/hut-map.mjs` (deterministic; every other key in the file is kept). `w` in a map row is water
+  (`WATER`: blocks walking, not sight).
+- `src/sim/clock.ts` (pure, numbers in `src/data/clock.json`): the hut's day clock, read from the sim tick: day
+  number, phase, `turnAt` (the tick dawn or dusk falls), darkness for the tint and temperature in °C. Speed only
+  changes how many ticks a frame runs (`frameTicks`, used by every base); only a `BaseKind` with `clock` has speeds.
+- `src/sim/stock.ts` (pure): the hut's five resources. Food, scrap and ammo stay in the Base state's own fields; wood,
+  medicine, caps and the morning's amounts are `state.stock`. Change them with `gain` (stops at the cap) and `spend`.
+  Start stock, caps and starting morale are in `hut.json`; a `BaseKind` with `topBar` shows its own counters.
+- `src/sim/town.ts` (pure, numbers in `src/data/town.json`): the hut's townsfolk, `state.town`. Each has a home, a job
+  and a task; `stepTown` (run by `stepHut`) sends them to work when the day starts and home when dusk begins (a
+  per-id stagger), and to the nearest free shelter tile when they see a zombie. Day 16's four, their stand-in jobs and
+  the shelter tiles are in `hut.json` (`townsfolk`, `shelters`; defaults in `scripts/hut-map.mjs`). Drawn by
+  `render/townsfolk.ts`: the `townsfolk` key with a tint per person.
+- `src/sim/leads.ts` (pure, numbers in `src/data/leads.json`): the named survivors' camp leads, `state.camp.leads`
+  (survivor id to a building id or `builders`). Read a bonus with `leadBonus`, which is null while the lead is out of
+  camp or down. `sim/people.ts` makes the People panel's rows.
+- `src/sim/build.ts` (pure, types in `src/data/buildings.json`): the hut's buildings, `state.camp`. `placeSite`
+  reserves the cost; builders (`setBuilders`) work the oldest site or upgrade; `setWorkers`, `startUpgrade`,
+  `demolish`; `stepBuild` (run by `stepHut` before `stepTown`) gives each townsperson today's `job` spot from their
+  `post` and a home in housing. A finished solid building turns its tiles to `WALL`. On screen: `scenes/hutBuild.ts`
+  (buildings, sites, the placement ghost and the model in the registry) and the `BuildMenu` scene (menu, builders,
+  building panel; commands back as `dw-build`). Stand-in keys `bld_<type>`.
+- `src/sim/produce.ts` (pure, rates in `buildings.json`: `makes`, `uses`, `everySec`, `fells`, `caps`): what
+  finished, staffed buildings make; `stepProduce` (run by `stepHut` after `stepBuild`) adds each worker at their spot
+  (half while hungry, `workRate` in `town.ts`), sets the caps from the storehouses, fells the tree nearest the camp's
+  middle (`camp.felled`, the scene takes the sprite away) and grows `camp.area`. Arrows are `state.arrows`.
+- `src/sim/upkeep.ts` (pure, numbers in `src/data/upkeep.json`): meals at dawn and dusk (`serveMeal`, cookhouse
+  `cookFor`), hunger (`missed` on each townsperson and in `state.upkeep.named`), and the night's wood (`heatNight`:
+  homes, then fire pits; `cold` flags). `upkeep.last` is the report the scene shows as a note.
+- `src/sim/morale.ts` (pure, numbers in `src/data/morale.json`): the morale meter (`state.morale`, `addMorale`; 0 sets
+  `status` failed, `lostToMorale`), `afterMeal` and `atDawn` (cold, lit pits, sickness, deaths, leaving), the sick
+  (`sick` and `bed` on each townsperson; `stepCare` gives the staffed infirmaries' `beds`), and `removePerson`.
+  `care.last` joins the meal note; `care.morning` is the top bar's trend. `workRate(p, morale)` in `town.ts` folds in
+  sickness, hunger and low morale.
 - `src/data/*.json`: numbers and content. `art/manifest.json`: every sprite key.
 - `src/index.html` is the source page; `index.html` + `build/` at the game root are the published
   output written by `scripts/publish.mjs`. `dist/` and `node_modules/` are git-ignored.

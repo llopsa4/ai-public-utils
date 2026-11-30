@@ -11,6 +11,9 @@
   of baseline / 5; the new A* must give exactly the old routes on random grids (a copy of the old search
   lives in the test); reachable routes must stay at least 2x faster. Timings are wall-clock: if a slow
   machine fails the budget, rerun alone (`node --import tsx --test tests/perf.test.ts`) before suspecting code.
+  `tests/perfHut.test.ts` (H2) times a tick on a synthetic 128 × 128 hut map (40 walkers, 60 zombies): the budget is a
+  5 ms mean and a 16 ms 95th percentile run alone (it prints `OVER BUDGET` when missed); the assertions allow three
+  times that for the parallel suite. Its walled-town case (H14) also checks that the wave reaches the wall and chews it.
 - **Typecheck** (`npm run typecheck`) before every finish.
 - **Smoke test** (`npm run e2e`, from Z7): Playwright starts its own dev server on port 5185, opens
   `/?debug`, checks the menu, starts a new game, advances with `window.dw.step(n)` and fails on any
@@ -22,12 +25,12 @@
   Base 1 resumes at the checkpoint, no dialogue, no console errors. Roamers (`r…`) are removed between
   step chunks so the idle survivors live to the herd; the live frame loop also ticks, so ticks are checked
   with `>=` and small windows, never exact values.
-- **Story e2e** (`tests/e2e/story.spec.ts`, Z100): a Base 1 win (status and `win` event set through `dw`) saves
-  `mission2` at once, then the talk, debrief and `base1Why` lead into Mission 2; an old `done` save Continues into
-  Mission 2 with at least 3 rounds; a seeded `base2` save starts Base 2 with its stock and Theo on his saved tile,
-  the wave 2 checkpoint lands in the save and a reload + Continue resumes there, and the Base 2 win saves `end`, goes
-  through the hut card to the end page, where Enter (Replay Base 2) starts Base 2 again with no checkpoint. Raiders
-  are felled by setting their HP to 0 between `dw.step` chunks.
+- **Story e2e** (`tests/e2e/story.spec.ts`, Z100, H3): a Base 1 win (status and `win` event set through `dw`) saves
+  `mission2` at once, then the talk, debrief and `base1Why` lead into Mission 2; a seeded `base2` save (v3) starts
+  Base 2 with its stock and Theo on his saved tile, the wave 2 checkpoint lands in the save and a reload + Continue
+  resumes there, and the Base 2 win saves `hut` with the scrap and ammo left, goes through the hut card into the
+  hut (the 128 × 128 map, the five named, no enemies), and a reload + Continue resumes the hut. Raiders are felled
+  by setting their HP to 0 between `dw.step` chunks. Seeded saves are `version: 3`; older ones are not read.
 - **Hand check** after a BUILD unit: `npm run dev`, open http://127.0.0.1:5175/, try the unit's
   "done when" list. Report anything not checked in the browser as unverified.
 - **Published build:** after `npm run publish`, serve the repository root with any static file

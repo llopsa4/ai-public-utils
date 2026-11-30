@@ -1,0 +1,278 @@
+{
+  "id": "hut",
+  "seed": 28,
+  "walls": "cabin",
+  "stock": {
+    "food": 20,
+    "wood": 30,
+    "medicine": 1
+  },
+  "caps": {
+    "food": 80,
+    "wood": 100,
+    "scrap": 60,
+    "ammo": 60,
+    "medicine": 10
+  },
+  "morale": 70,
+  "furniture": [
+    {
+      "key": "furn_bed",
+      "x": 61,
+      "y": 58
+    },
+    {
+      "key": "furn_shelves",
+      "x": 63,
+      "y": 58
+    },
+    {
+      "key": "furn_table",
+      "x": 65,
+      "y": 60
+    },
+    {
+      "key": "furn_woodpile",
+      "x": 67,
+      "y": 58
+    }
+  ],
+  "survivors": [
+    {
+      "id": "fighter",
+      "kind": "fighter",
+      "x": 62,
+      "y": 66
+    },
+    {
+      "id": "scout",
+      "kind": "scout",
+      "x": 66,
+      "y": 66
+    },
+    {
+      "id": "hunter",
+      "kind": "hunter",
+      "x": 63,
+      "y": 65
+    },
+    {
+      "id": "archer",
+      "kind": "archer",
+      "x": 65,
+      "y": 65
+    },
+    {
+      "id": "tinkerer",
+      "kind": "tinkerer",
+      "x": 64,
+      "y": 67
+    }
+  ],
+  "townsfolk": [
+    {
+      "id": "t1",
+      "home": [
+        62,
+        61
+      ],
+      "tint": 0
+    },
+    {
+      "id": "t2",
+      "home": [
+        63,
+        61
+      ],
+      "tint": 1
+    },
+    {
+      "id": "t3",
+      "home": [
+        65,
+        62
+      ],
+      "tint": 2
+    },
+    {
+      "id": "t4",
+      "home": [
+        66,
+        61
+      ],
+      "tint": 3
+    }
+  ],
+  "shelters": [
+    [
+      62,
+      60
+    ],
+    [
+      63,
+      60
+    ],
+    [
+      64,
+      61
+    ],
+    [
+      66,
+      60
+    ],
+    [
+      63,
+      62
+    ],
+    [
+      66,
+      62
+    ]
+  ],
+  "roof": {
+    "x": 60,
+    "y": 57,
+    "w": 9,
+    "h": 7
+  },
+  "frontDoor": {
+    "x": 64,
+    "y": 63
+  },
+  "clearing": {
+    "x": 41,
+    "y": 42,
+    "w": 47,
+    "h": 47
+  },
+  "map": [
+    "TT.......TTTTT...T.TT.T..T....T........b..T..T........TTTT.b..TTTT.........TT.TTT......TTTTTT.T..T...T..wwww.b..TTTTT.T..TT...TT",
+    "TT....b..T..T.T..T.......TT...TTTb....Tb.TT..bT.T......TTTTb.TTTTT.TT.TT....T...T.T.T.TTTTTT....TT..T..T.www..TT..TTT...TT..T..T",
+    "TTTT..T..TT.T.b..T........TTT...T...bTT...TTT.TT..TT.....Tb...TTTTTTT...T....T.bTT...TTTTTT...Tb.b.TT..T.wwww....bT.....T...bTTT",
+    "TTTTT.....T...TbTT..TT.......bT.T.....T.T..b..Tbb....T..TT.T..TTT.TT.b.b.......Tb..T...TTTT.T.T.T...T.....www.TT.....TT.TTbTTTTT",
+    "TTTT..TT........TT.T..TT.TTT..bT..T.Tb.TT.T...TT..T.TbT...b.b...T.b...T.Tbb....T.T.T....TTT.T..T......T...www....Tb...b..bb.TTTT",
+    "TTT.....T...TT...T.T.TT.TTTT.b.T.TbTb.TTT..b.T..b.TT...bT..TT.Tb..T..bTbT.TTTb........TT.....T.Tb..T..T.T.wwww.T.b..TT.T.....TTT",
+    "TTTT..T.Tb.TTT...TT..b...TTT....T....TT...T.........T.TT...TTTT.T..TT.....T...TT..bb..TTT...T.TT...bTb.TT.wwww.T..T.TT.bb...TTTT",
+    "Tb.T..T.T.....b.T....b.TT.TT......T...T.....T.T.T.T.TTTTT.....bTb.b..bT...T..TTTT.TT.TTTT..bT.Tb.T..TTTTT.wwww....TT...T...TTTTT",
+    "T..TT.b..T.TTTTT.b..T..T..T..T..TT..TTTT...TTT.b.T..TT.T...T.TTT......TT...b.TTT.T..TTTT.......T.....TTb..www..T.TTT.bTTT.TTTTTT",
+    "..T.bT...T.T..TTbT..T.....b....TTTTTTTT..T..T............T....b.....TT..Tb.....T..T..T.Tb..TT....T.b.TTT..www.TTTT....TTT.TTTTTT",
+    "T.......TTTT...T.........T.TTTT.TbT..T.b..TT.....TTTTTb...TbTT...T..TT..T.T.TT.b.T..T......b.T.Tb...TTT..wwww.TTTT.T......TTTTTT",
+    "....b.TTTT..TT.b....bT.....T.b..T.bT.TT..TTTTT....TTTT.bTb....TTTb......T...TTTTTT.TTTT.T.TbT.TT..T..bTT.wwww.....TTTTTbT..TTTTT",
+    "b.....TTT....T...T....T......b....b..T.TT..TTTT.TTTTT......TbTTTTT...T.T...T.......TTTT...bTT.....TTTT...www.T..T...T.b.b.TTTTTT",
+    "TTbT..b.bT...T......TTTT..TTTT.TTTTT...TT....T.....T..TTTTTT.T..TTTT..TTTT.TT...T..TTT.TTT...b.b.T....Tb.www..T..bT....T...TTTTT",
+    "TTTT.T..T...TTT.T...b.TTTT.T...T.TT...TT.b..T....Tb.T.TTTTTT.TT.TTTT...T.b....TTT.TTT..b...T.bTb...TT...wwww.........TTTT...TTTT",
+    "TTTT.b.T.....b.......TTT.......T.T..b.b.TTTb.T.TTTbT..TTTTTT...bTTTT...T...TTTTTTTTTTT.TT...TT.b..TTT.T.wwww..TTT.....TTTT.TTTTT",
+    "TTTTT....bbTT..TTT.T.TTTTT..T..T..b.TT.TT.......TT..T...TTT....TTTTT.Tb.TT.T..T.....TT.TTT...TTT...T.T..www.T.T.....T..TT..TTTTT",
+    "TTTT.b...TT.TT....TT..TT..TTTTTTb.T.TT.T.bbT........TT...T....TTTTT....b..T...TT...Tb.T.TTTTT..T..b..TT.www...T..Tb.TTTTT.TTTTTT",
+    "TTTTT..TTT...T...b.....b...T.....T..TT...T.T....Tb.b...bb...TbT...TT.....TTT.....TT...............T.T..wwww..TTT.T.b.TTTTTTTTTTT",
+    ".TT..TTb....T....TT..T.T...T.bTTTT.....T..TTT.....TTT.T....b.TTbTT....b...T.TT.bbTTbT.......T......TTT.wwww.T...TTTTTTTTTTTTTTTT",
+    ".TT....b...b...TT...Tb.....TTTTT.T.......TTTT...T.....TTT....b..........b....Tb....T.TTTT.......TT..T..wwww..T......bTTTTTTTTTTT",
+    ".T.Tb......T.T.T..TT...TTT....TT.....TT..TT...b..T..TTTTT.TT.......TTT..T.b...T.bT...TT..b.TT......TTT.wwww.T.T.TT.TTTTTTTTTTTTT",
+    "....b..TTT.T.TT..T....TT.T.T.b.TT..TTTT.TTbb.T......TTTT.bT...TT...TTT.....T.T.b...TT.TbT.....TT.TTT...wwww...T...TTTTTTTTTTTTTT",
+    "T.T.T.TTTTb......T.TTTTT.T...TT.T..TTTTT....T.....TTT.....T.TT..T..TTT.T.T..TTT.TTTTT...T.T....b....TT.wwww.TT.....TTTTTTTTTTTTT",
+    "...b..Tb.....TT.....TT..bTbbT.......TTTTT.T.T..T......TTT...TTT.bT.TTTT..T...T..Tb..TTTT.TT.b.T..T.TTT.wwww..b.bT.TbTTTTTTTTTTTT",
+    ".....T...T.TT..T.b..TTTT.T.TbT..Tb.TTT.T......T.........TT..TTT..TTb..T.T..bb.......Tb...TTT.TT.b..TT..wwww.bTT.....T...TTTTTTTT",
+    "..T...TT.T..TT....TT.....bbb..TTT..T.....TTT.....TT.T..TT..T..b.bTTT.T..TTT...b.TTTT..bTTTT.T.T..b.T.T.wwww....T.....bT..TT.TTTT",
+    "......T...Tb......TTTT.T..T...TT........bT.Tb.bTb.T...TTTTTT.T..bbTT..T..T...TT..b.b..TTTTT...T.T.TT...wwww..TT.T.T.T.......TTTT",
+    "...b...TT..TT.T....T..T.T...TT..b...TTb....T.T..T......TTTTT.TbT.TT....T..T..T..b.T..bTTTTT..T...T.bTT.wwww...T..T..TTTTTTTTTTTT",
+    "bTTT.....Tb.T.T..T...T....bbTTT..b....TTTT....TTTT...TTTTTTTT....bTT..T..T.T.TbTbT.T...TT....b......b..wwww.TT..T.T.....bTTTTTTT",
+    "..TTTT.TT.T..T..TTbbT..T.TT.TTT.....T.TTTb......T..TTTTTTTT.bT.bT.bT....T..TT..T.T....T...T.T..TTT..T..wwww..TT...TT.T...TTTTTTT",
+    "...T.bTTTbTT....b.TTT...TT...T..T..TTTT...T..TT...T..TTTTTT.....T...TbT.T..TTbbTb.T..TTT.TT.TT.TT..TT..wwww...T..TTT..T..TTTTTTT",
+    "..T....T............T.TTT.....T..T..TTTTT..b..T...b.TTb.TTb.T....TT.....TT.TTT.Tb....TT.TT.T.T..b.T....wwww..T..TTT..bT.T.TTTTTT",
+    ".T..b..T.TTT...TTT...T....TT...bTT..T.b.b...T.b.Tb.bT.T.....T..Tb.T.T.T.T...T......TT...T...bTTTTT.bTb.wwww.TTT..TTTT.T....TTTTT",
+    "TTTT....T....T.T.....Tb.T.....T.TT...T.b.T.TTTTTTT..T.........TTT.T.T.T.T.TT....T.TTTT.....T..b.....TT.www...T..T.T....T...TTbbT",
+    "TTT.TT..T...T.....T.......TTT..TTTTTTT.T.TTTTTTTTTTTT...T..T...T..T.TT.T..T..T.TTTT....T..TT..........wwww.TT..T..........T..T..",
+    ".b..b..T....TTT.b.T...TbTbT...TTTTTTTT.T.TTTTTTTT..T.T.TTTT..T.b....TT.TT.....T.TTT.TT.TTTTT.....TT.T.wwww.T.b..TT..T...T.Tb..bT",
+    "....T.TTTTTTTTTTTT...TTTTTb..TTTTTTTTT...TTTTTTTT...bT.TTTT.T....Tbb...b...TbbT...T.....TTTT..TTTTb...www.T....T....T.T...TTbT.T",
+    "bb...TTTTTTTTTTTTT..TTTTTT..TTTTTTTTT....TT....TTT..TT..T.Tb...TT..T.bTb.T.bT.b.b.TT...TTTTTTT..b..T.wwww...T.TT....T..b.b.....b",
+    "..bbT..TTTTTTTTTT.....TbT....TTTTTT...TTb..T.T..TT.b.TTT.bTT.TT...b...b..b.T..T....TT..T..T..TT.TTbT.wwwTTTTT.TT.Tb...TT........",
+    "........TTTTTTTT.T.T.bT...T...TTTTT.TT.T........T.T....b...T........T....T.....bTT..T..T..T.bTTT....wwwwTT..T.T.....bT....T.T.TT",
+    ".TTTT.TTTTTTTTT..T.T.......TT..T..b.b....TT.TT..T.b.TbT...Tb..TT..T.T.....TT.b.T..TT..TT....b.......wwwTTTT.....T.T.TT..b..T..TT",
+    ".TT.TT..TTTT......TTTTT..T..T.T..TT..T............TT...bTb....b.....T...b...........TTTTTT...Tb.b..wwwwTTT...T..T...TTT.T.....TT",
+    "...b.bb...TTTT.......TTTbT..TT.....TT.bTT..TbT.T.T......T.b....b..b...T.TT..TTbT......TTTT.TTT.....www.T.TT..TTb.T.TTTT.T....TTT",
+    "...TT.T.TT.TTT.TT....T..T.........TTTTb.....Tb..T..Tb......T..........bTT......T.bT...TTTT..T...T.wwww..bb.b....TT.T.TTT...TT.TT",
+    "..TT.......T.T.T...T...T............TTT.....T....T.......T..............b.T....T..T.TTTTTTT.T.....wwww.TT.T..TT..bTTbTTTTT......",
+    "T...TTTT..TT..T.Tb.b..T...T.TbTT...TTT..T...T.b......TT.......b.....b..b.T....Tb....TTTTTTb.TT....www............T...TTTT..T...T",
+    ".T.........Tb.....T.T.TT.T...TTT.T.TTTT.T...T.bT...T................................TTTTT.TTT.T...www.T..TTTTTTTb.T....TT...T..T",
+    "bbT.bTT.TT..T.TT.TT.TT..T..T........T..T.b.T..T...T.TT.b.........................TTT.TTT...TT.....www...TTTTTT.T.......T.T..T.TT",
+    "b.....T..b.TTTTT..TTb.b....T..b...T..T.....T....T.........................bb.T....T..TTb..T.TTTT..www.T..TTTT...bTTbT..T..b.T.TT",
+    "...b....b.T.b.TT....bTbb...T..T.T...TTTT...bT...T.bb.......................TT...T...TT.T.T..T...T.www.T..TTTTT..TTT.TT....b.T.TT",
+    "....bTbT.T.b.TT...b....T..bT..TT...T.......b..TbTT...........................T.bT..bT....T.TTT.TT.wwww.....T.bTTTTTb.....TTTTT.T",
+    "T.TTbTT.b.b....TT..TTT...TT...bTT...T.....T.....T.............................T......T.T....T.....wwww..T..b..TTT...bb.bTTT.TT..",
+    ".b...T...T.TTTT..b.b....T..TT..Tb....b.....TT.TT.............................T.....T....TT..T...TT.www.b..T...TT....TT......T..b",
+    "T....T.Tb..TT..Tb.T.T....T.T.......T..bT..TTTT.T......................................T.T..T.....T.wwww.T...TTb......TTT.T....T.",
+    ".TTTTTTT.TTT.T.TT..T.TT.T.....T.....TTTTTb.TTT....b.............................T....b.T..Tb....TT..www..bTTTTTb...TT...b..Tb..T",
+    "b..T.......T...TTb...TTT...b.TbT..bT...T.b...T....................................T...T..b...TT.b...wwww..TTTTT.TT...TTT.T.TTTTT",
+    ".b.T..TT..T.T....bTTTT.TT.......T...T..TTT..b...............#########...............T...T..T..T....T.www.TT..T..bTb...T..T..T.bT",
+    ".TTT........T.TT....T..T....T.T....T.T.TT...T.T.............#.......#.................T..T.b.b.TT.T..wwww.....T..T.bTTT......T.T",
+    "..TTTT..T..Tb.T.Tb...bTb....TTTT.T...T.TT.T.................#.......#...................TT.TTT....T...www..T..............TTT...",
+    "..TTTb.......TTb.T....T..T.....TTT..bT...T..................#.......#................TTTTTTT...T..T...wwww...bT....TbT.TT.T..T..",
+    "...TTTb..TT..b...T.TTT....T.TTTTbb.b.....T.T...b............#.......#................Tb..,,,,,,,..TTT..,,,.T.TTT...TTT.T....T...",
+    ".T..T.T......TTTTTTTT..bb..T.TT..bT...T...b.................#.......#................,,,,,,,,,,,,,,,,,,,,,,,,,,,,T.Tb..TT.T.T..T",
+    ".T.TT.TT.b.....b..TT.....T......T..TTbT.b.T...T.............####.####..............,,,,,,b...T..,,,,,,,,,,,,,,,,,,,,,,.....T...T",
+    ".TT...T..T......TTTTT.TT...b.TT..TT....................,,,,,,,,,,..................,,.......T...TTTTT..,,,,.b....,,,,,,,,..b..T.",
+    "...TT..b.....TTTTTTTT....T...TT.T.T...T..T.T......,...,,.................................T......TTT.T.T.,,,..TT..T...T,,,,,,,,,,",
+    ".T.TT.T.TTT..b.TTTTTT...TTTTTTTT..TT...TT.....b,,,,,,,,.................................T.T.....TTT..T..,,,..T..T...TTTb.,,,,,,,",
+    "...bb...T...T.TTTT.T.TT.T.T..TTT.T.....T..b.,,,,,,,.........................................b.T.TT.T....www.T....T....bT..TT..b.",
+    "T.TT......b....TTT........T.TTT...T...TTT.,,,,,,,,......................................b.........b.....www....T..T.T.b.bT...TT.",
+    "..TT.TT.T.TT...TT..TT....Tb.TT.T.Tb.TT.T,,,,,,,.......................................TT....TT........T.www.TT.T.T..TT..T..b...T",
+    "....bT..TTT..b..T..TT...Tb...TbT.b...,,,,,,,..........................................T...T..T.b...b.TT.www......TTTbT..T.......",
+    "T.T......T.TT...TT..T.b..T.TT..T.b,,,,,,,,...T........................................b....TT.......T...www..T.TTT....TT..TT...b",
+    "TTTb..T.T..b.,,,,,,,,,,,,,,,,,,,,,,,,,,,..T.........................................b.T.TTb.T.......T...www..b.T.T..TT...Tb..b.T",
+    "TTTT..T.T,,,,,,,,,,,,,,,,,,,,,,,,,,,,..bb..bT......................................b.T.bb.T..b.........wwww...T...b..T.TTTT..TTT",
+    "TTT.Tb,,,,,,,,,,,,,,,,,,,,,,,,,,,,TT...TT..T............................................b.TTTT..bT.T.T.wwww...TTT..T.T.TTTTT..TT",
+    "..,,,,,,,,,,,T..T.T.TT......T..TTT...T.b...T....................................b..T.T..T.T...T..T..TT.wwww..T....TTT..TTTT...TT",
+    ",,,,,,,,,T.TT.T..T.T.T..T..T....TTT.T.TTT.TTT..................................b.....b.b...b.T.b...TTT.wwww...T.T.T....TTT.T..TT",
+    ",,,,,,.bTTT.........bTT.T.b..Tb....TT......TTb...................................T.....T..T.T..b...TTT.wwww....b.T..T.TTTTb..T..",
+    ",,..b..T....T.T..T...T..T.b...T.T...bT..bT..T........................................b.TbTT.T.T....T.T..www..TTT.T...TTTTTTTT..T",
+    "bTTbT.bT.T....TT....b.TT...TTT..TTTbT.TT...TT.................................bT...T.TTb.T.TTTT...bb....www.Tb...T..TTTTTTTT...T",
+    "T.TTTTT..T.T..b.....b...T......Tb..TT...T..Tbb.....................................TTb........T.T..TTTb.www.TTT..TT.TTTT.TT.T.bb",
+    "T.TTTTT.....T..bTTT.TT.T.T.TTT....T..............b............b.............T..bb......bT.TT.TTTTT.bT...wwww..T....TTT.b.T......",
+    "..TTTTT.T.T....T..TT.b.....TTT..TbT.......T.TTb.T.......................b..TTTT.T..T.T....T..T..T.T.TT..wwww.T.bT.........T.T..T",
+    ".TTTTT.TT..T.b..T.T.T.T...TTT..TTTTTTbT.....bT.b.b.Tb.................b......b..T..TTb....TTT.T...T.b...wwww....T.b.............",
+    "..TT....T..T..T...b.TTT.TTTTT.TTTTT..T.b.....T......T.TT.....T.TT.b....T......T...bT..TTT........T..TTT..www..T..T.T..T.T..b.TT.",
+    "..b....T..TT.TbTT.....TbTTTTTTTTTTT.....T..T..TT...T...TT.........TTT.T..........bTT.T.....TT.T..b.TT..T.wwww.....T..Tb.TTTT...T",
+    "TTT..T..b.TTbT...bTT....bTTTTTTTT.....TTTbTT...b.........T..TT.....T..........T.......T.TT...TTTTTTTb.T..wwww.....b........TT..T",
+    "TTT.TTTT.T......T.T...b..TTTTTTTTTT.....TT..T.....T.T.b..b....TT...T.T.....T.T.TT......b.T.TT.T.TT..T....wwww...T......T.TTTT...",
+    "TTT.b...T...b....T.....bTTTTTTTTTTT...TTb...T..........T..TT..T.b..T............T.T.TTT..TT.....T..TTT..T.www.....TTTbTb.TTT.T..",
+    "TTT..TbTT...T..Tbb..TTb.TTTTTTTTTT.T..bT.TT....Tb.T....T..Tb.b..bT..bT.T.T...Tb.....T..T..b....T.b..T...T.www........T.T..T..T..",
+    "TTTTT....TbT.T..T....T.bTTTTTTTTT............TT.........T..T...TT..TT..b...Tb..T.T..T....T..b....T..T.....www.TT...T.T.T.b.Tb...",
+    "TT.....T.Tb..TbTT.TT.T...TTTTT......T.b.TTTT.T.T....T....Tb.T.T..T.....Tb....T..b..TTT...T.T..T.TTT.T.TTb.www..TT...TT.TT.TTTb.T",
+    "TTTTT.TT.T......T..T.b..TTTTTT....T.T.....T..T....T.TT.T..TTT..T.....TTT.TT.bT..b.TT..T..T.TT.....TT..T.T.www.TT..T..T...T.TT.bT",
+    "TTTTTTbT..TT......b.....TTTTTT.b.bT......T.....T.T.b.....TTT...T..T.T......T..T..T.bbbTTTTTTTT....TTT.b..wwww...TT..bTT.....b..T",
+    "TTTTT..TbTb.....T..b.TT.TTTTT..T.T.bTb..bT..T...T...bT.bTTTT.T..T..T...T.T.T.T..T.T..TTTTTTTTTTbT..TTTTT.wwww..TT.T..T...T.T....",
+    "TTT.....TTT...T.T.T.......TT...TTT.TT....T..T..bT....T....T...TT..TTbTTTT.TT.T..T.....TTTTTTTTT...T...TT.www.T.TT...TTTT..TTb.TT",
+    "b.....T....TTTT.T.b...T.......T.TTT...TT.....T.TTT..TTbT.Tbb.T.....TTTT...........b....TTTTTTT.b.T....TTwwww.....T..TTTT......Tb",
+    "T.b..TT..T.T..T.T.Tb..T.bT.......TTT..T..b....T.TT.T..T.TT.T.TTT....TTTT....TTT.b.T.....TTT...T.T.T.b.TTwww.TTTTT...Tb.bTb......",
+    "bT.TTTT.T....T..T....bT....TTT...TTTT...TT.TT.T....T..b..T...TTTTTTT.T.TTT.Tb.T.T..bTTbTTT.............wwww..bT...TT.T..TTT...TT",
+    "bT.....TT.TTbb.T...T.......TT......T..............TTT.T....TTTT.TTT.....bb..T...b....bTTT.T..TT.bT.....www.T...TT..T.....T..TTTT",
+    ".T.T.TT...T.....T...T..b....TT....T.TT..T....b...TTT.....T.T.T....T..T...TT.b.T..TTb.T..T.bbT.T....bT.wwww.b..TTT.TTT......TTTTT",
+    "..bTTT....T.b.T.T.T.TbT..TTTTTT..T.b..............T......TTT.T.T...T.TTT...T.TT.TTT.....TT.T...TT..T.wwww...TTbb...TTTb..bTTTTTT",
+    "TTTT..b.TT....T..TTTT.TT..T......T..TTTTb....T...T.TT..T...T.....T.bT.TTT..TT..T..b...T..TT.T...T....wwww..T.T....bTTT.....TTTTT",
+    ".bTT.TTT.......T.TT.....TT..T.T...T......TTTTT..........b...b.......Tb.TT.TTT....TTT..TT...b.....T..wwww.T.......T..T.TTb.TTTTTT",
+    "T......b....TT.TbT..T.T.....bT.T.T.TT.TbT....T...TTT.T..TT.b.TTbT.T.......TTTT.Tb...b.TT....T..TTTb.www...T....TT.......T..TTTTT",
+    "..b..bT.....T...TT.TT..T.T.........T.TTT..TTTT.bTbT..bT......b.bT.T...TT...TTTTTTTTT.....TT...bTTT.wwww.T..T.TT..b.....T....T.TT",
+    "T.Tb..T.......TTTTTT...TTT.T..TT.TT...T.b.TTTTT....TTTT.T...TT.TT.......TTTTTTT.....TT....Tb.T.TT..wwww.bb.T....b..T.T..TTT..b.T",
+    "b.T.T.T..T...TTT.T...TT..TTTbTTTTT..T.TT.TT.T.......TTT.T.T..T...bT.b...bT.T.b...TbTTTTTTT..T..T...www.......TT.T....b....Tb.T.b",
+    "T...T.T...b.TT.T.T.............bTT.b.....T..TTT.b.TT.T.b....TT....T..TT....TT...T.bTTTTTTT.TTT.TTT.www.TTTTT.bT.T.T..T.....T..T.",
+    "....TTTT...T.T....T...T..T...TT..T.T.TTTT..T..bTT....T..T...TT.T.....b...TTTTT..TT...TTTTTTTTT....wwww...TTTTTT..T.....T...Tb...",
+    "...TTTT....T..T...TT.T....T...TTT.....b.bT.b..T..T...TT......TTT..T.bTT...TTTT..TT...TT.....T..b..wwww.TbT...T....b.bT...TTTT...",
+    "...TTTTTT....T..T.b...T....T...TT.Tb..bT...T..TT...T..TTTT....TT..TT..T...TT...T...TbT....TT....T.wwww.T.....T...TTT..bT.TTTT.T.",
+    "b..TT..T.T.b.T.........bT....b..TT.T..T.TTTT...T.TTTTT.....T..bT.TTTTTTTbT.bT.bTbb.T.T.TT..TTT..T..www......bT.bT...T.TT...Tb.TT",
+    "T..bT....T..T.TT....T...T.T.bT...Tb..T...........T.TTT...T.b...TTTTTTTTT....T...TT.T..TTT..T.T.....www..T.T....Tb.T.Tb..T...TbTT",
+    "....TTT.TTb....bT.T.T.....TTT..bT..Tb...b.TTT...TT.TT..TTT...T....TT.TT..T.Tb.T...T...bT...b.T.....wwww.T...T..T.T..T.T...T.T.TT",
+    ".TTT.......T.T.T.T.TT...TTTTTTT..........T...b.T...T.b.TTTT....TT.TT..bb.......T...Tb....TT...T..T.wwww.Tb.TTTTTT..........TTbTT",
+    "T...TT.TT.........b.T...TTTTT....T.TTTb.b..TT.TTT.TT....T....T...T.b.TT.TT..TTTT.TTTTTTTTT...T.T.b.wwww.....b........T.....TTTTT",
+    "......T.T....T..T.bTTbT.TTTTTT.TTT.TT.b...T.........TTb...T.TT......TTT.bT....TT..bT..T...T...b.T...www...TT..TT.TTb.TTTTT..TTTT",
+    "bT..b..bTTTTbTTT..TT.TTT.b.TTT..TT.TT....TTT.T..T..b..T..TTTTT...T.T......T.....T..b..T.bT........T.wwww.TTTb......T.T...TTTTTTT",
+    "T.T.....b.b.T.....b...T..T.TTTT.T..T.T.TTTT..TbT.T..TTb...T.T....T.b.T....T..........T..T...T.......wwww..T.b.TT......bTTTTTTTTT",
+    "..T.T.Tb....T.T..TT..b.T....T....T...T..TT.....T...T....TT.b..b.TTT.TT.TT........T..TTT.TT.....T..TT.www...TTTTT.T...TT.TTTTTTTT",
+    ".bT.TbbT..b.Tb...TT...b.TTT...T.T...T.b...TTT.TT..T..TT.T........T..T..TT..T....TT......TT.T.....T...www..TTTTTT..T.....TTTTTTTT",
+    "..TT.Tb.....b..TTT....b..T....T...TT.b....T.b.....T..T...b.TT.TTTT.Tb.TTb..TT..T.T.T....TTTTT..T.T...wwww.TTTTT....TTb.T.TTTTTTT",
+    "T..T.TT.T...TTb.T...T..T.....TT.T.T......TT.TbT.TTTTTT.T.....Tb.TT.TT.....TT....bT.T.TT.........TT...wwww.TTTTbb...TTb....TT.T.T",
+    ".bb....bb..T.T..T..T....TT...TTT......TTTTT..T....T.T...T.bT.b..TTT........T..TT.bTT.T...T....b...b..wwww.TTT.bTTT..TT.Tb.bT....",
+    "Tb..TTTT.T....bb....T....T.T.TTT.T..b....TT...TT.bT..T..T...b....T.TT..T.b..TT...T..Tb.T....T..T...T.wwww.TTTTTTT...TT.TTT.....T",
+    ".T..TTTTT...T..T.T.bTTbTbT...TTT...T.T.TTTT.TT..b.T......T..T.bT....b.TT...b..bTTT...TTT.........T.T.wwww.TTTTTTTTTTbb.b.......T",
+    "b..b.TTTTTb..T.....TT..bTTT..TTTTTTTbT.TTTTTT....b..T.TTT...TT..T.T.bTTT.TT.T...TTbT.....Tb.T..TT....wwww.TTTTTTTTTTT.TTT.T.T.TT"
+  ]
+}

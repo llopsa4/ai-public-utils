@@ -1,0 +1,24 @@
+{
+  "notes": "Ray's hut buildings, Milestone 1 (DESIGN §28 *Buildings*, *Builders*), read by src/sim/build.ts. `size` is the side of a square tile footprint. `cost` is paid when the site is placed (reserved; a cancelled site gives it all back, a demolished building `refund` of it). `work` is builder-seconds: two builders finish in half the time. `workers` is how many townsfolk the building takes (0: none); `houses` how many it sleeps. `flat` buildings can be walked over; the rest block walking and sight. `line` buildings are laid tile by tile and stay armed after a click. `trap` makes a §12 trap when done. `upgrade` names what Upgrade turns it into, on the same footprint (same size, both solid). Production (H8): `makes` is what one worker standing at the building adds every `everySec` seconds of work (hungry workers at half speed), taking `uses` each time; it waits while the store is full or `uses` is short. `fells` is how many wood the woodcutters cut per tree felled: the tree nearest the camp's middle goes and the buildable area grows by `area.growPerTree` (up to `area.max`). `serves` is how many people a cookhouse worker cooks for at each meal; `caps` what a storehouse adds to the storage caps. `burns` is the wood a fire pit takes each night. `beds` is how many sick people an infirmary takes while someone works there (H9). Guards come with H11.",
+  "refund": 0.5,
+  "categories": ["Housing", "Food", "Wood", "Care", "Craft", "Defense"],
+  "area": { "radius": 17, "growPerTree": 0.25, "max": 40 },
+  "types": {
+    "tent": { "name": "Tent", "category": "Housing", "size": 2, "cost": { "wood": 8 }, "work": 20, "workers": 0, "houses": 2, "upgrade": "cabin" },
+    "cabin": { "name": "Cabin", "category": "Housing", "size": 2, "cost": { "wood": 20, "scrap": 2 }, "work": 45, "workers": 0, "houses": 4, "upgradeOnly": true },
+    "hunting_lodge": { "name": "Hunting lodge", "category": "Food", "size": 3, "cost": { "wood": 15 }, "work": 40, "workers": 2, "makes": { "food": 1 }, "everySec": 80 },
+    "garden": { "name": "Garden", "category": "Food", "size": 3, "cost": { "wood": 6 }, "work": 20, "workers": 2, "flat": true, "makes": { "food": 1 }, "everySec": 120 },
+    "cookhouse": { "name": "Cookhouse", "category": "Food", "size": 2, "cost": { "wood": 15, "scrap": 2 }, "work": 40, "workers": 1, "serves": 8 },
+    "woodcutter": { "name": "Woodcutter's camp", "category": "Wood", "size": 2, "cost": { "wood": 10 }, "work": 25, "workers": 3, "makes": { "wood": 1 }, "everySec": 60, "fells": 3 },
+    "fire_pit": { "name": "Fire pit", "category": "Care", "size": 1, "cost": { "wood": 4 }, "work": 10, "workers": 0, "flat": true, "burns": 1 },
+    "infirmary": { "name": "Infirmary", "category": "Care", "size": 3, "cost": { "wood": 20, "scrap": 4 }, "work": 50, "workers": 1, "beds": 4 },
+    "workshop": { "name": "Workshop", "category": "Craft", "size": 2, "cost": { "wood": 15, "scrap": 4 }, "work": 45, "workers": 2, "makes": { "arrows": 4 }, "uses": { "wood": 1 }, "everySec": 90 },
+    "storehouse": { "name": "Storehouse", "category": "Craft", "size": 3, "cost": { "wood": 20 }, "work": 40, "workers": 0, "caps": { "food": 40, "wood": 60, "scrap": 30, "ammo": 30, "medicine": 5 } },
+    "wall": { "name": "Wall", "category": "Defense", "size": 1, "cost": { "wood": 2 }, "work": 6, "workers": 0, "line": true, "upgrade": "wall_scrap" },
+    "wall_scrap": { "name": "Scrap wall", "category": "Defense", "size": 1, "cost": { "scrap": 2 }, "work": 8, "workers": 0, "upgradeOnly": true },
+    "gate": { "name": "Gate", "category": "Defense", "size": 1, "cost": { "wood": 6 }, "work": 15, "workers": 0, "flat": true, "line": true },
+    "watchtower": { "name": "Watchtower", "category": "Defense", "size": 2, "cost": { "wood": 12, "scrap": 2 }, "work": 40, "workers": 1 },
+    "spike_pit": { "name": "Spike pit", "category": "Defense", "size": 1, "cost": { "scrap": 2 }, "work": 4, "workers": 0, "flat": true, "line": true, "trap": "spike" },
+    "noise_can": { "name": "Noise can", "category": "Defense", "size": 1, "cost": { "scrap": 1 }, "work": 4, "workers": 0, "flat": true, "line": true, "trap": "can" }
+  }
+}

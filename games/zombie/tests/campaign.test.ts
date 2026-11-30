@@ -13,11 +13,10 @@ import {
   loadCampaign,
   newCampaign,
   parseSave,
-  replayBase2,
   saveCampaign,
   toBase1,
   toBase2,
-  toEnd,
+  toHut,
   toMission1,
   toMission2,
   withCassGun,
@@ -38,8 +37,9 @@ function fakeStorage(): StorageLike & { data: Map<string, string> } {
 test('a new campaign starts at the Intro and every stage has a scene and a title', () => {
   const c = newCampaign();
   assert.equal(c.stage, 'intro');
-  assert.deepEqual([...STAGES], ['intro', 'mission1', 'base1', 'mission2', 'base2', 'end']);
-  assert.deepEqual(STAGES.map((s) => SCENES[s]?.key ?? null), ['Intro', 'Mission', 'Base', 'Mission', 'Base', null]); // the end page has no scene
+  assert.deepEqual([...STAGES], ['intro', 'mission1', 'base1', 'mission2', 'base2', 'hut']);
+  assert.deepEqual(STAGES.map((s) => SCENES[s].key), ['Intro', 'Mission', 'Base', 'Mission', 'Base', 'Base']);
+  assert.deepEqual(SCENES.hut, { key: 'Base', data: { hut: true }, card: 'Hut' }); // Ray's hut card leads straight in (DESIGN §28)
   assert.deepEqual(SCENES.mission2, { key: 'Mission', data: { mission: 'm02' }, card: 'Mission2' });
   assert.deepEqual(SCENES.base2, { key: 'Base', data: { base2: true }, card: 'Base2' });
   for (const s of STAGES) assert.ok(TITLES[s].length > 0, s);
@@ -108,15 +108,17 @@ test('winning Base 1 saves Mission 2 with the ammo and scrap left; Cass keeps he
   assert.equal(SCENES[m.stage]?.key, 'Mission');
 });
 
-test('an old "Base 1 held" save (stage done) continues into Mission 2 with the stock it holds', () => {
-  const old = { ...withCassGun(toBase1(toMission1(newCampaign(), 2), { food: 5, scrap: 4, ammo: 6 })), stage: 'done', start: [{ id: 'fighter', x: 1, y: 2, facing: [0, 1] }] };
-  const c = parseSave(JSON.stringify(old))!;
-  assert.deepEqual([c.stage, c.food, c.scrap, c.ammo, c.cassGun, c.checkpoint, c.start], ['mission2', 5, 4, 6, true, null, null]);
-  assert.equal(TITLES[c.stage], "Mission 2: Theo's house");
-  assert.equal(parseSave(JSON.stringify({ ...old, cassGun: false }))!.cassGun, true); // hers from Base 1 on
+test('the save is a clean v3: v2 saves, the old end page and "Base 1 held" are not read (DESIGN §28 Saves)', () => {
+  const c = withCassGun(toBase1(toMission1(newCampaign(), 2), { food: 5, scrap: 4, ammo: 6 }));
+  assert.equal(c.version, 3);
+  assert.deepEqual(parseSave(JSON.stringify(c)), c);
+  assert.equal(parseSave(JSON.stringify({ ...c, version: 2 })), null);
+  assert.equal(parseSave(JSON.stringify({ ...c, stage: 'done' })), null);
+  assert.equal(parseSave(JSON.stringify({ ...c, stage: 'end' })), null);
+  assert.equal(parseSave(JSON.stringify({ ...c, cassGun: false, stage: 'mission2' }))!.cassGun, true); // hers from Base 1 on
 });
 
-test('winning Mission 2 saves Base 2 with its end; winning Base 2 saves the end page; Replay Base 2 starts the same', () => {
+test('winning Mission 2 saves Base 2 with its end; winning Base 2 saves the hut with what is left', () => {
   const st = fakeStorage();
   const m = toMission2(withCassGun(toBase1(toMission1(newCampaign(), 2), { food: 5, scrap: 4, ammo: 6 })), { food: 5, scrap: 2, ammo: 3 });
   const start = [
@@ -137,15 +139,12 @@ test('winning Mission 2 saves Base 2 with its end; winning Base 2 saves the end 
   const theo = s.survivors.find((u) => u.id === 'tinkerer')!;
   assert.deepEqual([theo.x, theo.y, ...theo.facing], [41, 30, 0, 1]);
 
-  const e = toEnd(withCheckpoint(back, createBase2()));
-  assert.deepEqual([e.stage, e.scrap, e.ammo, e.checkpoint], ['end', 14, 15, null]);
-  assert.equal(SCENES[e.stage], null);
-  saveCampaign(st, e);
-  assert.deepEqual(loadCampaign(st), e);
-  const r = replayBase2(loadCampaign(st)!);
-  assert.deepEqual([r.stage, r.scrap, r.ammo, r.checkpoint], ['base2', 14, 15, null]);
-  assert.deepEqual(r.start, start);
-  assert.equal(e.stage, 'end');
+  const h = toHut(withCheckpoint(back, createBase2()), { scrap: 6, ammo: 9 });
+  assert.deepEqual([h.stage, h.food, h.scrap, h.ammo, h.cassGun, h.checkpoint, h.start], ['hut', 5, 6, 9, true, null, null]);
+  assert.deepEqual(SCENES[h.stage], SCENES.hut);
+  saveCampaign(st, h);
+  assert.deepEqual(loadCampaign(st), h); // a reload resumes the hut
+  assert.equal(back.stage, 'base2'); // the old campaign is not changed
 });
 
 test('the Base 2 wave checkpoint is saved, survives a reload, and a damaged one is dropped alone', () => {
@@ -233,9 +232,9 @@ test('the whole flow: a save at each scene start resumes at that scene', () => {
   c = toBase2(c, { food: 5, scrap: 19, ammo: 14 }); // Mission 2 is won
   saveCampaign(st, c);
   assert.deepEqual(SCENES[loadCampaign(st)!.stage], SCENES.base2);
-  c = toEnd(c); // Base 2 is won
+  c = toHut(c, { scrap: 3, ammo: 4 }); // Base 2 is won
   saveCampaign(st, c);
-  assert.equal(loadCampaign(st)!.stage, 'end');
+  assert.deepEqual(SCENES[loadCampaign(st)!.stage], SCENES.hut);
   for (const s of STAGES) assert.ok(TITLES[s].length > 0, s);
 });
 
@@ -248,7 +247,7 @@ test('the Cass gun flag starts false, survives the save, and a save without it r
   assert.equal(c.cassGun, false); // the old campaign is not changed
   saveCampaign(st, g);
   assert.equal(loadCampaign(st)!.cassGun, true);
-  const { cassGun: _drop, ...old } = c; // a v2 slot written before the flag existed
+  const { cassGun: _drop, ...old } = c; // a slot without the flag
   assert.equal(parseSave(JSON.stringify(old))!.cassGun, false);
   assert.equal(parseSave(JSON.stringify({ ...c, cassGun: 'yes' }))!.cassGun, false);
 });
@@ -269,8 +268,7 @@ test('the herd checkpoint is saved with the campaign, survives a reload, and eve
   assert.equal(withCassGun(back).checkpoint !== null, true); // the arrival beat keeps it
   assert.equal(withCheckpoint(back, null).checkpoint, null);
   assert.equal(toMission2(back, { food: 1, scrap: 1, ammo: 1 }).checkpoint, null); // Base 1 won
-  assert.equal(toEnd(back).checkpoint, null);
-  assert.equal(replayBase2(back).checkpoint, null);
+  assert.equal(toHut(back, { scrap: 1, ammo: 1 }).checkpoint, null);
   assert.equal(toBase1(toMission1(back, 1), { food: 1, scrap: 1, ammo: 1 }).checkpoint, null);
 });
 

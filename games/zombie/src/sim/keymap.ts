@@ -9,6 +9,7 @@ import { FOOD_SHOWN } from './food';
 export type ActionId =
   | 'panUp' | 'panDown' | 'panLeft' | 'panRight'
   | 'select1' | 'select2' | 'select3' | 'select4' | 'select5' | 'cycle' | 'freeze' | 'alert' | 'help'
+  | 'speed1' | 'speed2' | 'speed3'
   | 'weapon1' | 'weapon2' | 'weapon3'
   | 'crouch' | 'hold' | 'freefire' | 'takedown' | 'carry' | 'lure' | 'finish' | 'bond' | 'highlight'
   | 'fix' | 'cook' | 'eat' | 'give' | 'build' | 'trap';

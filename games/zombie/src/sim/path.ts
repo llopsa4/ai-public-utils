@@ -1,4 +1,4 @@
-import { COVER, type Grid, TREE, WALL, inBounds, isBlocked } from './grid';
+import { COVER, type Grid, TREE, WALL, WATER, inBounds, isBlocked } from './grid';
 
 export type Pt = [number, number];
 
@@ -49,7 +49,7 @@ function scratchFor(n: number): Scratch {
   return scratch;
 }
 
-const isSolid = (t: number | undefined): boolean => t === WALL || t === TREE || t === COVER || t === undefined;
+const isSolid = (t: number | undefined): boolean => t === WALL || t === TREE || t === COVER || t === WATER || t === undefined;
 
 // ---- Connected areas (the "unreachable" cache) ----
 

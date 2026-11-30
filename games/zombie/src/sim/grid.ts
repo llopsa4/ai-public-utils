@@ -4,7 +4,9 @@ export const WALL = 1;
 export const TREE = 2;
 export const COVER = 3;
 export const BUSH = 4;
-export type Kind = typeof FLOOR | typeof WALL | typeof TREE | typeof COVER | typeof BUSH;
+/** The hut's creek (DESIGN §28 *Map*): nobody wades it, but it hides nothing. */
+export const WATER = 5;
+export type Kind = typeof FLOOR | typeof WALL | typeof TREE | typeof COVER | typeof BUSH | typeof WATER;
 
 export interface Grid {
   size: number;
@@ -27,8 +29,8 @@ export function setTile(g: Grid, x: number, y: number, kind: Kind): void {
   if (inBounds(g, x, y)) g.tiles[y * g.size + x] = kind;
 }
 
-/** Walls, trees and cover block movement; bushes and floor do not (vision rules come in Z3). */
+/** Walls, trees, cover and water block movement; bushes and floor do not (vision rules come in Z3). */
 export function isBlocked(g: Grid, x: number, y: number): boolean {
   const k = getTile(g, x, y);
-  return k === WALL || k === TREE || k === COVER;
+  return k === WALL || k === TREE || k === COVER || k === WATER;
 }

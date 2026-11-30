@@ -66,9 +66,14 @@ export function progressOfSave(c: Pick<Campaign, 'stage' | 'checkpoint'>): Progr
       return { beats: upTo('done'), eli: true };
     case 'base2':
       return progressOfBase2();
-    case 'end':
-      return { beats: upTo('hut'), eli: true }; // after Ray's hut card
+    case 'hut':
+      return progressOfHut();
   }
+}
+
+/** Ray's hut (DESIGN §28): everything up to the hut card. */
+export function progressOfHut(): Progress {
+  return { beats: upTo('hut'), eli: true };
 }
 
 /** The pause menu in the Intro: Eli's tab appears once he has walked into the camp. */

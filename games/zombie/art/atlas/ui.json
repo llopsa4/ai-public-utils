@@ -720,7 +720,7 @@
         "h": 48
       }
     },
-    "icon_hud_scrap": {
+    "icon_hud_wood": {
       "frame": {
         "x": 1200,
         "y": 96,
@@ -740,7 +740,7 @@
         "h": 48
       }
     },
-    "icon_hud_ammo": {
+    "icon_hud_medicine": {
       "frame": {
         "x": 1248,
         "y": 96,
@@ -760,7 +760,7 @@
         "h": 48
       }
     },
-    "icon_hud_hunger": {
+    "icon_hud_scrap": {
       "frame": {
         "x": 1296,
         "y": 96,
@@ -780,7 +780,7 @@
         "h": 48
       }
     },
-    "icon_hud_zombie": {
+    "icon_hud_ammo": {
       "frame": {
         "x": 1344,
         "y": 96,
@@ -800,7 +800,7 @@
         "h": 48
       }
     },
-    "icon_hud_herd": {
+    "icon_hud_hunger": {
       "frame": {
         "x": 1392,
         "y": 96,
@@ -820,7 +820,7 @@
         "h": 48
       }
     },
-    "icon_hud_crate": {
+    "icon_hud_zombie": {
       "frame": {
         "x": 1440,
         "y": 96,
@@ -840,7 +840,7 @@
         "h": 48
       }
     },
-    "icon_hud_hp": {
+    "icon_hud_herd": {
       "frame": {
         "x": 1488,
         "y": 96,
@@ -860,7 +860,7 @@
         "h": 48
       }
     },
-    "icon_hud_help": {
+    "icon_hud_crate": {
       "frame": {
         "x": 1536,
         "y": 96,
@@ -880,7 +880,7 @@
         "h": 48
       }
     },
-    "icon_hud_squatter": {
+    "icon_hud_hp": {
       "frame": {
         "x": 1584,
         "y": 96,
@@ -900,9 +900,49 @@
         "h": 48
       }
     },
-    "portrait_fighter_neutral": {
+    "icon_hud_help": {
       "frame": {
         "x": 1632,
+        "y": 96,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "icon_hud_squatter": {
+      "frame": {
+        "x": 1680,
+        "y": 96,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "portrait_fighter_neutral": {
+      "frame": {
+        "x": 1728,
         "y": 96,
         "w": 256,
         "h": 256

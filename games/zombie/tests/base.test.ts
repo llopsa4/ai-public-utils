@@ -25,7 +25,7 @@ import {
   placeBarricade,
   stepBase,
 } from '../src/sim/base';
-import { COVER, FLOOR, WALL, getTile, isBlocked } from '../src/sim/grid';
+import { COVER, FLOOR, WALL, getTile, isBlocked, setTile } from '../src/sim/grid';
 import { findPath } from '../src/sim/path';
 
 const run = (s: BaseState, ticks: number): void => {
@@ -418,6 +418,25 @@ test('a sealed house: the herd walks to it and chews the fixed openings', () => 
   run(s, TICKS(120));
   const worn = s.openings.some((o) => !o.fixed || o.hp < 100);
   assert.ok(worn, 'the herd damaged or broke an opening');
+});
+
+test('a full barricade ring in the yard: the herd walks to its outer side and chews it', () => {
+  const s = createBase();
+  tough(s);
+  const [cx, cy, r] = [32, 48, 4];
+  for (let y = cy - r - 1; y <= cy + r + 1; y++) for (let x = cx - r - 1; x <= cx + r + 1; x++) setTile(s.grid, x, y, FLOOR);
+  for (let y = cy - r; y <= cy + r; y++) {
+    for (let x = cx - r; x <= cx + r; x++) {
+      if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r) continue;
+      s.barricades.push({ x, y, hp: 100 });
+      setTile(s.grid, x, y, COVER);
+    }
+  }
+  s.survivors.forEach((u, i) => put(u, cx - 1 + (i % 2), cy - 1 + (i >> 1)));
+  const made = s.barricades.length;
+  s.tick = TICKS(420) - 1;
+  run(s, TICKS(120));
+  assert.ok(s.barricades.length < made || s.barricades.some((b) => b.hp < 100), 'the herd damaged or broke the ring');
 });
 
 test('the base is won when the whole herd is dead; roamers alive do not matter', () => {

@@ -98,28 +98,45 @@ export function lootCounters(n: LootNumbers): Counter[] {
   return out;
 }
 
+/** A stock's number with its change since this morning: "20", "23 +3", "18 −2". */
+export function stockText(amount: number, trend: number): string {
+  return trend === 0 ? String(amount) : `${amount} ${trend > 0 ? '+' : '−'}${Math.abs(trend)}`;
+}
+
+/** The countdown to the next wave night (DESIGN §28 *Screen*); `dark` once that night has fallen. */
+export function waveText(inDays: number, dark: boolean): string {
+  if (inDays > 1) return `Wave night in ${inDays} days`;
+  if (inDays === 1) return 'Wave night tomorrow';
+  return dark ? 'Wave night' : 'Wave tonight';
+}
+
 export interface Placed {
   icon: Box | null;
   text: { x: number; y: number };
 }
 
 /**
- * Lays the counters in one row from x 0: an icon of `iconPx`, `pad` of space, the text (`widthOf` gives its
- * width), then `gap` before the next. Returns each counter's icon box and text position (text origin
- * top-left, vertically centred on the icon's row of height `rowH`) and the row's total width.
+ * Lays the counters in a row from x 0: an icon of `iconPx`, `pad` of space, the text (`widthOf` gives its
+ * width), then `gap` before the next. A counter that would pass `maxWidth` starts a new row `rowH + rowGap` lower.
+ * Returns each counter's icon box and text position (text origin top-left, `y` its row's top; the text is centred
+ * on that row of height `rowH`), the widest row's width and the height of all rows.
  */
-export function layoutCounters(counters: readonly Counter[], widthOf: (text: string) => number, iconPx: number, rowH: number, pad: number, gap: number): { items: Placed[]; width: number } {
+export function layoutCounters(counters: readonly Counter[], widthOf: (text: string) => number, iconPx: number, rowH: number, pad: number, gap: number, maxWidth = Infinity, rowGap = 0): { items: Placed[]; width: number; height: number } {
   let x = 0;
+  let y = 0;
+  let width = 0;
   const items: Placed[] = [];
-  counters.forEach((c, i) => {
-    if (i > 0) x += gap;
-    let icon: Box | null = null;
-    if (c.icon) {
-      icon = { x, y: Math.round((rowH - iconPx) / 2), w: iconPx, h: iconPx };
-      x += iconPx + pad;
-    }
-    items.push({ icon, text: { x, y: 0 } });
-    x += widthOf(c.text);
-  });
-  return { items, width: x };
+  for (const c of counters) {
+    const lead = c.icon ? iconPx + pad : 0;
+    const w = lead + widthOf(c.text);
+    if (x > 0 && x + gap + w > maxWidth) {
+      x = 0;
+      y += rowH + rowGap;
+    } else if (x > 0) x += gap;
+    const icon: Box | null = c.icon ? { x, y: y + Math.round((rowH - iconPx) / 2), w: iconPx, h: iconPx } : null;
+    items.push({ icon, text: { x: x + lead, y } });
+    x += w;
+    width = Math.max(width, x);
+  }
+  return { items, width, height: items.length ? y + rowH : 0 };
 }

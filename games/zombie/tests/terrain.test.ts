@@ -21,7 +21,7 @@ const keys = manifest.keys as unknown as Record<string, { group?: string; scale?
 const envKeys = Object.entries(keys).filter(([, k]) => k.group === 'env').map(([k]) => k);
 
 test('the environment kit: every key is a 2x key with a placeholder, an even source size and a sane anchor', () => {
-  assert.ok(envKeys.length >= 100 && envKeys.length <= 115, `${envKeys.length} env keys (the kit plus the visual-pass ground, trees and house, and the Mission 2 estate with its lodge)`);
+  assert.ok(envKeys.length >= 100 && envKeys.length <= 130, `${envKeys.length} env keys (the kit plus the visual-pass ground, trees and house, the Mission 2 estate with its lodge, and the hut's buildings)`);
   for (const k of envKeys) {
     const e = keys[k]!;
     assert.equal(e.scale, 2, k);

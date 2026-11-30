@@ -1,0 +1,7 @@
+{
+  "notes": "Meals and night heat at Ray's hut (DESIGN §28 *Food*, *Winter*), read by src/sim/upkeep.ts. Everyone (townsfolk and the named) eats at dawn and at dusk: `perMeal` food each, or `cookedCost` each for those a staffed cookhouse cooks for (rounded up for the meal). When food runs short the townsfolk eat first and the named last; anyone unfed is hungry until their next meal and works at `hungryWork` speed. At dusk each occupied home (Ray's hut and every housing building with someone in it) burns `perHome` wood plus one more for every `colderEvery` degrees the night is below zero; then each fire pit burns its own. A home left unheated leaves its sleepers cold that night (morale and sickness from cold and hunger come with H9). Arrows are the workshop's pooled stock for the guards (H11).",
+  "perMeal": 1,
+  "cookedCost": 0.6,
+  "hungryWork": 0.5,
+  "heat": { "perHome": 2, "colderEvery": 4 }
+}

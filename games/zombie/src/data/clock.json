@@ -1,0 +1,27 @@
+{
+  "firstDay": 16,
+  "lastDay": 30,
+  "waveNights": [19, 23, 27, 30],
+  "daySec": 600,
+  "lightSec": 420,
+  "duskFadeSec": 60,
+  "dawnFadeSec": 40,
+  "speeds": [1, 2, 3],
+  "temperature": [
+    { "day": 8, "night": 1 },
+    { "day": 7, "night": 0 },
+    { "day": 7, "night": 0 },
+    { "day": 6, "night": -1 },
+    { "day": 5, "night": -2 },
+    { "day": 4, "night": -3 },
+    { "day": 3, "night": -3 },
+    { "day": 3, "night": -4 },
+    { "day": 2, "night": -5 },
+    { "day": 1, "night": -6 },
+    { "day": 0, "night": -7 },
+    { "day": -1, "night": -8 },
+    { "day": -2, "night": -10 },
+    { "day": -3, "night": -11 },
+    { "day": -4, "night": -14 }
+  ]
+}

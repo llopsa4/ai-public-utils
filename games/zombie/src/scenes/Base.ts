@@ -2,29 +2,29 @@ import { GAME_FONT } from '../render/font';
 import Phaser from 'phaser';
 import base from '../data/base1.json';
 import story from '../data/story.json';
+import m02 from '../data/missions/m02.json';
 import { type P, circlePoints, conePolygon, ringLook, sightPolygon, survivorCone } from '../render/cones';
 import { type ClickTarget, DoubleClick, cursorFor, finishCursor, resolveClick } from '../render/click';
 import { NOISE_DASH, dashSegments, hungerLabel } from '../render/cues';
 import { tileToWorld, worldBounds, worldToTile, worldToTileF } from '../render/iso';
-import m01 from '../data/missions/m01.json';
-import m02 from '../data/missions/m02.json';
-import estate from '../data/base2.json';
 import { type Fadable, Occlusion } from '../render/occlude';
 import { type Offset, easeOffsets, spreadOffsets } from '../render/spread';
 import { EnemyHighlight } from '../render/highlight';
 import { Ghosts, HoverOutline } from '../render/outline';
 import { addSprite, anchorOf, boxOf, isFinalKey } from '../render/placeholders';
-import { BORDER, PROP_KEY, type WallRun, type WallSet, bloodKey, bushKey, groundKey, openingKey, pathTiles, fenceRun, wallRun, wallVariantKey, mapTreeKey, estateWallKey, outbuildingDoors } from '../render/terrain';
+import { BORDER, PROP_KEY, type WallRun, bloodKey, bushKey, groundKey, openingKey, pathTiles, fenceRun, wallRun, wallVariantKey, mapTreeKey, estateWallKey, outbuildingDoors } from '../render/terrain';
 import { addForestFront, addHousePieces, bakeGround } from './ground';
-import { type HouseMap, clearingOf, concreteAt, houseDressing, housePieces } from '../render/dressing';
+import { clearingOf, concreteAt, houseDressing, housePieces } from '../render/dressing';
 import { changeScene } from './Card';
+import { TownView } from '../render/townsfolk';
 import { UnitSprite } from '../render/units';
 import { WEAPON_LABEL, canFreeFire, finishAvailable, finisherFor, orderFinish, selectWeapon, setFreeFire, unlockGun } from '../sim/abilities';
 import { activeWeapon } from '../sim/combat';
 import { enemyViewer } from '../sim/ai';
 import { BOND_REFUSAL_TEXT, bondAim, bondPlaying, startBond } from '../sim/bond';
 import { drawBondAim, followBond } from './bondView';
-import { type Campaign, browserStorage, saveCampaign, toEnd, toMission2, withCassGun, withCheckpoint } from '../sim/campaign';
+import { type Campaign, browserStorage, saveCampaign, withCassGun, withCheckpoint } from '../sim/campaign';
+import { type BaseData, type BaseKind, BASE1, baseKindOf } from './baseKind';
 import {
   COOK_TICKS,
   FIX_TICKS,
@@ -39,7 +39,6 @@ import {
   cloneBase,
   createBase,
   type HerdEdge,
-  baseHints,
   edgePoint,
   herdArrow,
   rollBase,
@@ -55,15 +54,14 @@ import {
   orderCook,
   orderFix,
   orderHold,
-  objectiveText,
   orderMove,
   placeBarricade,
   setStance,
-  stepBase,
 } from '../sim/base';
-import { type Base2State, base2FailText, base2Hints, checkpointOf2, createBase2, isBase2, rollSides, stepBase2, waveObjective, waveSeconds, waveWarned } from '../sim/base2';
-import { BUSH, COVER, TREE, WALL } from '../sim/grid';
-import { SURVIVOR_NAME, type Survivor, failText, nextStance, riseIn, survivorViewer } from '../sim/mission';
+import { type Base2State, checkpointOf2, createBase2, isBase2, rollSides } from '../sim/base2';
+import { BUSH, COVER, TREE, WALL, WATER } from '../sim/grid';
+import { type HutState, createHut, isHut } from '../sim/hut';
+import { SURVIVOR_NAME, type Survivor, nextStance, riseIn, survivorViewer } from '../sim/mission';
 import { options } from '../sim/options';
 import { REARM_TICKS, type TrapKind, type TrapResult, orderRearm, orderTrap, trapAt, trapCost, trapTicks } from '../sim/traps';
 import type { DialogueLine } from '../sim/dialogue';
@@ -71,6 +69,7 @@ import { ACTION_EVENT, type BarModel, HINT_WRAP, SKIP_AFTER_MS, barH, overBar, p
 import { pressCard } from '../render/squad';
 import { duskLevel, rainLevel } from '../render/atmos';
 import { publishAtmos, startAtmos } from './Atmos';
+import { darkness, frameTicks } from '../sim/clock';
 import { Feel } from './feelFx';
 import { BowView } from './bowView';
 import { ViewInput } from './input';
@@ -78,13 +77,14 @@ import { DIALOGUE_SCENE, openDialogue } from './Dialogue';
 import { openDebrief } from './Debrief';
 import { recordRun } from '../sim/records';
 import { baseResult, observeStats } from '../sim/stats';
-import { progressOfBase, progressOfBase2 } from '../sim/bios';
 import { bindPause } from './Pause';
 import { bindActionKeys, fillHelp } from './actionKeys';
 import { highlightAvailable, highlighted } from '../sim/highlight';
 import { bindSquad, clearOfSquad, overSquad } from './Squad';
 import { HelpButton, overHelp } from './helpButton';
 import { CounterRow } from './counters';
+import { overBuild } from './BuildMenu';
+import { HutBuild, careNote, upkeepNote } from './hutBuild';
 import { uiImage } from './kit';
 import { placeText, scaleText, sizeBanner, ui } from './uiScale';
 import { type Counter, lootCounters } from '../render/uiview';
@@ -133,15 +133,7 @@ type Ord =
   | { type: 'finish'; id: string; body: string };
 
 const name = (u: Survivor): string => SURVIVOR_NAME[u.kind]; // player-visible: Cass, Eli (DESIGN §5)
-const ESTATE = m02 as unknown as HouseMap; // Base 2 is fought on Mission 2's map (DESIGN §26)
-
-/** How the scene is entered: Base 1 with no data; Base 2 with `base2`, `retry` to resume at the last wave checkpoint. */
-export interface BaseData {
-  base2?: boolean;
-  retry?: boolean;
-  /** Base 2 from its beginning, whatever checkpoint the save holds (Restart Base 2). */
-  restart?: boolean;
-}
+export type { BaseData } from './baseKind';
 const clock = (sec: number): string => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 /**
@@ -149,7 +141,8 @@ const clock = (sec: number): string => `${Math.floor(sec / 60)}:${String(sec % 6
  * attacks a zombie, cooks at the stove, fixes a broken opening or walks (double-click runs), drag
  * box-selects, right-click only cancels, V hold, B barricade, X fix a
  * broken window or door; with food on also K cook, E eat, Q give. All rules live in `src/sim/base.ts`.
- * It also plays Base 2 (DESIGN §25), Theo's house against three raider waves (`src/sim/base2.ts`).
+ * It also plays Base 2 (DESIGN §25), Theo's house against three raider waves (`src/sim/base2.ts`). What differs
+ * between the bases (map, looks, texts, rules hooks) is their `BaseKind` in `./baseKind.ts`.
  */
 export class BaseScene extends Phaser.Scene {
   private n = 32;
@@ -162,6 +155,8 @@ export class BaseScene extends Phaser.Scene {
   private feel!: Feel;
   private bow!: BowView; // arrows on the ground and Ray's Tracker marks (DESIGN §5)
   private units = new Map<string, UnitSprite>();
+  private town!: TownView; // the hut's townsfolk (DESIGN §28 *People*)
+  private build: HutBuild | null = null; // the hut's building controls (DESIGN §28 *Buildings*)
   private bodySprites = new Map<string, Phaser.GameObjects.Image>();
   private blockSprites = new Map<string, Phaser.GameObjects.Image>();
   private openSprites = new Map<string, Phaser.GameObjects.Image>();
@@ -169,6 +164,9 @@ export class BaseScene extends Phaser.Scene {
   private trapSprites = new Map<string, Phaser.GameObjects.Image>();
   private stoveSprite: Phaser.GameObjects.Image | null = null; // drawn only with food on
   private occlusion!: Occlusion<Fadable>;
+  /** Felled trees already taken off the map, and the tick of the last meal note (the hut). */
+  private felledCount = 0;
+  private noteTick = -1;
   private openFade = new Map<string, number>(); // the wall fade of a fixed door or window, by opening id
   private outline!: HoverOutline;
   private ghosts!: Ghosts;
@@ -189,13 +187,15 @@ export class BaseScene extends Phaser.Scene {
   private pending: Pending = null;
   private paused = false;
   private acc = 0;
+  /** Sim speed, 1x, 2x or 3x; only a base with a clock changes it. */
+  private speed = 1;
   private endedAt = 0;
   private toastText = '';
   private toastUntil = 0;
-  private second = false; // this is Base 2
-  /** The house's wall art: the lodge in Base 2 (Theo's house), the cabin in Base 1. */
-  private get walls(): WallSet {
-    return this.second ? (ESTATE.walls ?? 'cabin') : 'cabin';
+  private kind: BaseKind = BASE1;
+  /** Base 2: its save and checkpoint flow still differ (one checkpoint per wave, DESIGN §25). */
+  private get second(): boolean {
+    return this.kind.stage === 'base2';
   }
   private checkpoint2: Base2State | null = null; // Base 2's state at the start of the latest repair gap, also in the save
   private riseLabels = new Map<string, Phaser.GameObjects.Text>();
@@ -205,7 +205,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   create(data?: BaseData): void {
-    this.second = data?.base2 === true;
+    this.kind = baseKindOf(data);
     this.sys.settings.data = {}; // Phaser keeps start data across starts: Base 1 starts with none
     const from = this.registry.get('campaign') as Campaign | null | undefined;
     // A saved herd checkpoint (taken at the warning) is where Base 1 resumes: Retry, Continue (DESIGN §12, §18).
@@ -215,11 +215,14 @@ export class BaseScene extends Phaser.Scene {
     // Base 2 resumes at its latest wave checkpoint: Retry, and Continue from the save (DESIGN §25, §18).
     const saved2 = this.second && from?.stage === 'base2' && from.checkpoint && isBase2(from.checkpoint) ? from.checkpoint : null;
     const retry = this.second ? (data?.retry === true ? (this.checkpoint2 ?? saved2) : data?.restart === true ? null : saved2) : null;
-    if (this.second) this.state = retry ? cloneBase(retry) : this.newBase2(from ?? null);
+    // The hut starts on the morning of day 16 with what Base 2 left (DESIGN §28); its dawn saves come in H12.
+    if (this.kind.stage === 'hut') this.state = createHut({ ...(from?.stage === 'hut' ? { food: from.food, scrap: from.scrap, ammo: from.ammo } : {}), difficulty: options().difficulty });
+    else if (this.second) this.state = retry ? cloneBase(retry) : this.newBase2(from ?? null);
     else this.state = resume ? cloneBase(resume) : createBase(from?.stage === 'base1' ? { food: from.food, scrap: from.scrap, ammo: from.ammo, cassGun: from.cassGun, start: from.start, ...fresh } : fresh);
     if (this.second) this.checkpoint2 = cloneBase(this.state) as Base2State;
     this.n = this.state.grid.size;
     this.units.clear();
+    this.town = new TownView(this);
     this.bodySprites.clear();
     this.blockSprites.clear();
     this.openSprites.clear();
@@ -238,11 +241,15 @@ export class BaseScene extends Phaser.Scene {
     this.pending = null;
     this.paused = false;
     this.acc = 0;
+    this.speed = 1;
     this.endedAt = 0;
-    this.toastText = resume ? 'Back at the herd warning' : retry ? `Back before wave ${retry.waves.n + 1}` : '';
+    this.toastText = resume || retry ? this.kind.resumeToast(retry?.waves.n ?? 0) : '';
     this.toastUntil = this.toastText ? this.time.now + BARK_MS : 0;
 
+    this.felledCount = 0;
+    this.noteTick = -1;
     this.drawWorld();
+    this.build = isHut(this.state) ? new HutBuild(this, () => this.state as HutState, () => this.n, (m) => this.toast(m)) : null;
     this.outline = new HoverOutline(this);
     this.ghosts = new Ghosts(this);
     this.marks = new EnemyHighlight(this);
@@ -263,7 +270,7 @@ export class BaseScene extends Phaser.Scene {
       onBox: (a, b) => this.boxSelect(a, b),
     });
     this.view.start(mid.x, mid.y);
-    this.feel = new Feel(this, { n: () => this.n, view: () => this.view, sprites: () => this.units, hearth: () => (this.second ? null : this.state.stove) });
+    this.feel = new Feel(this, { n: () => this.n, view: () => this.view, sprites: () => this.units, hearth: () => (this.kind.hearth ? this.state.stove : null) });
     this.bow = new BowView(this, () => this.n);
     this.squad = bindSquad(this, {
       units: () => this.state.survivors,
@@ -294,6 +301,9 @@ export class BaseScene extends Phaser.Scene {
     const kb = this.input.keyboard!;
     bindActionKeys(this, {
       freeze: () => this.togglePause(),
+      speed1: () => this.setSpeed(1),
+      speed2: () => this.setSpeed(2),
+      speed3: () => this.setSpeed(3),
       alert: () => this.feel.jump() || this.toast('Nothing is under attack'),
       crouch: () => this.onAction('crouch'),
       hold: () => this.onAction('hold'),
@@ -319,18 +329,18 @@ export class BaseScene extends Phaser.Scene {
     });
     bindPause(this, {
       cancelPending: () => {
-        const had = this.pending !== null;
+        const had = this.pending !== null || (this.build?.cancel() ?? false);
         this.pending = null;
         return had;
       },
       failed: () => this.state.status === 'failed',
       restart: () => this.restartFresh(),
       quit: () => this.leave(),
-      quitNote: () => (this.second ? `Continue resumes before wave ${(this.checkpoint2?.waves.n ?? 0) + 1}.` : this.retryable() ? 'Continue resumes at the herd warning.' : 'Progress in this scene is lost; Continue starts it again from its beginning.'),
-      helpScene: () => (this.second ? 'base2' : 'base1'),
+      quitNote: () => this.kind.quitNote(this.retryable(), this.heldWave()),
+      helpScene: () => this.kind.stage,
       present: () => this.state.survivors.map((u) => u.kind),
       hints: () => this.hints(),
-      progress: () => (this.second ? progressOfBase2() : progressOfBase(this.state)),
+      progress: () => this.kind.progress(this.state),
     });
 
     startAtmos(this);
@@ -338,12 +348,14 @@ export class BaseScene extends Phaser.Scene {
     this.scene.launch('ActionBar');
     this.scene.launch('Squad');
     this.scene.launch('Feel');
+    if (this.build) this.scene.launch('BuildMenu');
     this.game.events.on(ACTION_EVENT, this.onAction, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scene.stop('BaseHud');
       this.scene.stop('ActionBar');
       this.scene.stop('Squad');
       this.scene.stop('Feel');
+      this.scene.stop('BuildMenu');
       this.game.events.off(ACTION_EVENT, this.onAction, this);
       this.registry.set('m_bar', null);
     });
@@ -371,11 +383,16 @@ export class BaseScene extends Phaser.Scene {
 
   /** The scene again: from the last checkpoint (`retry`) or from its beginning. */
   private again(retry = false): void {
-    this.scene.restart(this.second ? ({ base2: true, retry, restart: !retry } satisfies BaseData) : {});
+    this.scene.restart(this.kind.again(retry) satisfies BaseData);
   }
 
   private hints(): string[] {
-    return this.second ? base2Hints() : baseHints(this.state.foodOn);
+    return this.kind.hints(this.state);
+  }
+
+  /** The wave the held Base 2 checkpoint is before (0-based). */
+  private heldWave(): number {
+    return this.checkpoint2?.waves.n ?? 0;
   }
 
   /** Quit from the pause menu: back to the title; the save already names this scene's start (Continue replays Base 1). */
@@ -407,20 +424,21 @@ export class BaseScene extends Phaser.Scene {
   private drawWorld(): void {
     const s = this.state;
     const n = this.n;
-    const map = this.second ? ESTATE : (m01 as unknown as HouseMap);
+    const map = this.kind.map;
     const path = pathTiles(map.map);
     const house = map.roof; // the wood floor of the house (the Base has no roof drawn)
     const floor = (x: number, y: number) => x >= house.x && y >= house.y && x < house.x + house.w && y < house.y + house.h && s.grid.tiles[y * n + x] !== WALL;
     const concrete = (x: number, y: number) => concreteAt(map, x, y);
     const clearing = clearingOf(map);
-    bakeGround(this, n, (x, y) => (concrete(x, y) ? 'floor_concrete' : floor(x, y) ? 'floor_wood' : groundKey(x, y, n, path)), houseDressing(s.grid, undefined, map));
+    const ground = (x: number, y: number) => (s.grid.tiles[y * n + x] === WATER ? 'ground_water' : concrete(x, y) ? 'floor_concrete' : floor(x, y) ? 'floor_wood' : groundKey(x, y, n, path));
+    bakeGround(this, n, ground, houseDressing(s.grid, undefined, map));
     this.occlusion = new Occlusion(n, BORDER);
     addForestFront(this, n, this.occlusion);
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         const w = tileToWorld(x, y, n);
         const k = s.grid.tiles[y * n + x];
-        const prop = this.second && k === COVER ? (PROP_KEY[map.map[y]![x]!] ?? 'cover') : null; // the estate's own props, not the barricades
+        const prop = this.kind.estate && k === COVER ? (PROP_KEY[map.map[y]![x]!] ?? 'cover') : null; // the estate's own props, not the barricades
         const built = prop !== null && (s.openings.some((o) => o.x === x && o.y === y) || s.barricades.some((b) => b.x === x && b.y === y));
         const key = k === WALL ? (map.walls === 'lodge' ? estateWallKey(map, wallRun(s.grid, x, y), x, y) : wallVariantKey(wallRun(s.grid, x, y), x, y)) : k === TREE ? mapTreeKey(s.grid, x, y, clearing) : k === BUSH ? bushKey(x, y) : built ? null : prop;
         if (!key) continue;
@@ -430,11 +448,11 @@ export class BaseScene extends Phaser.Scene {
       }
     }
     // The fence's broken sections (DESIGN §25): looks only, drawn under whoever stands there and under a barricade built on one.
-    for (const [x, y] of this.second ? (estate.breaches as [number, number][]) : []) {
+    for (const [x, y] of this.kind.breaches) {
       const w = tileToWorld(x, y, n);
       addSprite(this, 'fence_broken', w.x, w.y, w.y - 1).setFlipX(fenceRun(map.map, x, y) === 'sw');
     }
-    for (const o of this.second ? outbuildingDoors(map) : []) {
+    for (const o of this.kind.estate ? outbuildingDoors(map) : []) {
       const w = tileToWorld(o.x, o.y, n);
       this.occlusion.add(o.x, o.y, addSprite(this, o.key, w.x, w.y, w.y), boxOf(o.key, w.x, w.y));
     }
@@ -453,9 +471,9 @@ export class BaseScene extends Phaser.Scene {
       const w = tileToWorld(o.x, o.y, n);
       const run = wallRun(s.grid, o.x, o.y);
       this.openRuns.set(o.id, run);
-      this.openSprites.set(o.id, addSprite(this, openingKey(o.kind, run, o.fixed, this.walls), w.x, w.y, w.y));
+      this.openSprites.set(o.id, addSprite(this, openingKey(o.kind, run, o.fixed, this.kind.walls), w.x, w.y, w.y));
       // A fixed door or window stands as tall as a wall, so it fades like one (syncBlockers applies the fade).
-      this.occlusion.add(o.x, o.y, { setAlpha: (a: number) => this.openFade.set(o.id, a) }, boxOf(openingKey(o.kind, run, true, this.walls), w.x, w.y));
+      this.occlusion.add(o.x, o.y, { setAlpha: (a: number) => this.openFade.set(o.id, a) }, boxOf(openingKey(o.kind, run, true, this.kind.walls), w.x, w.y));
       this.openLabels.set(o.id, this.add.text(w.x, w.y - 34, '', { fontFamily: FONT, fontSize: '14px', color: '#e0806a' }).setOrigin(0.5).setDepth(880));
     }
   }
@@ -532,6 +550,11 @@ export class BaseScene extends Phaser.Scene {
       const w = tileToWorld(d.x, d.y, n);
       addSprite(this, bloodKey(d.x, d.y), w.x, w.y, 0.2);
     }
+    if (isHut(s)) {
+      this.town.sync(s.town, frac, n);
+      this.syncHut(s);
+    }
+    this.build?.sync();
     this.syncBlockers();
     this.syncHighlight(frac);
   }
@@ -597,7 +620,7 @@ export class BaseScene extends Phaser.Scene {
     // A door or window is one piece, broken or fixed; its damage fades it like a barricade's.
     for (const o of s.openings) {
       const img = this.openSprites.get(o.id)!;
-      img.setTexture(openingKey(o.kind, this.openRuns.get(o.id)!, o.fixed, this.walls)).setAlpha(o.fixed ? (0.45 + (0.55 * o.hp) / base.fix.hp) * (this.openFade.get(o.id) ?? 1) : 1);
+      img.setTexture(openingKey(o.kind, this.openRuns.get(o.id)!, o.fixed, this.kind.walls)).setAlpha(o.fixed ? (0.45 + (0.55 * o.hp) / base.fix.hp) * (this.openFade.get(o.id) ?? 1) : 1);
     }
     this.syncTraps();
     for (const [key, img] of this.blockSprites) {
@@ -607,7 +630,7 @@ export class BaseScene extends Phaser.Scene {
     }
     // The text labels go once the broken piece has final art (art/STYLE.md *Labels*).
     for (const o of s.openings) {
-      const label = o.fixed || isFinalKey(openingKey(o.kind, this.openRuns.get(o.id)!, false, this.walls)) ? '' : o.kind === 'door' ? 'Broken door' : 'Broken window';
+      const label = o.fixed || isFinalKey(openingKey(o.kind, this.openRuns.get(o.id)!, false, this.kind.walls)) ? '' : o.kind === 'door' ? 'Broken door' : 'Broken window';
       this.openLabels.get(o.id)?.setText(label);
     }
   }
@@ -658,8 +681,8 @@ export class BaseScene extends Phaser.Scene {
   private tickOnce(): void {
     for (const u of [...this.state.survivors, ...this.state.enemies]) this.prev.set(u.id, [u.x, u.y]);
     const s = this.state;
-    if (isBase2(s)) stepBase2(s);
-    else stepBase(s);
+    if (isHut(s)) this.town.remember(s.town);
+    this.kind.step(s);
     observeStats(s); // before the checkpoint, so a retry keeps the counters (DESIGN §21)
     if (isBase2(s)) {
       // one checkpoint at the start of each repair gap (DESIGN §25), kept in the save too
@@ -674,7 +697,7 @@ export class BaseScene extends Phaser.Scene {
   /** The campaign being played, or undefined when this base was started without one (a debug start). */
   private campaign(): Campaign | undefined {
     const c = this.registry.get('campaign') as Campaign | null | undefined;
-    return c?.stage === (this.second ? 'base2' : 'base1') ? c : undefined;
+    return c?.stage === this.kind.stage ? c : undefined;
   }
 
   /** The whole Base state at the herd warning goes into the save, once (DESIGN §12, §18). */
@@ -796,9 +819,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** The edge the next attackers come from, while it is worth showing: the warned herd, or Base 2's warned wave. */
   private comingFrom(): HerdEdge | null {
-    const s = this.state;
-    if (isBase2(s)) return waveWarned(s) && s.status === 'playing' ? s.waves.sides[s.waves.n]! : null;
-    return s.herd.warned && s.herd.spawned < herdCount(s) ? s.herd.from : null;
+    return this.kind.comingFrom(this.state);
   }
 
   // ---- Input ----
@@ -850,14 +871,33 @@ export class BaseScene extends Phaser.Scene {
     return !this.paused && this.state.status === 'playing' && !bondPlaying(this.state);
   }
 
-  private toast(msg: string): void {
+  private toast(msg: string, ms = 1800): void {
     this.toastText = msg;
-    this.toastUntil = this.time.now + 1800;
+    this.toastUntil = this.time.now + ms;
+  }
+
+  /** The hut's own changes on the map and in the note line: trees the woodcutters felled, and each meal (DESIGN §28 *Food*). */
+  private syncHut(s: HutState): void {
+    for (; this.felledCount < s.camp.felled.length; this.felledCount++) {
+      const [x, y] = s.camp.felled[this.felledCount]!;
+      (this.occlusion.take(x, y) as { destroy?: () => void } | undefined)?.destroy?.();
+    }
+    const last = s.upkeep.last;
+    if (last && last.tick !== this.noteTick) {
+      this.noteTick = last.tick;
+      const care = s.care.last?.tick === last.tick ? careNote(s.care.last) : '';
+      this.toast([upkeepNote(last), care].filter(Boolean).join(' · '), 5000);
+    }
   }
 
   /** The pointer is over the action bar or a squad card: the world below ignores it. */
   private onBar(p: Phaser.Input.Pointer): boolean {
-    return overBar(this.registry, p.x, p.y, this.scale.width, this.scale.height) || overSquad(this.registry, p.x, p.y) || overHelp(this.registry, p.x, p.y);
+    return overBar(this.registry, p.x, p.y, this.scale.width, this.scale.height) || overSquad(this.registry, p.x, p.y) || overHelp(this.registry, p.x, p.y) || (this.build !== null && overBuild(this.registry, p.x, p.y));
+  }
+
+  /** The speed keys (DESIGN §28 *Time*); a pause stays a pause. */
+  private setSpeed(speed: number): void {
+    if (this.kind.clock) this.speed = speed;
   }
 
   private togglePause(): void {
@@ -881,13 +921,14 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (!this.canOrder) return;
+    if (this.build && this.hutBuildKey(id)) return;
     const who = this.chosen();
     if (id.startsWith('weapon:')) {
       const wid = id.slice('weapon:'.length);
       if (who.length === 0 || !who.some((u) => selectWeapon(this.state, u.id, wid))) this.toast(this.state.ammo <= 0 && wid === 'pistol' ? 'Out of ammo' : 'That survivor does not carry it');
     } else if (id === 'hold' || id === 'build' || id === 'fix' || id === 'spike' || id === 'can' || id === 'bond') this.arm(id);
     else if (id === 'finish') {
-      if (this.second && finishAvailable(this.state)) this.arm('finish');
+      if (this.kind.finish && finishAvailable(this.state)) this.arm('finish');
     }
     else if (id === 'trap') {
       // T: spike pit, then noise can, then off (the bar buttons pick a type directly)
@@ -918,6 +959,21 @@ export class BaseScene extends Phaser.Scene {
       if (who.length === 0) return this.toast('Select a survivor first');
       if (!who.some((u) => give(this.state, u.id))) this.toast('Needs a meal and a survivor without one next to you');
     }
+  }
+
+  /**
+   * At the hut, B and T (and their bar buttons) lay walls and traps from the Build menu instead of a survivor's
+   * barricade and trap orders (DESIGN §28 *Screen*). Returns whether the key was taken.
+   */
+  private hutBuildKey(id: string): boolean {
+    const b = this.build!;
+    if (id === 'build') b.arm('wall');
+    else if (id === 'spike') b.arm('spike_pit');
+    else if (id === 'can') b.arm('noise_can');
+    else if (id === 'trap') b.arm(b.placing === 'spike_pit' || b.placing === 'noise_can' ? 'noise_can' : 'spike_pit'); // pit, can, off
+    else return false;
+    this.pending = null;
+    return true;
   }
 
   /** The trap hint's price: the nearest of the chosen builds, so a mixed selection with different prices names Theo's. */
@@ -958,12 +1014,22 @@ export class BaseScene extends Phaser.Scene {
   /** Left click (DESIGN §1 *Mouse*): select a survivor, attack a zombie, cook at the stove or fix an opening, or walk (a quick second click runs). */
   private leftClick(p: Phaser.Input.Pointer): void {
     const wp = this.worldOf(p);
+    if (this.build?.placing && this.canOrder) {
+      this.dbl.reset();
+      this.build.click(worldToTile(wp.x, wp.y, this.n));
+      return;
+    }
     if (this.pending && this.canOrder) {
       this.dbl.reset();
       return this.resolvePending(p, wp);
     }
     const who = this.chosen();
     const target = this.targetAt(wp);
+    // a building or site at the hut opens its panel; a unit standing in front of it still takes the click
+    if (this.build && target.kind !== 'survivor' && target.kind !== 'enemy' && this.build.click(worldToTile(wp.x, wp.y, this.n))) {
+      this.dbl.reset();
+      return;
+    }
     const action = resolveClick(target.kind, this.canOrder && who.length > 0);
     if (action !== 'walk') this.dbl.reset();
     const ids = who.map((u) => u.id);
@@ -1052,6 +1118,7 @@ export class BaseScene extends Phaser.Scene {
   /** Right-click gives no orders: it only cancels a pending V / B / X / T order (DESIGN §1 *Mouse*). */
   private rightClick(_p: Phaser.Input.Pointer): void {
     this.pending = null;
+    this.build?.cancel();
   }
 
   // ---- Frame ----
@@ -1071,14 +1138,14 @@ export class BaseScene extends Phaser.Scene {
     const herdText = !s.herd.warned || s.status === 'success' ? '' : herdLeft > 0 ? `Herd in ${clock(herdLeft)}` : s.herd.spawned < herdCount(s) ? 'The herd is coming in!' : 'Kill the herd';
     // The label on the edge: the herd's countdown, or in Base 2 the warned wave's.
     const side = this.comingFrom();
-    const edgeText = isBase2(s) ? (side ? `Raiders in ${clock(waveSeconds(s))}` : '') : herdText;
-    if (isBase2(s) && side) {
+    const edgeText = this.kind.edgeText(s, herdText);
+    if (side) {
       const [lx, ly] = edgePoint(side, this.n, 4.2);
       const w = tileToWorld(lx, ly, this.n);
       this.herdLabel.setPosition(w.x, w.y);
     }
     this.herdLabel.setText(edgeText).setVisible(edgeText !== '' && s.status === 'playing');
-    this.registry.set('b_counters', lootCounters({ ammo: s.ammo, food: s.foodOn ? s.food : undefined, scrap: s.scrap, herd: herdText }));
+    this.registry.set('b_counters', this.kind.topBar?.(s, this.speed) ?? lootCounters({ ammo: s.ammo, food: s.foodOn ? s.food : undefined, scrap: s.scrap, herd: herdText }));
     const word = (id: string): string => (options().cues ? hungerLabel(hungerLevel(s, id)).toLowerCase() : ''); // DESIGN §19: colour is not the only signal
     // The hunger icon names the line, so each entry is just the name and the clock: four fit beside the key help (Z82).
     this.registry.set('b_hunger', !s.foodOn ? '' : s.survivors.map((u) => `${name(u)} ${u.hp > 0 ? clock(hungerSeconds(s, u.id)) : 'dead'}${u.hp > 0 && word(u.id) ? ` (${word(u.id)})` : ''}`).join('    '));
@@ -1101,17 +1168,16 @@ export class BaseScene extends Phaser.Scene {
 
     const hint =
       this.pending === 'hold' ? 'Click where to hold (right-click cancels)'
-      : this.pending === 'bond' ? `Click to mark up to 3 zombies for the bond move${this.second ? '' : '; the herd cannot be marked'} (right-click cancels)`
+      : this.pending === 'bond' ? `Click to mark up to 3 zombies for the bond move${this.kind.bondNote} (right-click cancels)`
       : this.pending === 'finish' ? 'Click a fallen raider who is about to turn (right-click cancels)'
       : this.pending === 'build' ? `Click a tile to build a barricade, ${base.barricade.cost} scrap each (right-click cancels)`
       : this.pending === 'fix' ? `Click a broken window or door: ${base.fix.time} s of work and ${base.fix.cost} scrap (right-click cancels)`
       : this.pending === 'spike' || this.pending === 'can' ? `Click a tile for a ${TRAP_NAME[this.pending]}, ${this.trapPrice(this.pending)}; click a spent pit to re-arm it; T switches type (right-click cancels)`
       : '';
-    this.registry.set('b_hint', this.time.now < this.toastUntil ? this.toastText : hint);
-    this.registry.set('b_objective', s.status === 'success' ? '' : isBase2(s) ? waveObjective(s) : objectiveText(s));
+    this.registry.set('b_hint', this.time.now < this.toastUntil ? this.toastText : this.build?.hint() || hint);
+    this.registry.set('b_objective', s.status === 'success' ? '' : this.kind.objective(s));
     let banner = '';
-    if (s.status === 'failed' && isBase2(s)) banner = `${base2FailText(s)}\nEnter: retry from wave ${(this.checkpoint2?.waves.n ?? 0) + 1}\nR: restart Base 2`;
-    else if (s.status === 'failed') banner = `${failText(s)}\n${this.retryable() ? 'Enter: retry from the herd warning\nR: restart Base 1' : 'Press any key to try again.'}`;
+    if (s.status === 'failed') banner = this.kind.failBanner(s, this.retryable(), this.heldWave());
     else if (this.paused) banner = 'PAUSED  (Space to resume; no orders while paused)';
     this.registry.set('b_banner', banner);
   }
@@ -1154,20 +1220,20 @@ export class BaseScene extends Phaser.Scene {
       this.saveWin();
       const result = baseResult(this.state);
       const filed = recordRun(browserStorage(), result, this.state.difficulty); // filed at once, as in Base 1 (DESIGN §21)
-      // the talk about leaving, the debrief, then Ray's hut card and the end page (DESIGN §18, §25)
-      openDialogue(this, story.dialogue.base2Leave as DialogueLine[], () => openDebrief(this, result, filed, () => this.moveOn('Menu', { page: 'end' }, 'Hut')));
+      // the talk about leaving, the debrief, then Ray's hut card and the hut itself (DESIGN §25, §28)
+      openDialogue(this, story.dialogue.base2Leave as DialogueLine[], () => openDebrief(this, result, filed, () => this.moveOn('Base', { hut: true } satisfies BaseData, 'Hut')));
     }
   }
 
   /**
    * The base is won, saved at once (DESIGN §18): Base 1 saves Mission 2 with the ammo, scrap and food left; Base 2 saves
-   * the end page, keeping what Base 2 started with for Replay Base 2.
+   * the hut with the scrap and ammo left (DESIGN §28).
    */
   private saveWin(): void {
     const from = this.campaign();
     if (!from) return; // e.g. a debug start with no campaign: nothing to save
     const s = this.state;
-    const next = this.second ? toEnd(from) : toMission2(from, { food: s.food, scrap: s.scrap, ammo: s.ammo });
+    const next = this.kind.won(from, s);
     this.registry.set('campaign', next);
     saveCampaign(browserStorage(), next);
   }
@@ -1197,22 +1263,20 @@ export class BaseScene extends Phaser.Scene {
 
     const running = this.state.status === 'playing' && !this.paused;
     if (running) {
-      this.acc += Math.min(dt, 250);
-      for (let i = 0; i < 5 && this.acc >= STEP_MS; i++) {
-        this.tickOnce();
-        this.acc -= STEP_MS;
-      }
-      this.acc = Math.min(this.acc, STEP_MS);
+      const f = frameTicks(this.acc, dt, this.speed);
+      for (let i = 0; i < f.ticks; i++) this.tickOnce();
+      this.acc = f.acc;
     } else this.acc = 0;
     const frac = running ? this.acc / STEP_MS : 1;
     this.easeSpread(frac, dt);
     this.sync(frac);
     this.bow.sync(this.state, (u) => this.drawnAt(u, frac));
     followBond(this.view, this.state, this.n);
-    const rain = this.second ? 0 : rainLevel(this.state.tick, HERD_WARN_TICK, HERD_ARRIVE_TICK, this.state.herd.spawned, herdCount(this.state));
+    const rain = !this.kind.weather ? 0 : rainLevel(this.state.tick, HERD_WARN_TICK, HERD_ARRIVE_TICK, this.state.herd.spawned, herdCount(this.state));
     this.feel.frame(this.state, rain);
     const sw = tileToWorld(this.state.stove.x, this.state.stove.y, this.n);
-    publishAtmos(this, this.view, { dusk: this.second ? 0 : duskLevel(this.state.tick, HERD_WARN_TICK, HERD_ARRIVE_TICK), rain, fog: 0, lights: this.state.foodOn ? [{ x: sw.x, y: sw.y - 8, r: STOVE_GLOW, phase: 0 }] : [] });
+    const dusk = this.kind.clock ? darkness(this.state.tick) : this.kind.weather ? duskLevel(this.state.tick, HERD_WARN_TICK, HERD_ARRIVE_TICK) : 0;
+    publishAtmos(this, this.view, { dusk, rain, fog: 0, lights: this.state.foodOn ? [{ x: sw.x, y: sw.y - 8, r: STOVE_GLOW, phase: 0 }] : [] });
     this.scaleLabels();
     this.drawFx(frac);
     this.barks();
@@ -1226,6 +1290,7 @@ export class BaseScene extends Phaser.Scene {
 
     const t = this.tileOf(p);
     const inside = t.x >= 0 && t.y >= 0 && t.x < this.n && t.y < this.n && !this.onBar(p);
+    this.build?.hover(t, inside);
     this.hover.setVisible(inside).setTint(this.pending ? 0xe8c46a : 0xffffff);
     const under = this.onBar(p) ? null : this.targetAt(this.worldOf(p));
     const finishing = under !== null && this.pending === 'finish' && this.canOrder;
@@ -1288,7 +1353,8 @@ export class BaseHudScene extends Phaser.Scene {
   update(): void {
     this.layout();
     const r = this.registry;
-    this.counters.update((r.get('b_counters') as Counter[] | undefined) ?? [], 16, 12);
+    // clear of the Help button at the top right
+    this.counters.update((r.get('b_counters') as Counter[] | undefined) ?? [], 16, 12, this.scale.width - 16 - ui(44) - 8);
     const hunger = (r.get('b_hunger') as string | undefined) ?? '';
     this.hunger.setText(hunger).setColor((r.get('b_hunger_color') as string | undefined) ?? '#a8a69e').setVisible(hunger !== '');
     this.hungerIcon.setVisible(hunger !== '');

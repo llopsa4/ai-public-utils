@@ -73,6 +73,16 @@ export class Occlusion<T extends Fadable> {
     this.entries.set(this.index(tx, ty), { obj, rect, footY: foot.y, alpha: 1, want: false });
   }
 
+  /** Forgets the sprite on tile (tx, ty) (a felled tree) and returns it, or undefined when nothing stands there. */
+  take(tx: number, ty: number): T | undefined {
+    const i = this.index(tx, ty);
+    const e = this.entries.get(i);
+    if (!e) return undefined;
+    this.entries.delete(i);
+    this.active.delete(e);
+    return e.obj;
+  }
+
   /**
    * Fades what stands in front of any of `figs` (feet at tile coordinates, fractional while walking) and clears
    * the rest, easing over `dtMs`. Returns, per figure, whether something covers it (the scene outlines those that are selected).
