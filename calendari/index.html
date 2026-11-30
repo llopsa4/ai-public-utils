@@ -7,9 +7,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Calendari de guàrdies</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=9ba43d122dcb">
+  <link rel="stylesheet" href="./styles.css?v=b1e3df12949b">
   <link rel="stylesheet" href="./theme.css?v=32f8b5698167" media="screen">
-  <script type="module" src="./app.mjs?v=262bfac887a4"></script>
+  <script type="module" src="./app.mjs?v=95c18badd6b2"></script>
 </head>
 <body>
   <a class="skip-link" href="#calendar">Vés al calendari</a>
@@ -42,7 +42,7 @@
           <div class="calendar-actions"><label class="calendar-view-control" for="participant-view">Vista<select id="participant-view"><option value="">Tots els participants</option></select></label><ul id="coverage-legend" class="coverage-legend" aria-label="Llegenda de colors del calendari"><li><span class="legend-swatch legend-covered" aria-hidden="true"></span>Cobert</li><li><span class="legend-swatch legend-missing" aria-hidden="true"></span>Cal cobrir</li><li><span class="legend-swatch legend-overlap" aria-hidden="true"></span>Solapament</li></ul><div id="participant-view-legend" class="participant-view-legend" hidden><span class="legend-swatch legend-duty" aria-hidden="true"></span>De guàrdia<span class="muted">Altres dies: sense guàrdia</span></div><div class="generate-actions"><button id="generate" class="primary">Genera el mes</button><button id="cancel" hidden>Atura la cerca</button></div></div>
           <p id="participant-view-status" class="participant-view-status" role="status" hidden></p>
           <div id="search-status" class="search-status" role="status" aria-live="polite" hidden></div>
-          <p class="move-instructions">Fes clic en una guàrdia per moure-la o cancel·lar-la, o arrossega-la per moure-la. En pantalla tàctil, mantén premut per arrossegar. «Genera el mes» substitueix totes les assignacions del mes mostrat.</p>
+          <p class="move-instructions">Fes clic en una guàrdia per moure-la o cancel·lar-la, o arrossega-la per moure-la. En pantalla tàctil, mantén premut per arrossegar. «Genera el mes» substitueix les guàrdies generades del mes mostrat i pot mantenir les guàrdies manuals (marcades «manual»).</p>
           <div id="move-controls" class="move-controls" hidden><p id="move-status" role="status" aria-live="polite"></p><button type="button" id="cancel-move">Cancel·la el moviment</button></div>
           <div id="move-cursor" class="move-cursor" hidden aria-hidden="true"></div>
           <div class="calendar-scroll"><div class="calendar-board"><div class="weekend-heading" aria-hidden="true">Cap de setmana</div><div class="weekdays" aria-hidden="true"><span>Dl</span><span>Dt</span><span>Dc</span><span>Dj</span><span>Dv</span><span>Ds</span><span>Dg</span></div><div id="month-grid" class="month-grid" aria-label="Calendari mensual de guàrdies"></div></div></div>
@@ -67,8 +67,9 @@
     <div class="setup-tools"><button id="setup-import" type="button">Importa còpia</button><button id="setup-restart" type="button" class="danger" hidden>Reinicia el planificador</button></div>
     <p class="setup-privacy muted">Els noms són opcionals i només es mantenen en aquesta sessió. Només es desen dades de planificació anònimes.</p>
   </dialog>
-  <dialog id="participant-dialog" aria-labelledby="participant-title"><form method="dialog" class="dialog-header"><div><p class="eyebrow">Configuració del participant</p><h2 id="participant-title">Paràmetres del participant</h2></div><button type="submit" aria-label="Tanca els paràmetres del participant">✕</button></form><p id="participant-setup-progress" class="muted" role="status" hidden></p><div id="participant-editor"></div></dialog>
+  <dialog id="participant-dialog" aria-labelledby="participant-title"><form method="dialog" class="dialog-header"><div><p class="eyebrow">Configuració del participant</p><h2 id="participant-title">Paràmetres del participant</h2></div><button type="submit" aria-label="Tanca els paràmetres del participant">✕</button></form><p id="participant-setup-saved" class="setup-saved" role="status" hidden></p><p id="participant-setup-progress" class="muted" role="status" hidden></p><div id="participant-editor"></div></dialog>
   <dialog id="assignment-dialog" aria-labelledby="assignment-title"><form method="dialog" class="dialog-header"><div><p class="eyebrow">Guàrdia assignada</p><h2 id="assignment-title">Opcions de l’assignació</h2></div><button type="submit" aria-label="Tanca les opcions de l’assignació">✕</button></form><p id="assignment-context"></p><p class="muted assignment-options-hint">Mou aquesta guàrdia a un altre dia o cancel·la l’assignació per deixar la plaça sense cobrir.</p><div class="assignment-options-actions"><button type="button" class="primary" id="choose-move">Mou l’assignació</button><button type="button" class="danger" id="cancel-assignment">Cancel·la l’assignació</button></div></dialog>
+  <dialog id="generate-dialog" aria-labelledby="generate-choice-title" aria-describedby="generate-choice-text"><form method="dialog" class="dialog-header"><div><p class="eyebrow">Genera el mes</p><h2 id="generate-choice-title">Guàrdies manuals</h2></div><button type="submit" aria-label="Tanca sense generar">✕</button></form><p id="generate-choice-text"></p><div class="assignment-options-actions"><button type="button" class="primary" id="generate-keep">Mantén les guàrdies manuals</button><button type="button" class="danger" id="generate-replace">Substitueix tot el mes</button></div></dialog>
   <dialog id="day-dialog" aria-labelledby="day-title"><form method="dialog" class="dialog-header"><div><p class="eyebrow">Assignacions del dia</p><h2 id="day-title"></h2></div><button aria-label="Tanca l’editor del dia">✕</button></form><div id="day-content"></div></dialog>
   <div id="print-report" aria-hidden="true"></div>
 </body>

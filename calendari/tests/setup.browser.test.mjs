@@ -47,7 +47,7 @@ const city = async page => { await page.locator('#setup-city').fill('Girona'); a
 function fixture(withCity = true, count = 1) {
   const s = emptyState(); s.months[todayMonth()] = newMonth();
   if (withCity) { s.cityId = '17079000'; s.months[todayMonth()].cityId = s.cityId; }
-  for (let i = 0; i < count; i++) s.participants.push({ id: randomUUID(), code: s.nextCode++, allowedKinds: ['24'], blockedWeekdays: [], blockedDates: [] });
+  for (let i = 0; i < count; i++) s.participants.push({ id: randomUUID(), code: s.nextCode++, allowedKinds: ['24'], blockedWeekdays: [], blockedDates: [], linia: 'A', agreement: 'tercer' });
   return s;
 }
 async function finish(page, count = '3') {

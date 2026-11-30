@@ -14,3 +14,10 @@ test('index.html asset versions match the current file hashes', async () => {
     assert.equal(version, hash, `${file} needs ?v=${hash} in index.html`);
   }
 });
+// The worker is loaded by app.mjs, not index.html, and browsers may otherwise run a cached old copy.
+test('app.mjs versions the scheduler worker with its current hash', async () => {
+  const app = await readFile(new URL('../app.mjs', import.meta.url), 'utf8');
+  const hash = createHash('sha256').update(await readFile(new URL('../scheduler.worker.mjs', import.meta.url))).digest('hex').slice(0, 12);
+  assert.match(app, new RegExp(`const WORKER_VERSION = '${hash}';`), `app.mjs needs WORKER_VERSION = '${hash}'`);
+  assert.match(app, /scheduler\.worker\.mjs\?v=\$\{WORKER_VERSION\}/);
+});

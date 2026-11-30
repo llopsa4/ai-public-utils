@@ -18,6 +18,14 @@ button.slot-line{width:100%;min-height:44px;text-align:left;font-weight:400;bord
 .move-cursor{position:fixed;top:0;left:0;pointer-events:none;z-index:100;background:var(--primary);color:white;border-radius:6px;padding:8px 12px;font-size:12px;box-shadow:0 3px 12px #0003}
 .day-cell.overstaffed,.day-cell.overstaffed:hover{background:#8b2933}
 .coverage-warning{font-size:10px;font-weight:750;color:var(--danger)}
+.pool-suggestion{display:block;font-size:10px;line-height:1.25;font-weight:650;color:#5b3f00;background:#fff4d6;border:1px dashed #b98a1c;border-radius:6px;padding:3px 4px;margin:3px 0}
+.pool-suggestion p{margin:0 0 4px}.pool-suggestion button{display:block;margin:3px 0;text-align:left}
+.contract-missing{color:var(--danger);font-weight:700}
+.extra-duties input{max-width:110px}.extra-duties small{display:block;font-weight:400;margin-top:4px;font-size:11px}.extra-duties input[aria-invalid]{border-color:var(--danger)}
+.setup-saved{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#e3f3ea;border:1px solid #6fae8a;color:#174c2f;font-size:13px;font-weight:650}
+.nth-grid{display:grid;grid-template-columns:minmax(72px,1fr) repeat(5,minmax(32px,44px));gap:2px 4px;align-items:center}.nth-head{font-size:11px;font-weight:650;text-align:center;color:var(--muted)}.nth-day{font-size:12px}.nth-cell{display:flex;justify-content:center;align-items:center;min-height:32px;cursor:pointer}.nth-cell input{width:18px;height:18px;margin:0}
+.picker-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.picker-nav strong{display:inline-block;font-size:13px}.picker-nav strong::first-letter{text-transform:uppercase}.picker-nav button{min-width:36px;min-height:36px;font-size:16px}
+.contract-choices .checkbox-list{flex-direction:column;align-items:stretch}
 .participant-edit-actions{display:grid;gap:8px;grid-column:1/-1}.participant-edit-actions button{width:100%;white-space:normal}
 .assignment-actions{display:flex;gap:8px;flex-wrap:wrap}.assignment-actions button{flex:1;min-width:140px}.assignment-pending{line-height:1.5}
 @media(max-width:1100px){.move-entry{flex-wrap:wrap}.move-entry .slot-name{flex-basis:100%;order:-1;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}.move-controls{align-items:flex-start;flex-wrap:wrap}}
@@ -70,5 +78,10 @@ button.slot-line{width:100%;min-height:44px;text-align:left;font-weight:400;bord
   .print-shift.pending{color:#63717b;border-style:dashed;background:#ffffff75}.print-shift.conflict{border-color:#8b2933}.print-exception{font-weight:700;color:#8b2933}
   .print-day.busy-day .print-shift{font-size:7.2px;padding:.25mm .65mm;margin-top:.3mm}.print-day.busy-day .print-kind{font-size:6.8px}
   .print-coverage-warning{font-size:6.8px;line-height:1.15;margin-bottom:.5mm}
+  .print-suggestion{font-size:6.6px;line-height:1.15;margin-top:.5mm;padding:.3mm .6mm;border:1px dashed #8a6510;border-radius:1mm;color:#4a3300;background:#fff7e0}
   .print-footer{margin:0;padding-top:1.5mm;border-color:#dfe5e9;display:flex;justify-content:space-between;gap:4mm;font-size:7px;line-height:1.3;color:#5d6a75}
 }
+
+.manual-tag{flex-shrink:0;margin-left:auto;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;border:1px solid currentColor;border-radius:3px;padding:0 3px;opacity:.75}
+.print-manual{margin-left:3px;font-size:7px;font-weight:700;text-transform:uppercase;border:1px solid currentColor;border-radius:2px;padding:0 2px}
+.slot-line:has(.manual-tag){flex-wrap:wrap}.slot-line:has(.manual-tag) .slot-name{flex:1 1 45px}

@@ -1,12 +1,17 @@
-import { STORAGE_KEY, WEEKDAYS, HOURS, pad, todayMonth, emptyState, newMonth, monthDates, weekday, shiftMonth, holiday, slotsForDate, slotsForMonth, slotKey, participantCode, totals, nearbyAssignments, ruleIssues, structuralIssues, audit, serialize, parseBackup, anonymousState,
-  coverageStatus, movedAssignments, moveTargets, exclusiveKinds, holidayDutyLimit } from './core.mjs';
+import { STORAGE_KEY, WEEKDAYS, HOURS, pad, todayMonth, emptyState, newMonth, monthDates, weekday, shiftMonth, holiday, slotsForDate, slotsForMonth, slotKey, participantCode, totals, nearbyAssignments, ruleIssues, structuralIssues, audit, serialize, parseBackup, serializeBackup, parseBackupFile, anonymousState,
+  coverageStatus, movedAssignments, moveTargets, exclusiveKinds, holidayDutyLimit, incompleteParticipants, INCOMPLETE_MESSAGE, LINIES, AGREEMENTS, poolSuggestions, poolRemaining, MONTHLY_HOLIDAY_HOURS, normalizeNthBlocks, ORDINALS, monthlyExcess, MAX_EXTRA_DUTIES } from './core.mjs';
 import { CITIES, HOLIDAY_DATA, cityById, findCity, cityYearAvailable, holidayDetails } from './holidays.mjs';
 
 const SEARCH_MS = 10000; // Generation budget; the status text is derived from it.
+const WORKER_VERSION = '3f3bfa63c897'; // First 12 SHA-256 characters of scheduler.worker.mjs.
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const names = new Map(); // Never include this map in persistence, backups, worker messages, or URLs.
+const names = new Map(); // Only exported backup files and printed PDFs may contain names: never storage, worker messages, or URLs.
+const AGREEMENT_LABELS = { tercer: 'Tercer acord', pacte: 'Pacte intern', acord50: 'Acord 50' };
+const contractLabel = p => p.linia && p.agreement ? `Línia ${p.linia} · ${AGREEMENT_LABELS[p.agreement]}` : 'Falta línia o acord';
+const extrasValid = draft => /^\d{1,2}$/.test(String(draft.extraDuties).trim()) && Number(draft.extraDuties) <= MAX_EXTRA_DUTIES;
+const contractComplete = p => LINIES.includes(p.linia) && AGREEMENTS.includes(p.agreement);
 const kindLabel = kind => ({ '24': '24 hores', day: 'Dia · 12 hores', night: 'Nit · 12 hores' }[kind]);
 const shortKind = kind => ({ '24': '24h', day: 'Dia', night: 'Nit' }[kind]);
 const timeLabel = kind => ({ '24': '09:00–09:00 +1', day: '09:00–21:00', night: '21:00–09:00 +1' }[kind]);
@@ -85,7 +90,7 @@ function save() {
   } catch {
     saveFailed = true;
     $('#save-status').textContent = 'No desat · exporta una còpia';
-    notify('L’emmagatzematge del navegador no està disponible o és ple. Exporta una còpia anònima abans de tancar aquesta pàgina.', true);
+    notify('L’emmagatzematge del navegador no està disponible o és ple. Exporta una còpia abans de tancar aquesta pàgina.', true);
   }
 }
 function render() {
@@ -97,39 +102,48 @@ function render() {
 }
 function renderParticipants() {
   $('#participant-count').textContent = state.participants.length;
-  $('#participants').innerHTML = state.participants.length ? state.participants.map(p => `<button class="participant-button ${p.id === selectedId ? 'active' : ''}" data-person="${p.id}" aria-haspopup="dialog" aria-controls="participant-dialog"><span>${escape(personLabel(p.id))}</span><small>${participantCode(p)}</small></button>`).join('') : '<p class="empty-state">Comença pel teu equip.<br>Afegeix participants i després defineix-ne la disponibilitat.</p>';
+  $('#participants').innerHTML = state.participants.length ? state.participants.map(p => `<button class="participant-button ${p.id === selectedId ? 'active' : ''}" data-person="${p.id}" aria-haspopup="dialog" aria-controls="participant-dialog"><span>${escape(personLabel(p.id))}</span><small>${participantCode(p)} · <span class="${contractComplete(p) ? '' : 'contract-missing'}">${escape(contractLabel(p))}</span></small></button>`).join('') : '<p class="empty-state">Comença pel teu equip.<br>Afegeix participants i després defineix-ne la disponibilitat.</p>';
 }
 function renderEditor() {
   const p = state.participants.find(p => p.id === selectedId);
   if (!p) { participantDraft = null; participantDirty = false; $('#participant-editor').innerHTML = ''; return; }
   $('#participant-title').textContent = `${participantCode(p)} · Paràmetres del participant`;
   if (!participantDraft || participantDraft.id !== p.id || participantDraft.month !== month) {
-    participantDraft = { id: p.id, month, name: names.get(p.id) || '', allowedKinds: [...p.allowedKinds], blockedWeekdays: [...p.blockedWeekdays],
-      blockedDates: p.blockedDates.filter(d => d.startsWith(month)).sort() };
+    participantDraft = { id: p.id, month, name: names.get(p.id) || '', linia: p.linia ?? null, agreement: p.agreement ?? null, allowedKinds: [...p.allowedKinds], blockedWeekdays: [...p.blockedWeekdays],
+      blockedDates: [...p.blockedDates].sort(), pickerMonth: month, blockedNthWeekdays: (p.blockedNthWeekdays ?? []).map(b => ({ ...b })), extraDuties: String(p.extraDuties ?? 0) };
     participantDirty = false;
   }
   const guided = setupPeople.length > 0;
   $('#participant-setup-progress').hidden = !guided;
-  $('#participant-setup-progress').textContent = guided ? `Participant ${setupPersonIndex + 1} de ${setupPeople.length}. Confirma per continuar o omet aquesta persona de moment.` : '';
+  $('#participant-setup-progress').textContent = guided ? `Participant ${setupPersonIndex + 1} de ${setupPeople.length}. Tria la línia i l’acord i confirma per continuar.` : '';
   const draft = participantDraft;
   const shiftChoice = kind => `<label class="checkbox-label"><input type="checkbox" data-kind="${kind}" ${draft.allowedKinds.includes(kind) ? 'checked' : ''} ${(kind === '24' ? draft.allowedKinds.some(k => k !== '24') : draft.allowedKinds.includes('24')) ? 'disabled' : ''}>${kindLabel(kind)}</label>`;
   $('#participant-editor').innerHTML = `<form class="participant-editor" id="participant-form">
     <h3>${participantCode(p)} · Disponibilitat</h3>
-    <label>Nom · només en aquesta sessió<input id="person-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" value="${escape(draft.name)}" placeholder="Participant ${p.code}"></label>
+    <label>Nom · es desa només a les còpies que exportis<input id="person-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" value="${escape(draft.name)}" placeholder="Participant ${p.code}"></label>
     <fieldset><legend>Tipus de torn permesos</legend><div class="shift-families" aria-describedby="shift-choice-hint"><div class="shift-family"><p class="shift-family-title">Guàrdia de 24 hores</p><div class="checkbox-list">${shiftChoice('24')}</div></div><div class="shift-family"><p class="shift-family-title">Guàrdies de 12 hores</p><div class="checkbox-list">${shiftChoice('day')}${shiftChoice('night')}</div></div></div><p class="muted" id="shift-choice-hint">Desmarca l’opció actual per canviar entre 24 h i 12 h. Es poden seleccionar dia i nit alhora. Límit mensual en festius: una guàrdia de 24 h o dues de 12 h en dies diferents.</p></fieldset>
+    <fieldset class="contract-choices"><legend>Línia i acord · obligatori</legend><div class="shift-families"><div class="shift-family"><p class="shift-family-title">Línia</p><div class="checkbox-list">${LINIES.map(l => `<label class="checkbox-label"><input type="radio" name="linia" data-linia="${l}" ${draft.linia === l ? 'checked' : ''}>Línia ${l}</label>`).join('')}</div></div><div class="shift-family"><p class="shift-family-title">Acord</p><div class="checkbox-list">${AGREEMENTS.map(a => `<label class="checkbox-label"><input type="radio" name="agreement" data-agreement="${a}" ${draft.agreement === a ? 'checked' : ''}>${AGREEMENT_LABELS[a]}</label>`).join('')}</div></div></div><p class="muted">La línia B només pot coincidir amb persones de la línia A. Tercer acord: 3 dies laborables i 24 h de festius al mes. Pacte intern: igual, amb 48 h extra de festius a l’any si cal. Acord 50: 2 dies laborables i 24 h de festius al mes, només en diumenge.</p></fieldset>
+    <label class="extra-duties">Guàrdies extra al mes · qualsevol tipus<input id="extra-duties" type="number" inputmode="numeric" min="0" max="${MAX_EXTRA_DUTIES}" step="1" value="${escape(draft.extraDuties)}" aria-describedby="extra-duties-hint"><small id="extra-duties-hint" class="muted">Guàrdies que pot fer cada mes per sobre dels límits del seu acord (laborables o festius, de 24 h o de 12 h). Les altres normes es mantenen. La generació automàtica només les fa servir si ningú més pot cobrir la plaça. De 0 a ${MAX_EXTRA_DUTIES}.</small></label>
     <fieldset><legend>Dies de la setmana bloquejats · cada mes</legend><div class="checkbox-list weekday-choices">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="checkbox-label"><input type="checkbox" data-weekday="${d}" ${draft.blockedWeekdays.includes(d) ? 'checked' : ''}>${WEEKDAYS[d]}</label>`).join('')}</div></fieldset>
+    <fieldset class="nth-weekdays"><legend>Setmanes concretes del mes · cada mes</legend><p class="muted">Bloqueja només algunes setmanes d’un dia, per exemple el 2n, 3r i 4t dimarts de cada mes.</p><div class="nth-grid" role="group" aria-label="Setmanes concretes bloquejades"><span aria-hidden="true"></span>${[1, 2, 3, 4, 5].map(n => `<span class="nth-head" aria-hidden="true">${ORDINALS[n]}</span>`).join('')}${[1, 2, 3, 4, 5, 6, 0].map(d => `<span class="nth-day">${WEEKDAYS[d]}</span>${[1, 2, 3, 4, 5].map(n => `<label class="nth-cell"><input type="checkbox" data-nth-weekday="${d}" data-nth="${n}" ${draft.blockedNthWeekdays.some(b => b.weekday === d && b.nth === n) ? 'checked' : ''} aria-label="${ORDINALS[n]} ${WEEKDAYS[d].toLowerCase()} de cada mes"></label>`).join('')}`).join('')}</div></fieldset>
     ${blockedDatePicker(draft)}
-    <p id="participant-edit-status" class="muted" role="status">${participantDirty ? 'Canvis sense confirmar. Confirma’ls per aplicar-los.' : 'Els canvis només s’apliquen després de confirmar-los. Els noms només es mantenen en aquesta sessió.'}</p>
-    <div class="participant-edit-actions"><button type="submit" class="primary" id="confirm-participant" ${participantDirty || guided ? '' : 'disabled'}>${guided ? 'Confirma i continua' : 'Confirma els canvis del participant'}</button><button type="button" id="cancel-participant">${guided ? 'Omet de moment' : 'Cancel·la els canvis'}</button></div>
+    <p id="participant-edit-status" class="muted" role="status">${participantDirty ? 'Canvis sense confirmar. Confirma’ls per aplicar-los.' : (contractComplete(draft) ? 'Els canvis només s’apliquen després de confirmar-los. Els noms no es desen al navegador.' : 'Tria la línia i l’acord abans de confirmar.')}</p>
+    <div class="participant-edit-actions"><button type="submit" class="primary" id="confirm-participant" ${(participantDirty || guided) && contractComplete(draft) ? '' : 'disabled'}>${guided ? 'Confirma i continua' : 'Confirma els canvis del participant'}</button><button type="button" id="cancel-participant" ${guided ? 'hidden' : ''}>Cancel·la els canvis</button></div>
     <button type="button" class="danger remove-person" id="remove-person" ${guided ? 'hidden' : ''}>Elimina el participant</button>
   </form>`;
 }
 
+const PICKER_MIN = '1900-01', PICKER_MAX = '2200-12';
+function blockedDateCount(draft) {
+  const shown = draft.blockedDates.filter(d => d.startsWith(draft.pickerMonth)).length;
+  const upcoming = draft.blockedDates.filter(d => d >= currentToday()).length;
+  return `${shown} ${shown === 1 ? 'data bloquejada' : 'dates bloquejades'} aquest mes · ${upcoming} a partir d’avui en total`;
+}
 function blockedDatePicker(draft) {
-  const dates = monthDates(draft.month), selected = new Set(draft.blockedDates);
+  const shownMonth = draft.pickerMonth, dates = monthDates(shownMonth), selected = new Set(draft.blockedDates);
   const offset = (weekday(dates[0]) + 6) % 7;
-  const first = draft.blockedDates[0] ?? dates[0];
-  return `<fieldset class="blocked-date-picker"><legend>Dates bloquejades · ${escape(monthTitle(draft.month))}</legend><div class="blocked-date-weekdays" aria-hidden="true">${['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'].map(d => `<span>${d}</span>`).join('')}</div><div class="blocked-date-grid" role="group" aria-label="Tria les dates bloquejades de ${escape(monthTitle(draft.month))}">${'<span aria-hidden="true"></span>'.repeat(offset)}${dates.map(date => `<button type="button" class="blocked-date ${selected.has(date) ? 'selected' : ''} ${[0, 6].includes(weekday(date)) ? 'weekend' : ''}" data-block-date="${date}" aria-pressed="${selected.has(date)}" aria-label="${escape(dateTitle(date))}, ${selected.has(date) ? 'bloquejada' : 'no seleccionada'}" tabindex="${date === first ? 0 : -1}">${Number(date.slice(-2))}</button>`).join('')}</div><p class="muted" id="blocked-date-count">${selected.size} ${selected.size === 1 ? 'data seleccionada' : 'dates seleccionades'}</p><p id="blocked-hint" class="muted">Selecciona les dates que vols bloquejar aquest mes. Torna-les a seleccionar per desbloquejar-les. Les restriccions per dia de la setmana s’apliquen per separat.</p></fieldset>`;
+  const first = draft.blockedDates.find(d => d.startsWith(shownMonth)) ?? dates[0];
+  return `<fieldset class="blocked-date-picker"><legend>Dates bloquejades · qualsevol mes</legend><div class="picker-nav"><button type="button" class="small" data-picker-nav="-1" aria-label="Mes anterior" ${shownMonth <= PICKER_MIN ? 'disabled' : ''}>‹</button><strong id="picker-month" aria-live="polite">${escape(monthTitle(shownMonth))}</strong><button type="button" class="small" data-picker-nav="1" aria-label="Mes següent" ${shownMonth >= PICKER_MAX ? 'disabled' : ''}>›</button></div><div class="blocked-date-weekdays" aria-hidden="true">${['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'].map(d => `<span>${d}</span>`).join('')}</div><div class="blocked-date-grid" role="group" aria-label="Tria les dates bloquejades de ${escape(monthTitle(shownMonth))}">${'<span aria-hidden="true"></span>'.repeat(offset)}${dates.map(date => `<button type="button" class="blocked-date ${selected.has(date) ? 'selected' : ''} ${[0, 6].includes(weekday(date)) ? 'weekend' : ''}" data-block-date="${date}" aria-pressed="${selected.has(date)}" aria-label="${escape(dateTitle(date))}, ${selected.has(date) ? 'bloquejada' : 'no seleccionada'}" tabindex="${date === first ? 0 : -1}">${Number(date.slice(-2))}</button>`).join('')}</div><p class="muted" id="blocked-date-count">${blockedDateCount(draft)}</p><p id="blocked-hint" class="muted">Fes servir les fletxes per anar a qualsevol mes i any. Selecciona les dates per bloquejar-les i torna-les a seleccionar per desbloquejar-les. Res no s’aplica fins que confirmes el participant.</p></fieldset>`;
 }
 
 function discardParticipantDraft() {
@@ -152,7 +166,9 @@ function renderCalendar(proposal = null) {
   const targets = moving ? moveTargets(state, month, moving.key) : [];
   const targetKeys = new Set(targets.map(slotKey));
   const cells = Array.from({ length: offset }, () => '<div class="empty-cell" aria-hidden="true"></div>');
+  const suggestions = proposal || individual ? [] : poolSuggestions(state, month);
   for (const date of dates) {
+    const dateSuggestions = suggestions.filter(s => s.date === date);
     const holidayInfo = holidayDetails(date, config);
     const holidayBadge = holidayInfo.label && holidayInfo.label !== 'Cap de setmana' ? `<span class="holiday-tag ${holidayInfo.local ? 'local' : holidayInfo.general ? 'public' : 'other'}">${escape(holidayInfo.label)}</span>` : '';
     const daySlots = slotsForDate(date, config).flatMap(s =>
@@ -166,8 +182,8 @@ function renderCalendar(proposal = null) {
       const a = assigned.find(a => slotKey(a) === slotKey(s));
       const key = slotKey(s), target = targetKeys.has(key);
       if (individual && !target && (!a || a.participantId !== calendarParticipantId)) return '';
-      const content = `<span class="slot-kind">${shortKind(s.kind)}</span><span class="slot-name">${a ? escape(personLabel(a.participantId)) : target ? 'Mou aquí' : 'Sense cobrir'}</span>`;
-      const label = `${dateTitle(date)}, ${kindLabel(s.kind)}, plaça ${s.seat + 1}`;
+      const content = `<span class="slot-kind">${shortKind(s.kind)}</span><span class="slot-name">${a ? escape(personLabel(a.participantId)) : target ? 'Mou aquí' : 'Sense cobrir'}</span>${a?.manual ? '<span class="manual-tag">manual</span>' : ''}`;
+      const label = `${dateTitle(date)}, ${kindLabel(s.kind)}, plaça ${s.seat + 1}${a?.manual ? ', guàrdia manual' : ''}`;
       if (a) return `<button type="button" class="slot-line move-entry ${issueKeys.has(key) ? 'conflict' : ''} ${moving?.key === key ? 'move-source' : ''}" data-move="${key}" ${worker || moving ? 'disabled' : ''} aria-haspopup="dialog" aria-controls="assignment-dialog" aria-label="${escape(`Opcions de l’assignació: ${personLabel(a.participantId)}, ${label}`)}">${content}<span class="move-hint" aria-hidden="true">↔</span></button>`;
       if (target) return `<button type="button" class="slot-line pending drop-target" data-drop="${key}" aria-label="${escape(`Mou aquí: ${label}`)}">${content}</button>`;
       return `<span class="slot-line pending">${content}</span>`;
@@ -175,7 +191,7 @@ function renderCalendar(proposal = null) {
     const dayCobert = daySlots.filter(s => assigned.some(a => slotKey(a) === slotKey(s))).length;
     const staleLines = stale.map(a => `<button type="button" class="slot-line move-entry conflict" data-move="${slotKey(a)}" ${worker || moving ? 'disabled' : ''} aria-haspopup="dialog" aria-controls="assignment-dialog" aria-label="${escape(`Opcions de l’assignació: ${personLabel(a.participantId)}, ${kindLabel(a.kind)} incompatible, ${dateTitle(date)}`)}"><span class="slot-kind">${shortKind(a.kind)}</span><span class="slot-name">${escape(personLabel(a.participantId))}</span><span class="move-hint" aria-hidden="true">↔</span></button>`).join('');
     const { missing: unfilled, overstaffed } = coverageStatus(date, assigned);
-    cells.push(`<div class="day-cell ${holidayInfo.weekend ? 'weekend' : ''} ${holiday(date, config) ? 'holiday' : ''} ${holidayInfo.local ? 'local-holiday' : ''} ${holidayInfo.general ? 'public-holiday' : ''} ${individual ? `participant-day ${workday ? 'participant-workday' : ''}` : `${unfilled ? 'unfilled' : overstaffed ? '' : 'covered'} ${overstaffed ? 'overstaffed' : ''}`} ${date === currentToday() ? 'today' : ''}" data-date="${date}"><button type="button" class="date-row date-open" ${worker || moving ? 'disabled' : ''} aria-label="${escape(`Obre ${dateTitle(date)}`)}, ${escape(holidayInfo.name || 'dia laborable')}, ${individual ? `${visibleAssigned.length} guàrdies de ${escape(personLabel(calendarParticipantId))}` : `${dayCobert} de ${daySlots.length} places cobertes${unfilled ? ', falta cobertura' : ''}${overstaffed ? ', excés de personal o cobertura solapada' : ''}`}${stale.length ? ', cal revisar assignacions incompatibles' : ''}"><span class="date-number">${Number(date.slice(-2))}</span><span class="date-mode">${individual ? workday ? 'De guàrdia' : 'Sense guàrdia' : unfilled ? 'Cal cobrir' : 'Cobert'}</span></button>${holidayBadge}${!individual && overstaffed ? '<span class="coverage-warning">Excés de personal / cobertura solapada</span>' : ''}${lines}${stale.length ? `<span class="slot-line conflict">${stale.length} ${stale.length === 1 ? 'incompatible' : 'incompatibles'}</span>${staleLines}` : ''}</div>`);
+    cells.push(`<div class="day-cell ${holidayInfo.weekend ? 'weekend' : ''} ${holiday(date, config) ? 'holiday' : ''} ${holidayInfo.local ? 'local-holiday' : ''} ${holidayInfo.general ? 'public-holiday' : ''} ${individual ? `participant-day ${workday ? 'participant-workday' : ''}` : `${unfilled ? 'unfilled' : overstaffed ? '' : 'covered'} ${overstaffed ? 'overstaffed' : ''}`} ${date === currentToday() ? 'today' : ''}" data-date="${date}"><button type="button" class="date-row date-open" ${worker || moving ? 'disabled' : ''} aria-label="${escape(`Obre ${dateTitle(date)}`)}, ${escape(holidayInfo.name || 'dia laborable')}, ${individual ? `${visibleAssigned.length} guàrdies de ${escape(personLabel(calendarParticipantId))}` : `${dayCobert} de ${daySlots.length} places cobertes${unfilled ? ', falta cobertura' : ''}${overstaffed ? ', excés de personal o cobertura solapada' : ''}`}${stale.length ? ', cal revisar assignacions incompatibles' : ''}"><span class="date-number">${Number(date.slice(-2))}</span><span class="date-mode">${individual ? workday ? 'De guàrdia' : 'Sense guàrdia' : unfilled ? 'Cal cobrir' : 'Cobert'}</span></button>${holidayBadge}${!individual && overstaffed ? '<span class="coverage-warning">Excés de personal / cobertura solapada</span>' : ''}${dateSuggestions.length ? `<span class="pool-suggestion">${escape(suggestionText(dateSuggestions))}</span>` : ''}${lines}${stale.length ? `<span class="slot-line conflict">${stale.length} ${stale.length === 1 ? 'incompatible' : 'incompatibles'}</span>${staleLines}` : ''}</div>`);
   }
   while (cells.length % 7) cells.push('<div class="empty-cell" aria-hidden="true"></div>');
   $('#month-grid').innerHTML = cells.join('');
@@ -195,7 +211,14 @@ function renderCalendar(proposal = null) {
 function renderTotals() {
   const t = totals(state, month), values = Object.values(t), hours = values.map(v => v.hours);
   $('#balance-note').textContent = values.length ? `${Math.min(...hours)}–${Math.max(...hours)} hores per persona` : 'Encara no hi ha participants';
-  $('#workloads').innerHTML = state.participants.map(p => `<tr><td>${escape(personLabel(p.id))} <small class="muted">${participantCode(p)}</small></td><td><strong>${t[p.id].hours}</strong></td><td class="${t[p.id].holidayHours > 24 ? 'over-limit' : ''}">${t[p.id].holidays} / ${holidayDutyLimit(p)}<br><small>${t[p.id].holidayHours} / 24h</small></td><td class="${t[p.id].ordinary > 3 ? 'over-limit' : ''}">${t[p.id].ordinary}</td><td>${t[p.id].weekends}</td></tr>`).join('') || '<tr><td colspan="5">Afegeix participants per veure la càrrega de treball.</td></tr>';
+  const assignments = state.months[month]?.assignments ?? [];
+  $('#workloads').innerHTML = state.participants.map(p => {
+    // Red only for what neither the monthly extras nor (for Pacte intern) the yearly pool cover.
+    const excess = monthlyExcess(state, p, month, assignments);
+    const holidayOver = excess.holidayUncoveredHours > 0 && p.agreement !== 'pacte';
+    const extras = p.extraDuties ? `<br><small>Extra: ${excess.extrasUsed} / ${p.extraDuties} guàrdies</small>` : '';
+    return `<tr><td>${escape(personLabel(p.id))} <small class="muted">${participantCode(p)}</small>${extras}</td><td><strong>${t[p.id].hours}</strong></td><td class="${holidayOver ? 'over-limit' : ''}">${t[p.id].holidays} / ${holidayDutyLimit(p)}<br><small>${t[p.id].holidayHours} / ${MONTHLY_HOLIDAY_HOURS}h</small>${p.agreement === 'pacte' ? `<br><small>Extra anual: ${poolRemaining(state, p.id, month.slice(0, 4))} h disponibles</small>` : ''}</td><td class="${excess.ordinaryUncovered > 0 ? 'over-limit' : ''}">${t[p.id].ordinary} / ${p.agreement === 'acord50' ? 2 : 3}</td><td>${t[p.id].weekends}</td></tr>`;
+  }).join('') || '<tr><td colspan="5">Afegeix participants per veure la càrrega de treball.</td></tr>';
 }
 function renderIssues() {
   const config = state.months[month], assignments = config.assignments;
@@ -205,6 +228,8 @@ function renderIssues() {
   const holidaySeats = holidayDates * 2;
   const lines = [];
   if (state.cityId && !cityYearAvailable(state.cityId, month.slice(0, 4))) lines.push(`<li class="warning">Les dades oficials de festius locals i generals del ${month.slice(0, 4)} no estan disponibles. Afegeix els festius manualment abans de generar.</li>`);
+  const incomplete = incompleteParticipants(state);
+  if (incomplete.length) lines.push(`<li class="warning">${INCOMPLETE_MESSAGE} Falten: ${incomplete.map(p => escape(personLabel(p.id))).join(', ')}. Selecciona cada participant per completar-ho.</li>`);
   const eligible = state.participants.filter(p => exclusiveKinds(p.allowedKinds).length).length;
   if (eligible < holidaySeats) lines.push(`<li class="warning">${holidayDates} festius requereixen almenys ${holidaySeats} participants amb un límit de 24 hores en festius cadascun (una guàrdia de 24 hores o dues de 12 hores en dies diferents). Equip actual amb permisos de torn: ${eligible}. La disponibilitat i els permisos de dia/nit poden requerir més participants.</li>`);
   if (missing.length) lines.push(`<li>Queden ${missing.length} places de torn sense cobrir en ${new Set(missing.map(s => s.date)).size} dies. Obre un dia per revisar les persones disponibles.</li>`);
@@ -215,6 +240,12 @@ function renderIssues() {
   if (hours.length && Math.max(...hours) - Math.min(...hours) > 24) lines.push('<li class="warning">Les càrregues de treball difereixen més de 24 hores. Revisa la disponibilitat o genera una altra proposta per equilibrar-les.</li>');
   if (!state.months[shiftMonth(month, -1)] || !state.months[shiftMonth(month, 1)]) lines.push('<li>Les comprovacions de descans inclouen tots els mesos adjacents desats. Els mesos no desats no tenen assignacions conegudes.</li>');
   $('#issues').innerHTML = lines.length ? `<ul class="issue-list">${lines.join('')}</ul>` : '<p class="muted">Totes les places estan cobertes. No s’ha trobat cap conflicte.</p>';
+}
+// Pacte intern yearly-extra suggestions are derived from the saved schedule, never from previews.
+function suggestionsFor(date, seat = null) { return poolSuggestions(state, month).filter(s => s.date === date && (seat === null || s.seat === seat)); }
+function suggestionText(list) {
+  const people = [...new Map(list.flatMap(s => s.candidates).map(c => [c.participantId, c])).values()];
+  return people.length ? `Hores extra anuals (pacte intern): ${people.map(c => `${personLabel(c.participantId)} (${c.remaining} h)`).join(', ')}` : 'Cap candidat Pacte intern disponible';
 }
 function changed() { save(); render(); if (openDate && $('#day-dialog').open) renderDay(); }
 // Rules only reach adjacent months (see nearbyAssignments in core.mjs).
@@ -239,10 +270,17 @@ function renderDay() {
       const structural = structuralIssues(state, month, candidate, others);
       const rules = ruleIssues(state, month, candidate, others);
       return `<option value="${p.id}" ${p.id === selected ? 'selected' : ''} ${structural.length ? 'disabled' : ''}>${escape(personLabel(p.id))} (${participantCode(p)})${structural.length ? ' · ja treballa aquest dia' : rules.length ? ` · ${rules.length} restricció(ns)` : ''}</option>`;
-    }).join('')}</select></label></div><p class="assignment-pending muted" role="status">${pending ? 'Selecció pendent. Confirma per aplicar-la.' : 'Selecciona un participant i confirma.'}</p><div class="assignment-actions"><button type="button" class="primary" data-confirm-assign="${s.kind}/${s.seat}" ${pending ? '' : 'disabled'}>Confirma l’assignació</button><button type="button" data-cancel-assign="${s.kind}/${s.seat}" ${pending ? '' : 'disabled'}>Cancel·la la selecció</button></div><div class="assignment-meta"><span>${timeLabel(s.kind)}</span></div>${holiday(openDate, config) && s.kind !== 'night' ? `<button class="small" data-${s.kind === '24' ? 'split' : 'merge'}="${s.seat}">${s.kind === '24' ? 'Divideix en torns de dia i de nit' : 'Usa una guàrdia de 24 hores'}</button>` : ''}${warnings.length ? `<p class="assignment-warnings">${warnings.map(i => escape(i.message)).join(' · ')}${a?.override ? ' · excepció manual confirmada' : ''}</p>` : ''}</div>`;
+    }).join('')}</select></label></div><p class="assignment-pending muted" role="status">${pending ? 'Selecció pendent. Confirma per aplicar-la.' : 'Selecciona un participant i confirma.'}</p><div class="assignment-actions"><button type="button" class="primary" data-confirm-assign="${s.kind}/${s.seat}" ${pending ? '' : 'disabled'}>Confirma l’assignació</button><button type="button" data-cancel-assign="${s.kind}/${s.seat}" ${pending ? '' : 'disabled'}>Cancel·la la selecció</button></div><div class="assignment-meta"><span>${timeLabel(s.kind)}</span></div>${a ? '' : suggestionButtons(s)}${holiday(openDate, config) && s.kind !== 'night' ? `<button class="small" data-${s.kind === '24' ? 'split' : 'merge'}="${s.seat}">${s.kind === '24' ? 'Divideix en torns de dia i de nit' : 'Usa una guàrdia de 24 hores'}</button>` : ''}${warnings.length ? `<p class="assignment-warnings">${warnings.map(i => escape(i.message)).join(' · ')}${a?.override ? ' · excepció manual confirmada' : ''}</p>` : ''}</div>`;
   }).join('') + config.assignments.filter(a => a.date === openDate && !slots.some(s => slotKey(s) === slotKey(a))).map(a => `<div class="assignment-editor stale-assignment"><p>Assignació incompatible (${kindLabel(a.kind)}): ${escape(personLabel(a.participantId))}. El tipus de torn d’aquest dia ha canviat.</p><button class="danger" data-stale="${a.kind}/${a.seat}">Elimina l’assignació incompatible</button></div>`).join('');
 }
 
+function suggestionButtons(slot) {
+  const place = suggestionsFor(slot.date, slot.seat)[0];
+  if (!place) return '';
+  if (!place.candidates.length) return '<p class="pool-suggestion">Cap candidat Pacte intern disponible per a aquesta plaça.</p>';
+  const fits = place.candidates.filter(c => c.kind === slot.kind), others = place.candidates.filter(c => c.kind !== slot.kind);
+  return `<div class="pool-suggestion"><p>Suggeriments amb hores extra anuals (pacte intern):</p>${fits.map(c => `<button type="button" class="small" data-suggest="${slot.kind}/${slot.seat}" data-person="${c.participantId}">Assigna amb hores extra anuals: ${escape(personLabel(c.participantId))} · ${c.remaining} h</button>`).join('')}${others.length ? `<p class="muted">${others.map(c => `${escape(personLabel(c.participantId))} (${kindLabel(c.kind)})`).join(', ')}: cal ${slot.kind === '24' ? 'dividir la plaça en dia i nit' : 'una guàrdia de 24 hores'}.</p>` : ''}</div>`;
+}
 function addParticipants(count) {
   for (let i = 0; i < count; i++) {
     const p = { id: crypto.randomUUID(), code: state.nextCode++, allowedKinds: ['24'], blockedWeekdays: [], blockedDates: [] };
@@ -266,12 +304,12 @@ $('#participants').addEventListener('click', event => {
 });
 $('#participant-dialog').addEventListener('close', () => {
   if ($('#participant-dialog').open) return;
-  participantDraft = null; participantDirty = false;
+  participantDraft = null; participantDirty = false; clearSetupSaved();
   if (setupPeople.length) {
     const finished = setupPersonIndex >= setupPeople.length;
     if (finished) { setupPeople = []; setupPersonIndex = 0; }
     renderEditor(); renderSetup(finished ? 'ready' : 'choice');
-    $('#setup-dialog').showModal(); $('#setup-generate').focus(); return;
+    $('#setup-dialog').showModal(); $(setupReadyToGenerate() ? '#setup-generate' : '#setup-edit-people').focus(); return;
   }
   renderEditor();
   if ($('#setup-dialog').open) return;
@@ -287,6 +325,8 @@ function updateParticipantDraft(event) {
     }
   }
   participantDraft.name = $('#person-name').value;
+  participantDraft.linia = $('#participant-editor [data-linia]:checked')?.dataset.linia ?? null;
+  participantDraft.agreement = $('#participant-editor [data-agreement]:checked')?.dataset.agreement ?? null;
   participantDraft.allowedKinds = [...$('#participant-editor').querySelectorAll('[data-kind]:checked')].map(el => el.dataset.kind);
   for (const input of $('#participant-editor').querySelectorAll('[data-kind]')) {
     input.disabled = input.dataset.kind === '24'
@@ -294,11 +334,14 @@ function updateParticipantDraft(event) {
       : participantDraft.allowedKinds.includes('24');
   }
   participantDraft.blockedWeekdays = [...$('#participant-editor').querySelectorAll('[data-weekday]:checked')].map(el => Number(el.dataset.weekday));
+  participantDraft.blockedNthWeekdays = [...$('#participant-editor').querySelectorAll('[data-nth-weekday]:checked')].map(el => ({ weekday: Number(el.dataset.nthWeekday), nth: Number(el.dataset.nth) }));
   participantDirty = true;
   // A participant with no shift type could never be assigned, so confirmation needs at least one.
-  const noShift = !participantDraft.allowedKinds.length;
-  $('#confirm-participant').disabled = noShift; $('#cancel-participant').disabled = false;
-  $('#participant-edit-status').textContent = noShift ? 'Tria almenys un tipus de torn abans de confirmar.' : 'Canvis sense confirmar. Confirma’ls per aplicar-los.';
+  participantDraft.extraDuties = $('#extra-duties').value;
+  const noShift = !participantDraft.allowedKinds.length, noContract = !contractComplete(participantDraft), badExtras = !extrasValid(participantDraft);
+  $('#confirm-participant').disabled = noShift || noContract || badExtras; $('#cancel-participant').disabled = false;
+  $('#extra-duties').toggleAttribute('aria-invalid', badExtras);
+  $('#participant-edit-status').textContent = noShift ? 'Tria almenys un tipus de torn abans de confirmar.' : noContract ? 'Tria la línia i l’acord abans de confirmar.' : badExtras ? `Les guàrdies extra han de ser un nombre enter de 0 a ${MAX_EXTRA_DUTIES}.` : 'Canvis sense confirmar. Confirma’ls per aplicar-los.';
 }
 $('#participant-editor').addEventListener('input', updateParticipantDraft);
 $('#participant-editor').addEventListener('change', updateParticipantDraft);
@@ -310,21 +353,47 @@ $('#participant-editor').addEventListener('submit', event => {
     $('#participant-edit-status').textContent = 'Tria almenys un tipus de torn. No s’ha aplicat cap canvi al participant.';
     $('#participant-editor [data-kind]:not(:disabled)')?.focus(); return;
   }
-  if (participantDraft.blockedDates.some(date => !monthDates(month).includes(date))) {
-    $('#participant-edit-status').textContent = 'Tria dates del mes mostrat. No s’ha aplicat cap canvi al participant.';
+  if (!contractComplete(participantDraft)) {
+    $('#participant-edit-status').textContent = 'Tria la línia i l’acord. No s’ha aplicat cap canvi al participant.';
+    $('#participant-editor [data-linia]')?.focus(); return;
+  }
+  if (participantDraft.blockedDates.some(date => !/^\d{4}-\d{2}-\d{2}$/.test(date) || date.slice(0, 7) < PICKER_MIN || date.slice(0, 7) > PICKER_MAX || !monthDates(date.slice(0, 7)).includes(date))) {
+    $('#participant-edit-status').textContent = 'Hi ha dates bloquejades no vàlides. No s’ha aplicat cap canvi al participant.';
     $('.blocked-date-grid button').focus(); return;
   }
   names.set(p.id, participantDraft.name);
+  if (!extrasValid(participantDraft)) {
+    $('#participant-edit-status').textContent = `Les guàrdies extra han de ser un nombre enter de 0 a ${MAX_EXTRA_DUTIES}. No s’ha aplicat cap canvi al participant.`;
+    $('#extra-duties').focus(); return;
+  }
+  p.linia = participantDraft.linia; p.agreement = participantDraft.agreement;
+  const extras = Number(participantDraft.extraDuties);
+  if (extras > 0) p.extraDuties = extras; else delete p.extraDuties;
   p.allowedKinds = exclusiveKinds(participantDraft.allowedKinds);
   p.blockedWeekdays = [...participantDraft.blockedWeekdays];
-  p.blockedDates = [...p.blockedDates.filter(d => !d.startsWith(month)), ...new Set(participantDraft.blockedDates)].sort();
+  p.blockedDates = [...new Set(participantDraft.blockedDates)].sort();
+  const nthBlocks = normalizeNthBlocks(participantDraft.blockedNthWeekdays);
+  if (nthBlocks.length) p.blockedNthWeekdays = nthBlocks; else delete p.blockedNthWeekdays;
   participantDraft = null; participantDirty = false;
   changed();
-  if (setupPeople.length) { advanceSetupPerson(); return; }
+  if (setupPeople.length) {
+    const next = setupPersonIndex + 2;
+    showSetupSaved(`Participant ${setupPersonIndex + 1} de ${setupPeople.length} desat: ${personLabel(p.id)} · ${contractLabel(p)}.${next <= setupPeople.length ? ` Ara: participant ${next}.` : ''}`);
+    advanceSetupPerson(); return;
+  }
   $('#participant-dialog').close();
-  notify('Canvis del participant confirmats. Els noms només es mantenen en aquesta sessió.');
+  notify('Canvis del participant confirmats. Els noms no es desen al navegador; exporta una còpia per conservar-los.');
 });
 $('#participant-editor').addEventListener('click', event => {
+  const navButton = event.target.closest('[data-picker-nav]');
+  if (navButton && participantDraft) {
+    const next = shiftMonth(participantDraft.pickerMonth, Number(navButton.dataset.pickerNav));
+    if (next < PICKER_MIN || next > PICKER_MAX) return;
+    participantDraft.pickerMonth = next;
+    $('#participant-editor .blocked-date-picker').outerHTML = blockedDatePicker(participantDraft);
+    $(`#participant-editor [data-picker-nav="${navButton.dataset.pickerNav}"]`)?.focus();
+    return;
+  }
   const dateButton = event.target.closest('[data-block-date]');
   if (dateButton && participantDraft) {
     const date = dateButton.dataset.blockDate;
@@ -336,7 +405,7 @@ $('#participant-editor').addEventListener('click', event => {
     dateButton.setAttribute('aria-pressed', String(selected));
     dateButton.setAttribute('aria-label', `${dateTitle(date)}, ${selected ? 'bloquejada' : 'no seleccionada'}`);
     for (const button of $('#participant-editor').querySelectorAll('[data-block-date]')) button.tabIndex = button === dateButton ? 0 : -1;
-    $('#blocked-date-count').textContent = `${dates.size} ${dates.size === 1 ? 'data seleccionada' : 'dates seleccionades'}`;
+    $('#blocked-date-count').textContent = blockedDateCount(participantDraft);
     updateParticipantDraft(event); return;
   }
   if (event.target.id === 'cancel-participant') {
@@ -345,7 +414,7 @@ $('#participant-editor').addEventListener('click', event => {
     renderEditor(); $('#participant-dialog').close(); return;
   }
   if (event.target.id !== 'remove-person') return;
-  if (!confirm('Vols eliminar aquest participant i totes les seves assignacions de tots els mesos desats? No es pot desfer. Si cal, exporta abans una còpia anònima.')) return;
+  if (!confirm('Vols eliminar aquest participant i totes les seves assignacions de tots els mesos desats? No es pot desfer. Si cal, exporta abans una còpia.')) return;
   state.participants = state.participants.filter(p => p.id !== selectedId);
   for (const config of Object.values(state.months)) config.assignments = config.assignments.filter(a => a.participantId !== selectedId);
   names.delete(selectedId); participantDraft = null; participantDirty = false; selectedId = state.participants[0]?.id ?? null; changed();
@@ -558,6 +627,13 @@ $('#day-content').addEventListener('change', event => {
 $('#day-content').addEventListener('click', event => {
   const confirmButton = event.target.closest('[data-confirm-assign]');
   const cancelButton = event.target.closest('[data-cancel-assign]');
+  const suggest = event.target.closest('[data-suggest]');
+  if (suggest) {
+    // Suggestions only fill the pending selection; the usual confirmation still applies.
+    const [kind, seat] = suggest.dataset.suggest.split('/');
+    assignmentDrafts.set(slotKey({ date: openDate, kind, seat: Number(seat) }), suggest.dataset.person);
+    renderDay(); $(`#day-content [data-confirm-assign="${kind}/${seat}"]`)?.focus({ preventScroll: true }); return;
+  }
   if (confirmButton || cancelButton) handleAssignmentAction(confirmButton, cancelButton);
   else handlePlaceAction(event);
 });
@@ -572,7 +648,7 @@ function handleAssignmentAction(confirmButton, cancelButton) {
   const participantId = assignmentDrafts.get(key);
   const status = confirmButton.closest('.assignment-editor').querySelector('.assignment-pending');
   if (!participantId) { assignmentDrafts.delete(key); config.assignments = config.assignments.filter(a => slotKey(a) !== key); changed(); focusSelection(); return; }
-  const candidate = { ...slot, participantId, fixed: false, override: false };
+  const candidate = { ...slot, participantId, fixed: false, override: false, manual: true };
   const others = otherAssignments(slot);
   const structural = structuralIssues(state, month, candidate, others);
   if (structural.length) { status.textContent = `No aplicat: ${structural.join('. ')}.`; return; }
@@ -619,19 +695,28 @@ function finishSearch(stopped = false) {
   worker?.terminate(); worker = null;
   if (latestProposal) state.months[month].assignments = latestProposal.assignments;
   busy(false); changed();
-  $('#search-status').textContent = `${stopped ? 'Cerca aturada.' : 'Cerca finalitzada.'} ${latestProposal?.complete ? 'Totes les places cobertes.' : 'S’ha conservat la millor proposta; queden places sense cobrir.'} Revisa la càrrega de treball i les restriccions. Una cerca amb límit de temps no demostra que no hi hagi una proposta millor.`;
+  const kept = latestProposal?.kept ? ` S’han mantingut ${latestProposal.kept} ${latestProposal.kept === 1 ? 'guàrdia manual' : 'guàrdies manuals'}.` : '';
+  const dropped = latestProposal?.dropped ? ` S’han descartat ${latestProposal.dropped} ${latestProposal.dropped === 1 ? 'guàrdia manual incompatible' : 'guàrdies manuals incompatibles'} amb l’estructura del mes.` : '';
+  $('#search-status').textContent = `${stopped ? 'Cerca aturada.' : 'Cerca finalitzada.'}${kept}${dropped} ${latestProposal?.complete ? 'Totes les places cobertes.' : 'S’ha conservat la millor proposta; queden places sense cobrir.'} Revisa la càrrega de treball i les restriccions. Una cerca amb límit de temps no demostra que no hi hagi una proposta millor.`;
   if (setupReviewPending) {
     setupReviewPending = false;
     notify('Següent pas: revisa els dies destacats. Selecciona un participant per editar-ne el nom, les preferències de torn o la disponibilitat. Torna a generar el mes després de fer canvis.');
   }
 }
-function startSearch() {
+function startSearch(keepManual = null) {
   if (moving || worker) return;
   if (participantDirty) { notify('Confirma o cancel·la els canvis del participant abans de generar.', true); $('#confirm-participant').focus(); return; }
   if (!state.participants.length) return notify('Afegeix participants abans de generar un mes.', true);
+  const incomplete = incompleteParticipants(state);
+  if (incomplete.length) return notify(`${INCOMPLETE_MESSAGE} Falten: ${incomplete.map(p => personLabel(p.id)).join(', ')}.`, true);
+  const manualCount = (state.months[month]?.assignments ?? []).filter(a => a.manual).length;
+  if (manualCount && keepManual === null) {
+    $('#generate-choice-text').textContent = `Aquest mes té ${manualCount} ${manualCount === 1 ? 'guàrdia manual' : 'guàrdies manuals'} (assignades o mogudes a mà). Pots mantenir-les i generar la resta, o substituir tot el mes.`;
+    $('#generate-dialog').showModal(); $('#generate-keep').focus(); return;
+  }
   latestProposal = null;
   try {
-    worker = new Worker(new URL('./scheduler.worker.mjs', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL(`./scheduler.worker.mjs?v=${WORKER_VERSION}`, import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       // Error paths re-render so the unsaved preview and busy-state controls are replaced.
       if (data.type === 'error') { worker.terminate(); worker = null; busy(false); render(); notify(data.message, true); $('#search-status').hidden = true; return; }
@@ -643,13 +728,15 @@ function startSearch() {
     };
     worker.onerror = () => { worker?.terminate(); worker = null; busy(false); render(); $('#search-status').hidden = true; notify('No s’ha pogut executar la cerca. Serveix aquesta carpeta per HTTP i torna-ho a provar. S’han conservat les assignacions existents.', true); };
     busy(true); $('#search-status').hidden = false; $('#search-status').textContent = 'Iniciant la cerca anònima de planificació…';
-    worker.postMessage({ state: anonymousState(state), month, timeMs: SEARCH_MS });
+    worker.postMessage({ state: anonymousState(state), month, timeMs: SEARCH_MS, keepManual: keepManual !== false });
   } catch {
     worker?.terminate(); worker = null; busy(false); render();
     notify('El navegador no ha pogut iniciar el procés de planificació. Serveix aquesta carpeta per HTTP i fes servir un navegador actual.', true);
   }
 }
-$('#generate').addEventListener('click', startSearch);
+$('#generate').addEventListener('click', () => startSearch());
+$('#generate-keep').addEventListener('click', () => { $('#generate-dialog').close(); startSearch(true); });
+$('#generate-replace').addEventListener('click', () => { $('#generate-dialog').close(); startSearch(false); });
 $('#cancel').addEventListener('click', () => finishSearch(true));
 $('#restart').addEventListener('click', () => {
   if (!confirm('Vols reiniciar el planificador? S’eliminaran tots els participants, assignacions, restriccions, festius afegits i el municipi seleccionat de tots els mesos desats en aquest navegador. Si els vols conservar, exporta abans una còpia. No es pot desfer.')) return;
@@ -680,11 +767,11 @@ $('#restart').addEventListener('click', () => {
   setupReviewPending = false; checkSetup();
 });
 $('#backup').addEventListener('click', () => {
-  const blob = new Blob([serialize(state, month)], { type: 'application/json' });
+  const blob = new Blob([serializeBackup(state, names, month, Object.keys(state.months).sort().flatMap(m => poolSuggestions(state, m)))], { type: 'application/json' });
   const url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = 'calendari-guardies-copia-anonima.json'; a.click();
+  a.href = url; a.download = 'calendari-guardies-copia.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  notify('Còpia anònima exportada. Els noms s’exclouen expressament.');
+  notify('Còpia exportada. Atenció: el fitxer conté els noms dels participants; guarda’l en un lloc segur.');
 });
 $('#restore').addEventListener('click', () => $('#import-file').click());
 $('#import-file').addEventListener('change', async event => {
@@ -692,14 +779,14 @@ $('#import-file').addEventListener('change', async event => {
   if (!file) return;
   try {
     if (file.size > 5_000_000) throw new Error('La còpia és massa gran. Tria una còpia JSON de menys de 5 MB.');
-    const restored = parseBackup(await file.text());
-    if (!confirm('Vols substituir tots els participants, restriccions i mesos desats per aquesta còpia anònima? També s’esborraran els noms de la sessió actual.')) return;
-    state = restored; calendarParticipantId = null; names.clear(); splitChoices.clear(); participantDraft = null; participantDirty = false; selectedId = state.participants[0]?.id ?? null;
+    const { state: restored, names: restoredNames } = parseBackupFile(await file.text());
+    if (!confirm('Vols substituir tots els participants, restriccions i mesos desats per aquesta còpia? Els noms de la sessió actual se substituiran pels de la còpia.')) return;
+    state = restored; calendarParticipantId = null; names.clear(); for (const [id, name] of restoredNames) names.set(id, name); splitChoices.clear(); participantDraft = null; participantDirty = false; selectedId = state.participants[0]?.id ?? null;
     storageBlocked = false; setupPeople = []; setupCreatedIds = []; setupPersonIndex = 0; setupCount = 0;
     for (const dialog of document.querySelectorAll('dialog[open]')) if (dialog.id !== 'setup-dialog') dialog.close();
     assignmentDrafts.clear(); selectedAssignmentKey = null;
     changed(); checkSetup();
-    notify('Còpia anònima restaurada. Torna a introduir els noms dels participants per a aquesta sessió. Els permisos de torn mixtos passen a 24 hores per defecte; es conserven les assignacions existents.');
+    notify(`Còpia restaurada. ${restoredNames.size ? `S’han recuperat ${restoredNames.size} noms de la còpia.` : 'La còpia no conté noms: torna a introduir-los per a aquesta sessió.'} Els permisos de torn mixtos passen a 24 hores per defecte; es conserven les assignacions existents.`);
   } catch (error) { notify(error.message, true); }
   finally { event.target.value = ''; }
 });
@@ -709,14 +796,15 @@ function renderSetup(step) {
   const team = step === 'team', choice = step === 'choice' || step === 'ready';
   $('#setup-progress').textContent = storageBlocked ? 'Recupera el planificador' : choice ? 'Tria el pas següent' : state.participants.length ? 'Acaba la configuració: el teu equip ja està desat' : `Pas ${team ? 2 : 1} de 2`;
   $('#setup-title').textContent = storageBlocked ? 'El planificador desat requereix atenció' : step === 'ready' ? 'Els participants estan a punt' : choice ? 'Què vols fer?' : team ? 'Afegeix els participants' : 'Tria el teu municipi';
-  $('#setup-description').textContent = storageBlocked ? 'Recupera l’accés sense sobreescriure les dades desades il·legibles.' : choice ? 'Omple primer la informació dels participants o genera el calendari ara.' : team ? 'Indica la mida de l’equip. Després, tria com vols continuar.' : state.participants.length ? 'Tria un municipi per acabar la configuració. Es conservaran els participants i les assignacions existents.' : 'Comença pel teu municipi perquè s’hi incloguin les festes locals i oficials.';
+  $('#setup-description').textContent = storageBlocked ? 'Recupera l’accés sense sobreescriure les dades desades il·legibles.' : choice ? 'Omple la informació de cada participant. Cal triar la línia i l’acord de tothom abans de generar el calendari.' : team ? 'Indica la mida de l’equip. Després, tria com vols continuar.' : state.participants.length ? 'Tria un municipi per acabar la configuració. Es conservaran els participants i les assignacions existents.' : 'Comença pel teu municipi perquè s’hi incloguin les festes locals i oficials.';
   $('#setup-form').hidden = storageBlocked;
   $('#setup-recovery').hidden = !storageBlocked;
   $('#setup-restart').hidden = !storageBlocked;
   $('#setup-city-step').hidden = team || choice;
   $('#setup-team-step').hidden = !team;
   $('#setup-choice-step').hidden = !choice;
-  $('#setup-choice-description').textContent = `${setupCreatedIds.length || setupCount} participants. ${step === 'ready' ? 'Es faran servir els paràmetres confirmats per generar.' : 'Pots introduir noms, preferències de torn i disponibilitat d’un en un. Els noms són opcionals.'}`;
+  $('#setup-choice-description').textContent = `${setupCreatedIds.length ? state.participants.length : state.participants.length + setupCount} participants. ${setupReadyToGenerate() ? 'Es faran servir els paràmetres confirmats per generar.' : 'Per a cada participant cal triar la línia i l’acord. El nom, les preferències de torn i la disponibilitat són opcionals.'}`;
+  $('#setup-generate').disabled = !setupReadyToGenerate();
   $('#setup-edit-people').textContent = setupPeople.length ? 'Continua amb la informació dels participants' : step === 'ready' ? 'Revisa la informació dels participants' : 'Omple la informació dels participants';
   $('#setup-back').hidden = !team && !(choice && !setupCreatedIds.length);
   $('#setup-next').hidden = choice;
@@ -730,6 +818,7 @@ function renderSetup(step) {
   $('#setup-city').removeAttribute('aria-invalid'); $('#setup-count').removeAttribute('aria-invalid');
   if (!team && !choice) $('#setup-city').value = cityById(state.cityId)?.label ?? '';
 }
+function setupReadyToGenerate() { return setupCreatedIds.length > 0 && state.participants.length > 0 && !incompleteParticipants(state).length; }
 function closeSetup() {
   setupStep = null; $('#setup-dialog').close();
   $('#generate').focus({ preventScroll: true });
@@ -772,8 +861,13 @@ function openSetupPerson() {
   selectedId = setupPeople[setupPersonIndex]; participantDraft = null; participantDirty = false;
   renderParticipants(); renderEditor();
   if (!$('#participant-dialog').open) $('#participant-dialog').showModal();
+  // Each guided participant starts at the top of the window, next to the saved note.
+  $('#participant-dialog').scrollTop = 0;
   $('#person-name').focus({ preventScroll: true });
 }
+// The note names the participant only in the live document; it is cleared when the window closes.
+function showSetupSaved(text) { $('#participant-setup-saved').textContent = text; $('#participant-setup-saved').hidden = false; }
+function clearSetupSaved() { $('#participant-setup-saved').textContent = ''; $('#participant-setup-saved').hidden = true; }
 function advanceSetupPerson() {
   setupPersonIndex++; participantDraft = null; participantDirty = false;
   if (setupPersonIndex < setupPeople.length) openSetupPerson();
@@ -784,16 +878,16 @@ $('#setup-edit-people').addEventListener('click', () => {
   setupSubmitting = true;
   try {
     createSetupTeam();
-    if (!setupPeople.length) { setupPeople = [...setupCreatedIds]; setupPersonIndex = 0; }
+    if (!setupPeople.length) { setupPeople = state.participants.map(p => p.id); setupPersonIndex = 0; }
     closeSetup(); openSetupPerson();
   } finally { setupSubmitting = false; }
 });
 $('#setup-generate').addEventListener('click', () => {
-  if (!['choice', 'ready'].includes(setupStep) || setupSubmitting) return;
+  if (!['choice', 'ready'].includes(setupStep) || setupSubmitting || !setupReadyToGenerate()) return;
   setupSubmitting = true;
   try {
     createSetupTeam(); setupPeople = []; setupPersonIndex = 0;
-    closeSetup(); setupReviewPending = true; startSearch();
+    closeSetup(); setupReviewPending = true; startSearch(true);
     $('#cancel').focus({ preventScroll: true });
   } finally { setupSubmitting = false; }
 });
@@ -825,6 +919,7 @@ function printCalendar(participantId = null) {
   const config = state.months[month], dates = monthDates(month), offset = (weekday(dates[0]) + 6) % 7;
   const cells = Array.from({ length: offset }, () => '<div class="print-day empty"></div>');
   const issueKeys = new Set(audit(state, month).map(i => slotKey(i.assignment)));
+  const monthSuggestions = participantId ? [] : poolSuggestions(state, month);
   for (const date of dates) {
     const info = holidayDetails(date, config), slots = slotsForDate(date, config);
     const assigned = config.assignments.filter(a => a.date === date);
@@ -833,13 +928,15 @@ function printCalendar(participantId = null) {
     const relevant = participantId ? own : [...slots, ...stale];
     const lines = relevant.map(s => {
       const a = participantId || stale.includes(s) ? s : assigned.find(a => slotKey(a) === slotKey(s));
-      return `<div class="print-shift ${a ? '' : 'pending'} ${a && issueKeys.has(slotKey(a)) ? 'conflict' : ''}"><span class="print-kind">${shortKind(s.kind)}</span><span class="print-name">${a ? escape(personLabel(a.participantId)) : 'Sense cobrir'}</span>${a?.override ? '<span class="print-exception">!</span>' : ''}</div>`;
+      return `<div class="print-shift ${a ? '' : 'pending'} ${a && issueKeys.has(slotKey(a)) ? 'conflict' : ''}"><span class="print-kind">${shortKind(s.kind)}</span><span class="print-name">${a ? escape(personLabel(a.participantId)) : 'Sense cobrir'}</span>${a?.override ? '<span class="print-exception">!</span>' : ''}${a?.manual ? '<span class="print-manual">manual</span>' : ''}</div>`;
     }).join('');
     const { missing, overstaffed } = coverageStatus(date, assigned);
     const status = participantId ? own.length ? 'De guàrdia' : 'Sense guàrdia' : missing ? 'Cal cobrir' : 'Cobert';
     const colour = participantId ? `participant-day ${own.length ? 'participant-workday' : ''}` : overstaffed ? 'overstaffed' : missing ? 'unfilled' : 'covered';
     const badge = info.label && info.label !== 'Cap de setmana' ? `<span class="print-holiday">${escape(info.label)}</span>` : '';
-    cells.push(`<div class="print-day ${info.weekend ? 'weekend' : ''} ${info.local ? 'local-holiday' : ''} ${info.general ? 'public-holiday' : ''} ${colour} ${relevant.length >= 4 ? 'busy-day' : ''}" data-print-date="${date}"><div class="print-date"><strong>${Number(date.slice(-2))}</strong><span>${status}</span></div>${badge}${!participantId && overstaffed ? '<div class="print-coverage-warning">Excés de personal / cobertura solapada</div>' : ''}${!participantId && overstaffed && missing ? '<div class="print-coverage-warning">Falta cobertura</div>' : ''}${lines}</div>`);
+    const printSuggestions = monthSuggestions.filter(s => s.date === date);
+    const suggestionLine = printSuggestions.length ? `<div class="print-suggestion">Suggeriment · ${escape(suggestionText(printSuggestions))}</div>` : '';
+    cells.push(`<div class="print-day ${info.weekend ? 'weekend' : ''} ${info.local ? 'local-holiday' : ''} ${info.general ? 'public-holiday' : ''} ${colour} ${relevant.length >= 4 ? 'busy-day' : ''}" data-print-date="${date}"><div class="print-date"><strong>${Number(date.slice(-2))}</strong><span>${status}</span></div>${badge}${!participantId && overstaffed ? '<div class="print-coverage-warning">Excés de personal / cobertura solapada</div>' : ''}${!participantId && overstaffed && missing ? '<div class="print-coverage-warning">Falta cobertura</div>' : ''}${lines}${suggestionLine}</div>`);
   }
   while (cells.length % 7) cells.push('<div class="print-day empty"></div>');
   return `<div class="print-weekdays"><span class="print-weekend-heading">Cap de setmana</span>${['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'].map((d, i) => `<span class="print-weekday-name ${i >= 5 ? 'weekend' : ''}">${d}</span>`).join('')}</div><div class="print-calendar">${cells.join('')}</div>`;

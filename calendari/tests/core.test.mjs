@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { emptyState, newMonth, monthDates, shiftDate, shiftMonth, slotsForDate, slotsForMonth, holiday, ruleIssues, structuralIssues, audit, totals, serialize, parseBackup, generate, exclusiveKinds, holidayDutyLimit, nearbyAssignments, allAssignments } from '../core.mjs';
+import { emptyState, newMonth, monthDates, shiftDate, shiftMonth, slotsForDate, slotsForMonth, holiday, ruleIssues, structuralIssues, audit, totals, serialize, parseBackup, serializeBackup, parseBackupFile, NAME_MAX, poolUsed, poolRemaining, poolSuggestions, nthOfMonth, monthlyExcess, generate, exclusiveKinds, holidayDutyLimit, nearbyAssignments, allAssignments } from '../core.mjs';
 
 const month = '2026-10';
 function fixture(count = 20) {
   const state = emptyState();
   state.months[month] = newMonth();
-  for (let i = 0; i < count; i++) state.participants.push({ id: randomUUID(), code: state.nextCode++, allowedKinds: ['24'], blockedWeekdays: [], blockedDates: [] });
+  for (let i = 0; i < count; i++) state.participants.push({ id: randomUUID(), code: state.nextCode++, allowedKinds: ['24'], blockedWeekdays: [], blockedDates: [], linia: 'A', agreement: 'tercer' });
   return state;
 }
 const assignment = (state, date = '2026-10-01', kind = '24', seat = 0, index = 0) => ({ date, kind, seat, participantId: state.participants[index].id, fixed: false, override: false });
@@ -80,11 +80,13 @@ test('date blocking does not recur the next month', () => {
   const s = fixture(1); s.participants[0].blockedDates = ['2026-10-01']; s.months['2026-11'] = newMonth();
   assert.equal(ruleIssues(s, '2026-11', assignment(s, '2026-11-01'), []).length, 0);
 });
-test('rest checks both adjacent dates, including month and year boundaries', () => {
-  const s = fixture(1);
-  assert.ok(ruleIssues(s, month, assignment(s), [assignment(s, '2026-09-30')]).includes('Dies de treball consecutius'));
-  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-31'), [assignment(s, '2026-11-01')]).includes('Dies de treball consecutius'));
-  assert.ok(ruleIssues(s, '2027-01', assignment(s, '2027-01-01'), [assignment(s, '2026-12-31')]).includes('Dies de treball consecutius'));
+test('two free days are required on each side, including month and year boundaries', () => {
+  const s = fixture(1), gap = 'Cal deixar almenys dos dies lliures entre guàrdies';
+  for (const other of ['2026-09-29', '2026-09-30', '2026-10-02', '2026-10-03']) assert.ok(ruleIssues(s, month, assignment(s), [assignment(s, other)]).includes(gap), other);
+  for (const other of ['2026-09-28', '2026-10-04']) assert.ok(!ruleIssues(s, month, assignment(s), [assignment(s, other)]).includes(gap), other);
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-31'), [assignment(s, '2026-11-02')]).includes(gap));
+  assert.ok(ruleIssues(s, '2027-01', assignment(s, '2027-01-02'), [assignment(s, '2026-12-31')]).includes(gap));
+  assert.ok(!ruleIssues(s, month, assignment(s), [{ ...assignment(s, '2026-10-02'), participantId: randomUUID() }]).includes(gap), 'Only the same person counts');
 });
 test('holiday and non-holiday monthly caps are independent and reset each month', () => {
   const s = fixture(1);
@@ -110,7 +112,7 @@ test('short-shift holiday allowance is two duties on separate dates, bounded by 
   assert.deepEqual(ruleIssues(s, month, second, [first]), []);
   assert(ruleIssues(s, month, third, [first, second]).includes('Límit mensual de festius superat'));
   assert(structuralIssues(s, month, { ...first, kind: 'night' }, [first]).includes('Una persona no pot fer dos torns el mateix dia'));
-  assert(ruleIssues(s, month, { ...second, date: '2026-10-04' }, [first]).includes('Dies de treball consecutius'));
+  assert(ruleIssues(s, month, { ...second, date: '2026-10-04' }, [first]).includes('Cal deixar almenys dos dies lliures entre guàrdies'));
   assert(!ruleIssues(s, '2026-11', { ...third, date: '2026-11-07' }, [first, second]).includes('Límit mensual de festius superat'));
   // A retained old 24-hour duty already consumes the full holiday allowance.
   assert(ruleIssues(s, month, second, [{ ...first, kind: '24' }]).includes('Límit mensual de festius superat'));
@@ -153,6 +155,55 @@ test('audit exposes manual exceptions and stale shift structures', () => {
   a.kind = 'day';
   assert.ok(audit(s, month).some(i => i.message === 'Els dies laborables requereixen guàrdies de 24 hores'));
 });
+test('unset linia or agreement is a rule warning', () => {
+  const s = fixture(1), message = 'Falta triar la línia o l’acord del participant';
+  assert.ok(!ruleIssues(s, month, assignment(s), []).includes(message));
+  delete s.participants[0].linia;
+  assert.ok(ruleIssues(s, month, assignment(s), []).includes(message));
+  s.participants[0].linia = 'A'; s.participants[0].agreement = null;
+  assert.ok(ruleIssues(s, month, assignment(s), []).includes(message));
+});
+test('acord 50 allows two non-holiday dates and holidays only on Sundays', () => {
+  const s = fixture(1), p = s.participants[0]; p.agreement = 'acord50';
+  const ordinary = ['2026-10-01', '2026-10-05'].map(d => assignment(s, d));
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-08'), ordinary).includes('Límit mensual de dies laborables superat'));
+  const sundayOnly = 'L’acord 50 només permet festius en diumenge';
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-17'), []).includes(sundayOnly), 'Saturday');
+  assert.ok(!ruleIssues(s, month, assignment(s, '2026-10-18'), []).includes(sundayOnly), 'Sunday');
+  s.months[month].holidays = ['2026-10-14'];
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-14'), []).includes(sundayOnly), 'Added weekday holiday');
+  s.months[month].holidays = ['2026-10-18'];
+  assert.ok(!ruleIssues(s, month, assignment(s, '2026-10-18'), []).includes(sundayOnly), 'A Sunday that is also a holiday');
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-25'), [assignment(s, '2026-10-18')]).includes('Límit mensual de festius superat'));
+});
+test('pacte intern may exceed the monthly holiday hours from a 48-hour yearly pool, never in generation', () => {
+  const s = fixture(1), p = s.participants[0]; p.agreement = 'pacte';
+  const extra = assignment(s, '2026-10-10');
+  assert.deepEqual(ruleIssues(s, month, extra, [assignment(s, '2026-10-03')]), [], 'Pool covers 24 extra hours');
+  assert.ok(ruleIssues(s, month, extra, [assignment(s, '2026-10-03')], { usePool: false }).includes('Límit mensual de festius superat'), 'Generator keeps the monthly limit');
+  s.months['2026-03'] = { ...newMonth(), assignments: [assignment(s, '2026-03-07'), assignment(s, '2026-03-14')] };
+  assert.equal(poolUsed(s, p.id, '2026'), 24);
+  assert.equal(poolRemaining(s, p.id, '2026'), 24);
+  assert.deepEqual(ruleIssues(s, month, extra, [assignment(s, '2026-10-03')]), [], 'Still 24 hours left');
+  s.months['2026-05'] = { ...newMonth(), assignments: [assignment(s, '2026-05-02'), assignment(s, '2026-05-09')] };
+  assert.equal(poolRemaining(s, p.id, '2026'), 0);
+  assert.ok(ruleIssues(s, month, extra, [assignment(s, '2026-10-03')]).includes('Hores extra anuals del pacte intern esgotades'));
+  assert.deepEqual(ruleIssues(s, '2027-01', assignment(s, '2027-01-09'), [assignment(s, '2027-01-02')]), [], 'The pool resets each calendar year');
+  p.agreement = 'tercer';
+  assert.ok(ruleIssues(s, month, extra, [assignment(s, '2026-10-03')]).includes('Límit mensual de festius superat'));
+});
+test('two linia B people never overlap; day and night halves do not overlap', () => {
+  const s = fixture(3); s.participants[0].linia = 'B'; s.participants[1].linia = 'B';
+  const pairing = 'Dues persones de la línia B no poden coincidir';
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-01', '24', 1, 1), [assignment(s, '2026-10-01')]).includes(pairing));
+  assert.ok(!ruleIssues(s, month, assignment(s, '2026-10-01', '24', 1, 2), [assignment(s, '2026-10-01')]).includes(pairing), 'B with A');
+  assert.ok(!ruleIssues(s, month, assignment(s, '2026-10-01', '24', 1, 0), [assignment(s, '2026-10-01', '24', 0, 2)]).includes(pairing), 'A with B');
+  s.participants.forEach(p => { p.allowedKinds = ['day', 'night']; });
+  assert.ok(!ruleIssues(s, month, assignment(s, '2026-10-03', 'night', 1, 1), [assignment(s, '2026-10-03', 'day')]).includes(pairing), 'Day and night halves');
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-03', 'day', 1, 1), [assignment(s, '2026-10-03', 'day')]).includes(pairing));
+  s.months[month].assignments = [assignment(s, '2026-10-03', 'day'), assignment(s, '2026-10-03', 'day', 1, 1)];
+  assert.ok(audit(s, month).some(i => i.message === pairing), 'Existing pairings are flagged, not deleted');
+});
 test('workload accounts for 12/24-hour duties and holiday categories', () => {
   const s = fixture(1); s.months[month].assignments = [assignment(s), assignment(s, '2026-10-03', 'day')];
   assert.deepEqual(totals(s, month)[s.participants[0].id], { hours: 36, holidayHours: 12, holidays: 1, ordinary: 1, weekends: 1 });
@@ -167,7 +218,33 @@ test('privacy allowlist removes names and arbitrary nested metadata', () => {
   const text = serialize(s);
   assert.ok(!text.includes('PRIVATE_TEST_SENTINEL'));
   assert.ok(!text.includes('name'));
-  assert.deepEqual(Object.keys(parseBackup(text).participants[0]), ['id', 'code', 'allowedKinds', 'blockedWeekdays', 'blockedDates']);
+  assert.deepEqual(Object.keys(parseBackup(text).participants[0]), ['id', 'code', 'allowedKinds', 'blockedWeekdays', 'blockedDates', 'linia', 'agreement']);
+});
+test('storage format excludes names while the backup file round-trips them', () => {
+  const s = fixture(2);
+  const names = new Map([[s.participants[0].id, '  QA_NAME_SENTINEL  '], [s.participants[1].id, 'x'.repeat(200)], [randomUUID(), 'ORPHAN_SENTINEL']]);
+  assert.ok(!serialize(s).includes('QA_NAME_SENTINEL'), 'Browser storage stays anonymous');
+  const text = serializeBackup(s, names, month);
+  assert.ok(text.includes('QA_NAME_SENTINEL'));
+  assert.ok(!text.includes('ORPHAN_SENTINEL'), 'Names of unknown participants are dropped');
+  const restored = parseBackupFile(text);
+  assert.deepEqual(restored.state, s);
+  assert.equal(restored.names.get(s.participants[0].id), 'QA_NAME_SENTINEL');
+  assert.equal(restored.names.get(s.participants[1].id).length, NAME_MAX);
+  assert.ok(!serialize(restored.state).includes('QA_NAME_SENTINEL'), 'Imported names never reach the storage format');
+  assert.ok(!JSON.stringify(parseBackup(text)).includes('QA_NAME_SENTINEL'), 'The storage parser discards names');
+  assert.equal(parseBackupFile(serialize(s)).names.size, 0, 'Older anonymous backups still import');
+  for (const bad of [{ names: [] }, { names: { [randomUUID()]: 'X' } }, { names: { [s.participants[0].id]: 7 } }])
+    assert.throws(() => parseBackupFile(JSON.stringify({ ...JSON.parse(serialize(s)), ...bad })));
+});
+test('linia and agreement are validated, kept when set, and absent when unset', () => {
+  const s = fixture(2); s.participants[0].linia = 'B'; s.participants[0].agreement = 'acord50'; s.participants[1].linia = null; delete s.participants[1].agreement;
+  const restored = parseBackup(serialize(s));
+  assert.equal(restored.participants[0].linia, 'B');
+  assert.equal(restored.participants[0].agreement, 'acord50');
+  assert.deepEqual(Object.keys(restored.participants[1]), ['id', 'code', 'allowedKinds', 'blockedWeekdays', 'blockedDates']);
+  for (const mutate of [p => { p.linia = 'C'; }, p => { p.agreement = 'other'; }])
+    { const t = fixture(1); mutate(t.participants[0]); assert.throws(() => parseBackup(JSON.stringify(t))); }
 });
 test('backup round trip preserves anonymous restrictions and fixed exceptions', () => {
   const s = fixture(2); s.participants[0].blockedDates = ['2026-10-07'];
@@ -295,4 +372,113 @@ test('serialization drops empty months except the displayed one', () => {
   assert.deepEqual(Object.keys(saved.months).sort(), ['2026-02', '2026-03', month]);
   assert.deepEqual(Object.keys(JSON.parse(serialize(s)).months).sort(), ['2026-02', '2026-03']);
   assert.deepEqual(parseBackup(serialize(s, month)).months['2026-03'].assignments, s.months['2026-03'].assignments);
+});
+
+test('pool suggestions list conflict-free pacte intern people for uncovered holiday places', () => {
+  const s = fixture(4); const [a, b, c, d] = s.participants;
+  a.agreement = 'pacte'; b.agreement = 'pacte'; c.agreement = 'pacte';
+  const duty = (p, date, kind = '24', seat = 0) => ({ date, kind, seat, participantId: p.id, fixed: false, override: false });
+  // Everyone already has 24 holiday hours this month; Saturday 2026-10-24 seat 0 is uncovered.
+  s.months[month].assignments = [duty(a, '2026-10-03'), duty(b, '2026-10-04'), duty(c, '2026-10-10'), duty(d, '2026-10-11')];
+  s.months['2026-03'] = { ...newMonth(), assignments: [duty(b, '2026-03-07'), duty(b, '2026-03-14')] }; // b used 24 extra hours
+  const place = poolSuggestions(s, month).find(x => x.date === '2026-10-24' && x.seat === 0);
+  assert.equal(place.kind, '24');
+  assert.deepEqual(place.candidates.map(x => x.participantId), [a.id, c.id, b.id], 'Most remaining yearly hours first; non-pacte d excluded');
+  assert.deepEqual(place.candidates.map(x => x.remaining), [48, 48, 24]);
+  // Exhausted pool: b loses eligibility.
+  s.months['2026-05'] = { ...newMonth(), assignments: [duty(b, '2026-05-02'), duty(b, '2026-05-09')] };
+  assert(!poolSuggestions(s, month).find(x => x.date === '2026-10-24').candidates.some(x => x.participantId === b.id));
+  // Other rules still apply: a Friday holiday is refused to someone with a Friday next month.
+  s.months[month].holidays = ['2026-10-16'];
+  s.months['2026-11'] = { ...newMonth(), assignments: [duty(a, '2026-11-06')] };
+  assert(!poolSuggestions(s, month).find(x => x.date === '2026-10-16').candidates.some(x => x.participantId === a.id), 'Friday rule');
+  assert(poolSuggestions(s, month).find(x => x.date === '2026-10-16').candidates.some(x => x.participantId === c.id));
+  // Spacing: c cannot take 2026-10-11/12 (near 2026-10-10).
+  assert(!poolSuggestions(s, month).find(x => x.date === '2026-10-11' && x.seat === 1).candidates.some(x => x.participantId === c.id));
+});
+test('pool suggestions are empty when nobody qualifies, and skip people who need no extra hours', () => {
+  const s = fixture(2); s.participants[0].agreement = 'pacte';
+  assert.deepEqual(poolSuggestions(s, month), [], 'Places someone can fill within the normal limits get no pool suggestion');
+  s.participants[0].agreement = 'tercer';
+  s.months[month].assignments = [{ date: '2026-10-03', kind: '24', seat: 0, participantId: s.participants[0].id, fixed: false, override: false }];
+  assert(poolSuggestions(s, month).every(x => !x.candidates.length));
+  assert(!poolSuggestions(s, month).some(x => x.date === '2026-10-03' && x.seat === 0), 'Covered places are not listed');
+  const half = { date: '2026-10-04', kind: 'day', seat: 1, participantId: s.participants[1].id, fixed: false, override: false };
+  s.participants[1].allowedKinds = ['day', 'night']; s.months[month].assignments.push(half);
+  assert.equal(poolSuggestions(s, month).find(x => x.date === '2026-10-04' && x.seat === 1).kind, 'night', 'Only the missing half is offered');
+});
+test('saved suggestions carry names in the backup file only', () => {
+  const s = fixture(1); s.participants[0].agreement = 'pacte';
+  const suggestions = [{ date: '2026-10-24', seat: 0, kind: '24', candidates: [{ participantId: s.participants[0].id, kind: '24', remaining: 48 }] }];
+  const text = serializeBackup(s, new Map([[s.participants[0].id, 'QA_SUGGESTION_NAME']]), month, suggestions);
+  assert.equal(JSON.parse(text).suggestions[0].candidates[0].name, 'QA_SUGGESTION_NAME');
+  assert(!serialize(parseBackupFile(text).state).includes('QA_SUGGESTION_NAME'));
+});
+
+test('nth-weekday blocks apply to chosen occurrences every month', () => {
+  const s = fixture(1), p = s.participants[0];
+  p.blockedNthWeekdays = [{ weekday: 2, nth: 2 }, { weekday: 2, nth: 3 }, { weekday: 2, nth: 4 }];
+  // Tuesdays in 2026-09: 1st, 8th, 15th, 22nd, 29th (1st–5th occurrences).
+  const blocked = date => ruleIssues(s, '2026-09', assignment(s, date), []).some(m => m.startsWith('Dia bloquejat ('));
+  assert.deepEqual(['2026-09-01', '2026-09-08', '2026-09-15', '2026-09-22', '2026-09-29'].map(blocked), [false, true, true, true, false]);
+  assert.ok(ruleIssues(s, '2026-09', assignment(s, '2026-09-08'), []).includes('Dia bloquejat (2n dimarts)'));
+  assert.ok(!blocked('2026-09-09'), 'Other weekdays are unaffected');
+  assert.equal(nthOfMonth('2026-10-07'), 1); assert.equal(nthOfMonth('2026-10-08'), 2); assert.equal(nthOfMonth('2026-10-29'), 5);
+});
+test('nth-weekday blocks are validated, deduplicated, and omitted when empty', () => {
+  const s = fixture(2);
+  s.participants[0].blockedNthWeekdays = [{ weekday: 2, nth: 3 }, { weekday: 2, nth: 2 }, { weekday: 2, nth: 3, extra: 'x' }];
+  s.participants[1].blockedNthWeekdays = [];
+  const restored = parseBackup(serialize(s, month));
+  assert.deepEqual(restored.participants[0].blockedNthWeekdays, [{ weekday: 2, nth: 2 }, { weekday: 2, nth: 3 }]);
+  assert.equal(restored.participants[1].blockedNthWeekdays, undefined);
+  for (const bad of [[{ weekday: 2, nth: 0 }], [{ weekday: 2, nth: 6 }], [{ weekday: 7, nth: 1 }], 'x'])
+    { const t = fixture(1); t.participants[0].blockedNthWeekdays = bad; assert.throws(() => parseBackup(JSON.stringify(t))); }
+});
+
+test('monthly extra duties allow duties above the agreement limits, weekday excess first', () => {
+  const s = fixture(1), p = s.participants[0]; p.extraDuties = 2;
+  const weekdays = ['2026-10-01', '2026-10-05', '2026-10-08', '2026-10-13', '2026-10-16'].map(d => assignment(s, d));
+  const limit = 'Límit mensual de dies laborables superat';
+  assert.ok(!ruleIssues(s, month, weekdays[3], weekdays.slice(0, 3)).includes(limit), '4th weekday uses an extra');
+  assert.ok(!ruleIssues(s, month, weekdays[4], weekdays.slice(0, 4)).includes(limit), '5th weekday uses the 2nd extra');
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-21'), weekdays).includes(limit), '6th weekday has no extra left');
+  assert.ok(ruleIssues(s, month, weekdays[3], weekdays.slice(0, 3), { useExtras: false }).includes(limit), 'Generator first pass ignores extras');
+  assert.equal(monthlyExcess(s, p, month, weekdays).extrasUsed, 2);
+  // Both extras spent on weekdays: a holiday beyond 24 h is refused, and the weekday duty is not blamed for it.
+  const holidays = [assignment(s, '2026-10-24'), assignment(s, '2026-10-31')];
+  assert.ok(ruleIssues(s, month, holidays[1], [...weekdays, holidays[0]]).includes('Límit mensual de festius superat'));
+  // Taking a weekday that steals the extra a holiday duty relied on is blamed on the new duty.
+  p.extraDuties = 1;
+  const stolen = ruleIssues(s, month, weekdays[3], [...weekdays.slice(0, 3), ...holidays]);
+  assert.ok(stolen.includes('Límit mensual de festius superat'), 'The weekday duty would leave the holiday uncovered');
+});
+test('an extra covers one holiday duty of any length beyond 24 hours', () => {
+  const s = fixture(1), p = s.participants[0]; p.extraDuties = 1; p.allowedKinds = ['24'];
+  const first = assignment(s, '2026-10-03'), second = assignment(s, '2026-10-10'), third = assignment(s, '2026-10-17');
+  assert.deepEqual(ruleIssues(s, month, second, [first]), [], 'A 24-hour duty beyond the allowance uses the extra');
+  assert.ok(ruleIssues(s, month, third, [first, second]).includes('Límit mensual de festius superat'));
+  p.allowedKinds = ['day', 'night'];
+  const shortA = assignment(s, '2026-10-03', 'day'), shortB = assignment(s, '2026-10-10', 'night'), shortC = assignment(s, '2026-10-17', 'day');
+  assert.deepEqual(ruleIssues(s, month, shortC, [shortA, shortB]), [], 'A 12-hour duty beyond the allowance also uses one extra');
+});
+test('extras are used before the pacte intern yearly pool', () => {
+  const s = fixture(1), p = s.participants[0]; p.agreement = 'pacte'; p.extraDuties = 1;
+  s.months[month].assignments = [assignment(s, '2026-10-03'), assignment(s, '2026-10-10')];
+  assert.equal(poolUsed(s, p.id, '2026'), 0, 'The extra covers the second holiday duty');
+  assert.equal(poolRemaining(s, p.id, '2026'), 48);
+  assert.deepEqual(ruleIssues(s, month, assignment(s, '2026-10-17'), s.months[month].assignments), [], 'Third duty draws on the pool');
+  s.months[month].assignments.push(assignment(s, '2026-10-17'));
+  assert.equal(poolUsed(s, p.id, '2026'), 24);
+});
+test('extras keep every other rule and are validated', () => {
+  const s = fixture(1), p = s.participants[0]; p.extraDuties = 5;
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-02'), [assignment(s, '2026-10-01')]).includes('Cal deixar almenys dos dies lliures entre guàrdies'));
+  p.blockedDates = ['2026-10-20'];
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-20'), []).includes('Data bloquejada'));
+  const t = fixture(2); t.participants[0].extraDuties = 3; t.participants[1].extraDuties = 0;
+  const restored = parseBackup(serialize(t, month));
+  assert.equal(restored.participants[0].extraDuties, 3);
+  assert.equal(restored.participants[1].extraDuties, undefined, 'Zero is not stored');
+  for (const bad of [-1, 11, 1.5, '2']) { const u = fixture(1); u.participants[0].extraDuties = bad; assert.throws(() => parseBackup(JSON.stringify(u)), String(bad)); }
 });

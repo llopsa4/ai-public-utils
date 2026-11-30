@@ -25,7 +25,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ headless: true, channel: process.env.BROWSER_CHANNEL || 'msedge' });
 function fixture(kind = '24', date = '2026-10-05') {
   const state = emptyState(); state.cityId = '17079000'; state.months['2026-10'] = { ...newMonth(), cityId: state.cityId };
-  for (let i = 0; i < 5; i++) state.participants.push({ id: randomUUID(), code: state.nextCode++, allowedKinds: ['24'], blockedWeekdays: [], blockedDates: [] });
+  for (let i = 0; i < 5; i++) state.participants.push({ id: randomUUID(), code: state.nextCode++, allowedKinds: ['24'], blockedWeekdays: [], blockedDates: [], linia: 'A', agreement: 'tercer' });
   state.participants[0].allowedKinds = [kind];
   state.months['2026-10'].assignments.push({ date, kind, seat: 0, participantId: state.participants[0].id, fixed: false, override: false });
   return state;

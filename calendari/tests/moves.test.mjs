@@ -6,7 +6,7 @@ import { emptyState, newMonth, KINDS, movedAssignments, moveTargets, coverageSta
 const month = '2026-10';
 function fixture() {
   const state = emptyState(); state.months[month] = newMonth();
-  for (let i = 0; i < 5; i++) state.participants.push({ id: randomUUID(), code: state.nextCode++, allowedKinds: ['24'], blockedWeekdays: [], blockedDates: [] });
+  for (let i = 0; i < 5; i++) state.participants.push({ id: randomUUID(), code: state.nextCode++, allowedKinds: ['24'], blockedWeekdays: [], blockedDates: [], linia: 'A', agreement: 'tercer' });
   return state;
 }
 const duty = (state, date, kind = '24', seat = 0, person = 0) => ({ date, kind, seat, participantId: state.participants[person].id, fixed: false, override: false });
@@ -21,7 +21,7 @@ test('moving is atomic, excludes the source from rules, clears exceptions, and r
   assert.equal(serialize(state), before, 'Core returns a proposal without editing state');
   assert.equal(result.length, 3);
   assert(!result.some(a => a.date === source.date));
-  assert.deepEqual(result.at(-1), { ...target('2026-10-02'), participantId: source.participantId, fixed: false, override: false });
+  assert.deepEqual(result.at(-1), { ...target('2026-10-02'), participantId: source.participantId, fixed: false, override: false, manual: true });
   state.months[month].assignments = result;
   assert.equal(totals(state, month)[source.participantId].hours, hours);
   assert.deepEqual(parseBackup(serialize(state)), state);
@@ -56,7 +56,7 @@ test('moving respects saved adjacent months and holiday caps', () => {
   const state = fixture(), source = duty(state, '2026-10-05');
   state.months[month].assignments = [source];
   state.months['2026-09'] = { ...newMonth(), assignments: [duty(state, '2026-09-30')] };
-  assert.throws(() => movedAssignments(state, month, slotKey(source), target('2026-10-01')), /consecutius/);
+  assert.throws(() => movedAssignments(state, month, slotKey(source), target('2026-10-01')), /dos dies lliures/);
   state.months[month].assignments.push(duty(state, '2026-10-10'));
   assert.throws(() => movedAssignments(state, month, slotKey(source), target('2026-10-17')), /Límit mensual de festius/);
 });

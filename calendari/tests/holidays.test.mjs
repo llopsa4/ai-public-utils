@@ -40,7 +40,7 @@ test('Aran uses June 17 instead of December 26 as its general holiday', () => {
 });
 test('official local/public dates count toward the holiday cap and permit 12-hour shifts', () => {
   const s = emptyState(), id = randomUUID();
-  s.participants = [{ id, code: 1, allowedKinds: ['24', 'day', 'night'], blockedWeekdays: [], blockedDates: [] }];
+  s.participants = [{ id, code: 1, allowedKinds: ['24', 'day', 'night'], blockedWeekdays: [], blockedDates: [], linia: 'A', agreement: 'tercer' }];
   s.nextCode = 2; s.cityId = findCity('Girona').id;
   s.months['2026-10'] = { ...newMonth(), cityId: s.cityId };
   const first = { date: '2026-10-12', kind: '24', seat: 0, participantId: id, fixed: true, override: false };

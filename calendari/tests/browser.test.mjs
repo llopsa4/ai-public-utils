@@ -285,7 +285,7 @@ try {
   assert.equal(await page.locator('[data-person]').count(), 20);
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#import-file').setInputFiles({ name: 'anonymous.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
-  await page.waitForFunction(() => document.querySelector('#message').textContent.includes('Còpia anònima restaurada'));
+  await page.waitForFunction(() => document.querySelector('#message').textContent.includes('Còpia restaurada'));
   await page.locator('#setup-city').fill('Girona'); await page.locator('#setup-next').click();
   await page.locator('#clear-city').click();
   assert.equal(await page.locator('#person-name').inputValue(), '');
