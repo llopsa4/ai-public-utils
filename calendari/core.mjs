@@ -1,4 +1,4 @@
-import { cityById, isOfficialHoliday } from './holidays.mjs';
+import { cityById, isOfficialHoliday } from './holidays.mjs?v=ccb093538e6b';
 export const STORAGE_KEY = 'calendari.anonymous.v1';
 export const KINDS = ['24', 'day', 'night'];
 export const LINIES = ['A', 'B'];
@@ -7,6 +7,13 @@ export const WEEKDAYS = ['Diumenge', 'Dilluns', 'Dimarts', 'Dimecres', 'Dijous',
 export const HOURS = { '24': 24, day: 12, night: 12 };
 // Legacy mixed permissions default to 24 hours. Short shifts remain independently selectable.
 export const exclusiveKinds = kinds => kinds.includes('24') ? ['24'] : ['day', 'night'].filter(kind => kinds.includes(kind));
+// The 12-hour permissions apply to holidays and weekends only: on weekdays (always two 24-hour
+// places) a 12-hour participant takes 24-hour duties; on holidays they take only their 12-hour kinds.
+export function kindAllowed(p, kind, isHoliday) {
+  const kinds = exclusiveKinds(p.allowedKinds);
+  if (!kinds.length) return false;
+  return kinds.includes('24') || !isHoliday ? kind === '24' : kinds.includes(kind);
+}
 export const holidayDutyLimit = p => exclusiveKinds(p.allowedKinds).includes('24') ? 1 : exclusiveKinds(p.allowedKinds).length ? 2 : 0;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const pad = n => String(n).padStart(2, '0');
@@ -59,35 +66,67 @@ export const MONTHLY_HOLIDAY_HOURS = 24;
 export const PACTE_YEARLY_EXTRA_HOURS = 48;
 export const MIN_GAP_DAYS = 2; // free days required on each side of a start date
 const dayNumber = date => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86400000;
-const ordinaryLimit = p => p.agreement === 'acord50' ? 2 : 3;
 // Two duties on one date share hours unless one is the day half and the other the night half.
 export const overlaps = (a, b) => a.date === b.date && (a.kind === '24' || b.kind === '24' || a.kind === b.kind);
 export const MAX_EXTRA_DUTIES = 10;
+// Every agreement is described by the same limits. `null` means no limit. `perWeekday` is indexed
+// by `weekday()` (0 = Sunday) and caps duties starting on that weekday each month.
+const NO_WEEKDAY_CAPS = [null, null, null, null, null, null, null];
+export const BUILT_IN_LIMITS = {
+  tercer: { ordinary: 3, holidayHours: 24, perWeekday: NO_WEEKDAY_CAPS, sundaysOnly: false, yearlyHours: 0, fridayRule: true },
+  pacte: { ordinary: 3, holidayHours: 24, perWeekday: NO_WEEKDAY_CAPS, sundaysOnly: false, yearlyHours: 48, fridayRule: true },
+  acord50: { ordinary: 2, holidayHours: 24, perWeekday: NO_WEEKDAY_CAPS, sundaysOnly: true, yearlyHours: 0, fridayRule: true },
+};
+export const MAX_PACTS = 50;
+// A new custom pact has no limits at all.
+export const emptyPactLimits = () => ({ ordinary: null, holidayHours: null, perWeekday: [...NO_WEEKDAY_CAPS], sundaysOnly: false, yearlyHours: 0, fridayRule: false });
+// The participant's limits, or null when the agreement is unset or unknown.
+export function agreementLimits(state, p) {
+  if (!p?.agreement) return null;
+  return BUILT_IN_LIMITS[p.agreement] ?? state.pacts?.find(pact => pact.id === p.agreement) ?? null;
+}
+// Limits used for counting: an unset or unknown agreement counts like Tercer acord (the unset
+// agreement itself is a separate warning).
+const countingLimits = (state, p) => agreementLimits(state, p) ?? BUILT_IN_LIMITS.tercer;
 // Duties above the agreement limits in one month, after the participant's monthly extra duties.
-// Extras cover the weekday excess first, then holiday duties beyond the 24-hour allowance in
-// date order (one extra per duty, whatever its length). Returns what extras leave uncovered.
+// In date order, a duty is over-limit when it passes the non-holiday date total, the holiday
+// hours (by the hours beyond the allowance), or its weekday's cap. One extra covers one
+// over-limit duty, whatever its length or how many caps it passes: non-holiday duties first, then
+// holiday duties, each in date order. Returns what extras leave uncovered.
 export function monthlyExcess(state, p, month, assignments, { useExtras = true } = {}) {
   const config = state.months[month] ?? newMonth();
-  const own = assignments.filter(a => a.participantId === p.id && a.date.startsWith(month));
-  const ordinaryExcess = Math.max(0, own.filter(a => !holiday(a.date, config)).length - ordinaryLimit(p));
-  let cumulative = 0;
-  const holidayExcess = own.filter(a => holiday(a.date, config))
-    .sort((a, b) => a.date.localeCompare(b.date) || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind))
-    .flatMap(a => {
-      const before = cumulative; cumulative += HOURS[a.kind];
-      return cumulative > MONTHLY_HOLIDAY_HOURS ? [cumulative - Math.max(before, MONTHLY_HOLIDAY_HOURS)] : [];
-    });
+  const limits = countingLimits(state, p);
+  const own = assignments.filter(a => a.participantId === p.id && a.date.startsWith(month))
+    .sort((a, b) => a.date.localeCompare(b.date) || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
+  const perWeekday = [0, 0, 0, 0, 0, 0, 0];
+  let ordinaryCount = 0, holidayHours = 0;
+  const ordinaryOver = [], holidayOver = [];
+  for (const a of own) {
+    const wd = weekday(a.date), cap = limits.perWeekday[wd];
+    const overWeekday = cap !== null && ++perWeekday[wd] > cap;
+    if (holiday(a.date, config)) {
+      const before = holidayHours; holidayHours += HOURS[a.kind];
+      const hours = limits.holidayHours === null || holidayHours <= limits.holidayHours ? 0 : holidayHours - Math.max(before, limits.holidayHours);
+      if (hours || overWeekday) holidayOver.push({ hours, weekday: overWeekday ? wd : null });
+    } else {
+      const overTotal = limits.ordinary !== null && ++ordinaryCount > limits.ordinary;
+      if (overTotal || overWeekday) ordinaryOver.push({ total: overTotal, weekday: overWeekday ? wd : null });
+    }
+  }
   let extras = useExtras ? (p.extraDuties ?? 0) : 0;
-  const ordinaryCovered = Math.min(extras, ordinaryExcess); extras -= ordinaryCovered;
-  const holidayCovered = Math.min(extras, holidayExcess.length);
+  const ordinaryCovered = Math.min(extras, ordinaryOver.length); extras -= ordinaryCovered;
+  const holidayCovered = Math.min(extras, holidayOver.length);
+  const ordinaryLeft = ordinaryOver.slice(ordinaryCovered), holidayLeft = holidayOver.slice(holidayCovered);
   return {
-    ordinaryUncovered: ordinaryExcess - ordinaryCovered,
-    holidayUncoveredHours: holidayExcess.slice(holidayCovered).reduce((sum, h) => sum + h, 0),
+    ordinaryUncovered: ordinaryLeft.filter(d => d.total).length,
+    holidayUncoveredHours: holidayLeft.reduce((sum, d) => sum + d.hours, 0),
+    weekdaysUncovered: new Set([...ordinaryLeft, ...holidayLeft].map(d => d.weekday).filter(wd => wd !== null)),
     extrasUsed: ordinaryCovered + holidayCovered,
   };
 }
-// Pacte intern extra hours used in `year`: holiday hours above the monthly allowance that the
-// month's extra duties do not cover. `monthOverride` replaces one month's assignments.
+// Yearly extra holiday hours used in `year` (Pacte intern and custom pacts with yearly hours):
+// holiday hours above the monthly allowance that the month's extra duties do not cover.
+// `monthOverride` replaces one month's assignments.
 export function poolUsed(state, participantId, year, monthOverride = null) {
   const p = state.participants.find(p => p.id === participantId);
   if (!p) return 0;
@@ -100,7 +139,8 @@ export function poolUsed(state, participantId, year, monthOverride = null) {
   return used;
 }
 export function poolRemaining(state, participantId, year) {
-  return Math.max(0, PACTE_YEARLY_EXTRA_HOURS - poolUsed(state, participantId, year));
+  const p = state.participants.find(p => p.id === participantId);
+  return Math.max(0, (p ? countingLimits(state, p).yearlyHours : 0) - poolUsed(state, participantId, year));
 }
 // `usePool: false` makes Pacte intern participants keep the plain monthly allowance; the
 // generator uses it so it never draws on the yearly pool by itself. `useExtras: false` ignores
@@ -110,8 +150,9 @@ export function ruleIssues(state, month, assignment, others, { usePool = true, u
   if (!p) return ['El participant ja no existeix'];
   const config = state.months[month] ?? newMonth();
   const issues = [];
-  if (!p.linia || !p.agreement) issues.push('Falta triar la línia o l’acord del participant');
-  if (!exclusiveKinds(p.allowedKinds).includes(assignment.kind)) issues.push('Tipus de torn no permès');
+  if (!p.linia || !agreementLimits(state, p)) issues.push('Falta triar la línia o l’acord del participant');
+  const isHoliday = holiday(assignment.date, config);
+  if (!kindAllowed(p, assignment.kind, isHoliday)) issues.push('Tipus de torn no permès');
   if (p.blockedWeekdays.includes(weekday(assignment.date))) issues.push('Dia de la setmana bloquejat');
   const nth = nthOfMonth(assignment.date), wd = weekday(assignment.date);
   if (p.blockedNthWeekdays?.some(b => b.weekday === wd && b.nth === nth)) issues.push(`Dia bloquejat (${ORDINALS[nth]} ${WEEKDAYS[wd].toLowerCase()})`);
@@ -121,30 +162,37 @@ export function ruleIssues(state, month, assignment, others, { usePool = true, u
   if (own.some(a => a.date !== assignment.date && Math.abs(dayNumber(a.date) - day) <= MIN_GAP_DAYS)) issues.push('Cal deixar almenys dos dies lliures entre guàrdies');
   if (p.linia === 'B' && others.some(a => a.participantId !== p.id && overlaps(a, assignment) && state.participants.find(q => q.id === a.participantId)?.linia === 'B'))
     issues.push('Dues persones de la línia B no poden coincidir');
+  const limits = countingLimits(state, p);
   // A Friday start reserves that participant's Friday allowance in this and both adjacent months.
-  if (weekday(assignment.date) === 5) {
+  // Custom pacts may turn this team rule off.
+  if (weekday(assignment.date) === 5 && limits.fridayRule) {
     const fridayMonths = [shiftMonth(month, -1), month, shiftMonth(month, 1)];
     if (own.some(a => weekday(a.date) === 5 && fridayMonths.includes(a.date.slice(0, 7))))
       issues.push('Només una guàrdia en divendres per persona cada dos mesos consecutius');
   }
-  const isHoliday = holiday(assignment.date, config);
-  if (isHoliday && p.agreement === 'acord50' && weekday(assignment.date) !== 0) issues.push('L’acord 50 només permet festius en diumenge');
+  if (isHoliday && limits.sundaysOnly && weekday(assignment.date) !== 0)
+    issues.push(p.agreement === 'acord50' ? 'L’acord 50 només permet festius en diumenge' : 'Aquest pacte només permet festius en diumenge');
   // Monthly limits: compare the month with and without this duty, so a duty is only blamed for
   // limits it breaks, including when it takes an extra another duty was relying on.
   const before = own.filter(a => a.date.startsWith(month));
   // Fast path: within the normal limits nothing below can apply (most generator candidates).
   let ordinaryCount = isHoliday ? 0 : 1, holidayHours = isHoliday ? HOURS[assignment.kind] : 0;
-  for (const a of before) { if (holiday(a.date, config)) holidayHours += HOURS[a.kind]; else ordinaryCount++; }
-  if (ordinaryCount <= ordinaryLimit(p) && holidayHours <= MONTHLY_HOLIDAY_HOURS) return issues;
+  const perWeekday = [0, 0, 0, 0, 0, 0, 0]; perWeekday[wd]++;
+  for (const a of before) { perWeekday[weekday(a.date)]++; if (holiday(a.date, config)) holidayHours += HOURS[a.kind]; else ordinaryCount++; }
+  if ((limits.ordinary === null || ordinaryCount <= limits.ordinary) && (limits.holidayHours === null || holidayHours <= limits.holidayHours) &&
+    perWeekday.every((count, i) => limits.perWeekday[i] === null || count <= limits.perWeekday[i])) return issues;
   const violations = assignments => {
     const excess = monthlyExcess(state, p, month, assignments, { useExtras });
-    const poolOK = usePool && p.agreement === 'pacte' && excess.holidayUncoveredHours > 0 &&
-      poolUsed(state, p.id, month.slice(0, 4), { month, assignments }) <= PACTE_YEARLY_EXTRA_HOURS;
-    return { ordinary: excess.ordinaryUncovered > 0, holiday: excess.holidayUncoveredHours > 0 && !poolOK };
+    const poolOK = usePool && limits.yearlyHours > 0 && excess.holidayUncoveredHours > 0 &&
+      poolUsed(state, p.id, month.slice(0, 4), { month, assignments }) <= limits.yearlyHours;
+    return { ordinary: excess.ordinaryUncovered > 0, holiday: excess.holidayUncoveredHours > 0 && !poolOK, weekdays: excess.weekdaysUncovered };
   };
   const was = violations(before), now = violations([...before, assignment]);
   if (now.ordinary && (!isHoliday || !was.ordinary)) issues.push('Límit mensual de dies laborables superat');
-  if (now.holiday && (isHoliday || !was.holiday)) issues.push(p.agreement === 'pacte' && usePool ? 'Hores extra anuals del pacte intern esgotades' : 'Límit mensual de festius superat');
+  if (now.holiday && (isHoliday || !was.holiday))
+    issues.push(limits.yearlyHours > 0 && usePool ? (p.agreement === 'pacte' ? 'Hores extra anuals del pacte intern esgotades' : 'Hores extra anuals del pacte esgotades') : 'Límit mensual de festius superat');
+  for (const day of now.weekdays)
+    if (day === wd || !was.weekdays.has(day)) issues.push(`Límit mensual de ${WEEKDAYS[day].toLowerCase()} superat`);
   return issues;
 }
 export function structuralIssues(state, month, assignment, others) {
@@ -209,16 +257,28 @@ export function anonymousState(input) {
   const dateOK = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(`${d}T12:00:00Z`).toISOString().slice(0, 10) === d;
   const monthOK = m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m) && Number(m.slice(0, 4)) >= 1900 && Number(m.slice(0, 4)) <= 2200;
   if (!input || input.version !== 1 || !Array.isArray(input.participants) || input.participants.length > 500 || !input.months || typeof input.months !== 'object' || Array.isArray(input.months)) fail();
+  // Custom pacts: anonymous limits only; their names live in backups (`pactNames`).
+  const pactIds = new Set();
+  const capOK = (v, max) => v === null || integer(v, 0, max);
+  if (input.pacts !== undefined && (!Array.isArray(input.pacts) || input.pacts.length > MAX_PACTS)) fail();
+  const pacts = (input.pacts ?? []).map(t => {
+    if (!t || !UUID.test(t.id) || pactIds.has(t.id) || !capOK(t.ordinary, 31) || !capOK(t.holidayHours, 744) ||
+      !Array.isArray(t.perWeekday) || t.perWeekday.length !== 7 || t.perWeekday.some(v => !capOK(v, 5)) ||
+      typeof t.sundaysOnly !== 'boolean' || !integer(t.yearlyHours, 0, 1000) || typeof t.fridayRule !== 'boolean') fail();
+    pactIds.add(t.id);
+    return { id: t.id, ordinary: t.ordinary, holidayHours: t.holidayHours, perWeekday: [...t.perWeekday], sundaysOnly: t.sundaysOnly, yearlyHours: t.yearlyHours, fridayRule: t.fridayRule };
+  });
   const ids = new Set(), codes = new Set();
   const participants = input.participants.map(p => {
     if (!p || !UUID.test(p.id) || ids.has(p.id) || !integer(p.code, 1, 1000000) || codes.has(p.code) || !Array.isArray(p.allowedKinds) || p.allowedKinds.some(k => !KINDS.includes(k)) || !Array.isArray(p.blockedWeekdays) || p.blockedWeekdays.some(d => !integer(d, 0, 6)) || !Array.isArray(p.blockedDates) || p.blockedDates.some(d => !dateOK(d))) fail();
     // Linia and agreement are mandatory choices without defaults; absent or null means unset.
     if ((p.linia ?? null) !== null && !LINIES.includes(p.linia)) fail();
-    if ((p.agreement ?? null) !== null && !AGREEMENTS.includes(p.agreement)) fail();
+    // A built-in key or a custom pact id; an id of a pact that no longer exists leaves it unset.
+    if ((p.agreement ?? null) !== null && !AGREEMENTS.includes(p.agreement) && !UUID.test(p.agreement)) fail();
     ids.add(p.id); codes.add(p.code);
     const clean = { id: p.id, code: p.code, allowedKinds: exclusiveKinds(p.allowedKinds), blockedWeekdays: [...new Set(p.blockedWeekdays)], blockedDates: [...new Set(p.blockedDates)] };
     if (p.linia != null) clean.linia = p.linia;
-    if (p.agreement != null) clean.agreement = p.agreement;
+    if (AGREEMENTS.includes(p.agreement) || pactIds.has(p.agreement)) clean.agreement = p.agreement;
     if (p.extraDuties !== undefined) {
       if (!integer(p.extraDuties, 0, MAX_EXTRA_DUTIES)) fail();
       if (p.extraDuties > 0) clean.extraDuties = p.extraDuties;
@@ -256,6 +316,7 @@ export function anonymousState(input) {
   const maxCode = Math.max(0, ...participants.map(p => p.code));
   if (!integer(input.nextCode, maxCode + 1, 1000001)) fail();
   const result = { version: 1, nextCode: input.nextCode, participants, months };
+  if (pacts.length) result.pacts = pacts;
   if (input.cityId !== undefined) {
     if (!cityById(input.cityId)) fail();
     result.cityId = input.cityId;
@@ -278,13 +339,15 @@ export const NAME_MAX = 80;
 // Backup files the user exports carry names; browser storage never does (see `serialize`).
 // `names` is a Map or object of participantId -> name; `suggestions` is a saved snapshot that
 // importers ignore and recompute.
-export function serializeBackup(state, names, keepMonth = null, suggestions = []) {
+// `pactNames` is a Map or object of custom pact id -> name, exported like participant names.
+const cleanNames = (names, ids) => Object.fromEntries((names instanceof Map ? [...names] : Object.entries(names ?? {}))
+  .filter(([id, name]) => ids.has(id) && typeof name === 'string' && name.trim())
+  .map(([id, name]) => [id, name.trim().slice(0, NAME_MAX)]));
+export function serializeBackup(state, names, keepMonth = null, suggestions = [], pactNames = {}) {
   const clean = JSON.parse(serialize(state, keepMonth));
-  const entries = names instanceof Map ? [...names] : Object.entries(names ?? {});
   const ids = new Set(clean.participants.map(p => p.id));
-  clean.names = Object.fromEntries(entries
-    .filter(([id, name]) => ids.has(id) && typeof name === 'string' && name.trim())
-    .map(([id, name]) => [id, name.trim().slice(0, NAME_MAX)]));
+  clean.names = cleanNames(names, ids);
+  if (clean.pacts) clean.pactNames = cleanNames(pactNames, new Set(clean.pacts.map(t => t.id)));
   clean.suggestions = suggestions.filter(s => s && typeof s.date === 'string' && Array.isArray(s.candidates)).map(s => ({
     date: s.date, kind: s.kind, seat: s.seat,
     candidates: s.candidates.map(c => typeof c === 'string' ? { participantId: c } : c).filter(c => ids.has(c?.participantId))
@@ -300,15 +363,19 @@ export function parseBackupFile(text) {
   try { input = JSON.parse(text); } catch { fail(); }
   const state = anonymousState(input);
   const ids = new Set(state.participants.map(p => p.id));
-  const names = new Map();
-  if (input.names !== undefined) {
-    if (!input.names || typeof input.names !== 'object' || Array.isArray(input.names)) fail();
-    for (const [id, name] of Object.entries(input.names)) {
-      if (!ids.has(id) || typeof name !== 'string') fail();
-      if (name.trim()) names.set(id, name.trim().slice(0, NAME_MAX));
+  const readNames = (map, known) => {
+    const result = new Map();
+    if (map === undefined) return result;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) fail();
+    for (const [id, name] of Object.entries(map)) {
+      if (!known.has(id) || typeof name !== 'string') fail();
+      if (name.trim()) result.set(id, name.trim().slice(0, NAME_MAX));
     }
-  }
-  return { state, names };
+    return result;
+  };
+  const names = readNames(input.names, ids);
+  const pactNames = readNames(input.pactNames, new Set((state.pacts ?? []).map(t => t.id)));
+  return { state, names, pactNames };
 }
 
 // For each holiday place still missing coverage that no participant can take within the normal
@@ -322,7 +389,8 @@ export function poolSuggestions(state, month) {
   const year = month.slice(0, 4);
   const assignments = config.assignments;
   const others = nearbyAssignments(state, month);
-  const pacte = state.participants.filter(p => p.agreement === 'pacte');
+  // Pacte intern and any custom pact with yearly extra holiday hours.
+  const pacte = state.participants.filter(p => agreementLimits(state, p)?.yearlyHours > 0);
   const result = [];
   for (const date of monthDates(month).filter(d => holiday(d, config))) {
     for (const seat of [0, 1]) {
@@ -353,7 +421,7 @@ export function poolSuggestions(state, month) {
   return result;
 }
 
-export const incompleteParticipants = state => state.participants.filter(p => !LINIES.includes(p.linia) || !AGREEMENTS.includes(p.agreement));
+export const incompleteParticipants = state => state.participants.filter(p => !LINIES.includes(p.linia) || !agreementLimits(state, p));
 export const INCOMPLETE_MESSAGE = 'Tria la línia i l’acord de tots els participants abans de generar el mes.';
 
 // Greedy restarts with repair. Every candidate is validated; time exhaustion is not an infeasibility proof.

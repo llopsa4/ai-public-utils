@@ -39,7 +39,7 @@ test('occupied, overlapping, duplicate person, wrong shift, and out-of-month tar
 });
 
 test('blocked dates/weekdays, permissions, rest and caps all exclude targets', () => {
-  for (const restriction of ['date', 'weekday', 'kind', 'rest', 'cap']) {
+  for (const restriction of ['date', 'weekday', 'rest', 'cap']) {
     const state = fixture(), source = duty(state, '2026-10-01'), p = state.participants[0];
     state.months[month].assignments = [source];
     if (restriction === 'date') p.blockedDates = ['2026-10-05'];

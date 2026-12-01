@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { CITIES, HOLIDAY_DATA, PUBLIC_NAMES, findCity, cityById, cityYearAvailable, holidayDetails, isOfficialHoliday, isGeneralHoliday } from '../holidays.mjs';
+import { CITIES, HOLIDAY_DATA, PUBLIC_NAMES, OFFICIAL_YEARS, findCity, cityById, cityYearAvailable, generalYearAvailable, localYearAvailable, localDatesFor, holidayDetails, isOfficialHoliday, isGeneralHoliday } from '../holidays.mjs';
+import { HOLIDAY_DATA_2027 } from '../holiday-data-2027.mjs';
 import { emptyState, newMonth, holiday, slotsForDate, ruleIssues, structuralIssues, serialize, parseBackup } from '../core.mjs';
 
 test('official snapshot has known Catalan municipal and general dates', () => {
@@ -54,9 +55,30 @@ test('official local/public dates count toward the holiday cap and permit 12-hou
 });
 test('missing years never reuse or predict the available municipal dates', () => {
   const id = findCity('Girona').id;
-  assert.ok(!cityYearAvailable(id, '2027'));
-  assert.ok(!isOfficialHoliday(id, '2027-10-29'));
+  assert.deepEqual(OFFICIAL_YEARS, ['2026', '2027']);
+  assert.ok(!generalYearAvailable(id, '2028'));
+  assert.ok(!isOfficialHoliday(id, '2028-10-29'));
+  assert.ok(!isOfficialHoliday(id, '2025-10-29'));
   assert.equal(cityById('not-a-city'), null);
+});
+test('2027 has the published general dates for everyone and local dates only where published', () => {
+  const girona = findCity('Girona').id, barcelona = findCity('Barcelona').id;
+  assert.equal(HOLIDAY_DATA_2027.general.length, 12);
+  assert.ok(cityYearAvailable(girona, '2027'));
+  assert.deepEqual(localDatesFor(girona, '2027'), ['2027-07-26', '2027-10-29']);
+  assert.ok(isOfficialHoliday(girona, '2027-07-26') && isOfficialHoliday(girona, '2027-10-29'));
+  assert.equal(holidayDetails('2027-10-29', { ...newMonth(), cityId: girona }).label, 'Festa local');
+  // Barcelona: general dates yes, local dates not published, and 2026 dates never reused.
+  assert.ok(generalYearAvailable(barcelona, '2027') && !localYearAvailable(barcelona, '2027'));
+  assert.ok(!cityYearAvailable(barcelona, '2027'));
+  assert.ok(isGeneralHoliday(barcelona, '2027-11-01') && isGeneralHoliday(barcelona, '2027-12-06'));
+  assert.ok(!isGeneralHoliday(barcelona, '2027-08-15') && !isGeneralHoliday(barcelona, '2027-12-26'));
+  assert.ok(!isOfficialHoliday(barcelona, '2027-09-24'));
+  assert.equal(holidayDetails('2027-11-01', { ...newMonth(), cityId: barcelona }).name, 'Tots Sants');
+  // Aran 2027: Easter Monday is replaced by Aran Day; Sant Esteve is not a 2027 holiday anywhere.
+  const vielha = findCity('Vielha').id;
+  assert.ok(!isGeneralHoliday(vielha, '2027-03-29') && isGeneralHoliday(vielha, '2027-06-17'));
+  assert.ok(isGeneralHoliday(girona, '2027-03-29') && !isGeneralHoliday(girona, '2027-06-17'));
 });
 test('city codes round-trip through anonymous backups; no city free text survives', () => {
   const s = emptyState(); s.cityId = findCity('Girona').id;
@@ -70,7 +92,8 @@ test('city codes round-trip through anonymous backups; no city free text survive
 });
 
 // Audit A6: the name map is year-specific (Easter moves), so a refreshed snapshot must update it.
-test('every general holiday in the snapshot has a Catalan name', () => {
-  for (const date of HOLIDAY_DATA.general) assert.ok(PUBLIC_NAMES[date.slice(5)], `missing name for ${date}`);
-  assert.equal(PUBLIC_NAMES['06-17'], 'Festa d’Aran');
+test('every general holiday of every bundled year has a Catalan name', () => {
+  for (const date of [...HOLIDAY_DATA.general, ...HOLIDAY_DATA_2027.general]) assert.ok(PUBLIC_NAMES[date], `missing name for ${date}`);
+  assert.equal(PUBLIC_NAMES['2026-06-17'], 'Festa d’Aran');
+  assert.equal(PUBLIC_NAMES['2027-06-17'], 'Festa d’Aran');
 });
