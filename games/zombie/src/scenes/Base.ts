@@ -23,7 +23,7 @@ import { activeWeapon } from '../sim/combat';
 import { enemyViewer } from '../sim/ai';
 import { BOND_REFUSAL_TEXT, bondAim, bondPlaying, startBond } from '../sim/bond';
 import { drawBondAim, followBond } from './bondView';
-import { type Campaign, browserStorage, saveCampaign, withCassGun, withCheckpoint } from '../sim/campaign';
+import { type Campaign, browserStorage, saveCampaign, withCassGun, withCheckpoint, withResume } from '../sim/campaign';
 import { type BaseData, type BaseKind, BASE1, baseKindOf } from './baseKind';
 import {
   COOK_TICKS,
@@ -69,7 +69,7 @@ import { ACTION_EVENT, type BarModel, HINT_WRAP, SKIP_AFTER_MS, barH, overBar, p
 import { pressCard } from '../render/squad';
 import { duskLevel, rainLevel } from '../render/atmos';
 import { publishAtmos, startAtmos } from './Atmos';
-import { darkness, frameTicks } from '../sim/clock';
+import { darkness, frameTicks, turnAt } from '../sim/clock';
 import { Feel } from './feelFx';
 import { BowView } from './bowView';
 import { ViewInput } from './input';
@@ -215,12 +215,13 @@ export class BaseScene extends Phaser.Scene {
     // Base 2 resumes at its latest wave checkpoint: Retry, and Continue from the save (DESIGN §25, §18).
     const saved2 = this.second && from?.stage === 'base2' && from.checkpoint && isBase2(from.checkpoint) ? from.checkpoint : null;
     const retry = this.second ? (data?.retry === true ? (this.checkpoint2 ?? saved2) : data?.restart === true ? null : saved2) : null;
-    // The hut starts on the morning of day 16 with what Base 2 left (DESIGN §28); its dawn saves come in H12.
-    if (this.kind.stage === 'hut') this.state = createHut({ ...(from?.stage === 'hut' ? { food: from.food, scrap: from.scrap, ammo: from.ammo } : {}), difficulty: options().difficulty });
+    if (this.kind.stage === 'hut') this.state = this.newHut(from?.stage === 'hut' ? from : null, data);
     else if (this.second) this.state = retry ? cloneBase(retry) : this.newBase2(from ?? null);
     else this.state = resume ? cloneBase(resume) : createBase(from?.stage === 'base1' ? { food: from.food, scrap: from.scrap, ammo: from.ammo, cassGun: from.cassGun, start: from.start, ...fresh } : fresh);
     if (this.second) this.checkpoint2 = cloneBase(this.state) as Base2State;
     this.n = this.state.grid.size;
+    // The day 16 morning is the first retry point; later dawns replace it (tickOnce).
+    if (isHut(this.state) && this.state.tick === 0) this.saveCheckpoint(cloneBase(this.state));
     this.units.clear();
     this.town = new TownView(this);
     this.bodySprites.clear();
@@ -247,7 +248,7 @@ export class BaseScene extends Phaser.Scene {
     this.toastUntil = this.toastText ? this.time.now + BARK_MS : 0;
 
     this.felledCount = 0;
-    this.noteTick = -1;
+    this.noteTick = isHut(this.state) ? (this.state.upkeep.last?.tick ?? -1) : -1; // a resumed hut does not repeat its last note
     this.drawWorld();
     this.build = isHut(this.state) ? new HutBuild(this, () => this.state as HutState, () => this.n, (m) => this.toast(m)) : null;
     this.outline = new HoverOutline(this);
@@ -334,8 +335,9 @@ export class BaseScene extends Phaser.Scene {
         return had;
       },
       failed: () => this.state.status === 'failed',
-      restart: () => this.restartFresh(),
+      restart: () => (this.kind.savesOnQuit && this.retryable() ? this.again(true) : this.restartFresh()), // the hut restarts the day
       quit: () => this.leave(),
+      savesOnQuit: () => this.kind.savesOnQuit === true && this.campaign() !== undefined,
       quitNote: () => this.kind.quitNote(this.retryable(), this.heldWave()),
       helpScene: () => this.kind.stage,
       present: () => this.state.survivors.map((u) => u.kind),
@@ -381,6 +383,21 @@ export class BaseScene extends Phaser.Scene {
     return createBase2({ ...carry, difficulty: options().difficulty, sides: rollSides() });
   }
 
+  /**
+   * The hut (DESIGN §28 *Saves*): Continue takes the save-and-quit state, once, or else this morning's; Retry takes this
+   * morning's; a first arrival, or a restart from day 16, starts with what Base 2 left.
+   */
+  private newHut(from: Campaign | null, data?: BaseData): BaseState {
+    const saved = data?.restart === true ? null : ((data?.retry === true ? null : from?.resume) ?? from?.checkpoint ?? null);
+    if (from?.resume) {
+      const spent = withResume(from, null);
+      this.registry.set('campaign', spent);
+      saveCampaign(browserStorage(), spent);
+    }
+    if (saved && isHut(saved)) return cloneBase(saved);
+    return createHut({ ...(from ? { food: from.food, scrap: from.scrap, ammo: from.ammo } : {}), difficulty: options().difficulty });
+  }
+
   /** The scene again: from the last checkpoint (`retry`) or from its beginning. */
   private again(retry = false): void {
     this.scene.restart(this.kind.again(retry) satisfies BaseData);
@@ -395,8 +412,17 @@ export class BaseScene extends Phaser.Scene {
     return this.checkpoint2?.waves.n ?? 0;
   }
 
-  /** Quit from the pause menu: back to the title; the save already names this scene's start (Continue replays Base 1). */
+  /**
+   * Quit from the pause menu: back to the title. The save already names this scene's start (Continue replays Base 1);
+   * the hut also saves its state as it is (DESIGN §28 *Saves*).
+   */
   private leave(): void {
+    const from = this.campaign();
+    if (from && this.kind.savesOnQuit && this.state.status === 'playing') {
+      const next = withResume(from, cloneBase(this.state));
+      this.registry.set('campaign', next);
+      saveCampaign(browserStorage(), next);
+    }
     delete (window as unknown as { dw?: unknown }).dw;
     changeScene(this, 'Menu');
   }
@@ -606,7 +632,8 @@ export class BaseScene extends Phaser.Scene {
   private syncBlockers(): void {
     const s = this.state;
     const live = new Set<string>();
-    for (const b of s.barricades) {
+    for (const b of isHut(s) ? [] : s.barricades) {
+      // the hut's barricades are its walls and shut gates, drawn as buildings (scenes/hutBuild.ts)
       const key = `${b.x},${b.y}`;
       live.add(key);
       let img = this.blockSprites.get(key);
@@ -691,6 +718,8 @@ export class BaseScene extends Phaser.Scene {
         this.checkpoint2 = cp;
         this.saveCheckpoint(cp);
       }
+    } else if (isHut(s)) {
+      if (s.status === 'playing' && turnAt(s.tick) === 'dawn') this.saveCheckpoint(cloneBase(s)); // the dawn save
     } else if (s.herd.warned) this.takeCheckpoint();
   }
 
@@ -789,6 +818,15 @@ export class BaseScene extends Phaser.Scene {
     }
     const bondAt = this.bondPoint();
     if (bondAt) drawBondAim(this.fx, s, this.n, bondAt);
+    if (isHut(s)) {
+      // the guards' arrows: a short-lived streak, pale when it hits (a code-drawn stand-in)
+      for (const q of s.defense.shots) {
+        const a = tileToWorld(q.from[0], q.from[1], this.n);
+        const b = tileToWorld(q.to[0], q.to[1], this.n);
+        const fade = 1 - (s.tick - q.tick) / TICK_HZ;
+        this.fx.lineStyle(2, q.hit ? 0xf0e0a8 : 0x8c8a82, 0.9 * fade).lineBetween(a.x, a.y - 30, b.x, b.y - 20);
+      }
+    }
     for (const r of s.rings) {
       const look = ringLook(r.radius, r.age);
       const w = circlePoints(r.x, r.y, look.r).map(([px, py]) => tileToWorld(px, py, this.n));
@@ -1189,6 +1227,7 @@ export class BaseScene extends Phaser.Scene {
     if (this.eventsSeen >= s.events.length || this.scene.isActive(DIALOGUE_SCENE)) return;
     const e = s.events[this.eventsSeen++]!;
     if (isBase2(s)) return this.waveEvent(s, e.kind);
+    if (isHut(s)) return this.hutEvent(s, e.kind);
     if (e.kind === 'herdWarning') openDialogue(this, story.dialogue.herdWarning[s.herd.from] as DialogueLine[]); // the line names the edge (DESIGN §12)
     else if (e.kind === 'herdArrives') {
       const [px, py] = edgePoint(s.herd.from, this.n, base.herd.inset + 3);
@@ -1204,6 +1243,20 @@ export class BaseScene extends Phaser.Scene {
         openDebrief(this, result, filed, () => openDialogue(this, story.dialogue.base1Why as DialogueLine[], () => this.moveOn('Mission', { mission: 'm02' }, 'Mission2'))),
       );
     }
+  }
+
+  /** The hut's wave night (DESIGN §28): its direction told, the herd arriving, the herd beaten (stand-in wording until H13). */
+  private hutEvent(s: HutState, kind: BaseState['events'][number]['kind']): void {
+    const w = s.defense.wave;
+    if (!w) return;
+    if (kind === 'herdWarning') this.toastText = `A herd comes from the ${w.from} tonight. Put guards on the walls.`;
+    else if (kind === 'herdArrives') {
+      const [px, py] = edgePoint(w.from, this.n, 14);
+      this.feel.herdArrives(px, py);
+      this.toastText = 'The herd is here!';
+    } else if (kind === 'waveBeaten') this.toastText = `Night ${w.night}: the herd is beaten.`;
+    else return;
+    this.toastUntil = this.time.now + BARK_MS;
   }
 
   /** Base 2's moments (DESIGN §25): a wave arrives or is beaten; after the third, the talk about leaving and the debrief. */
@@ -1261,6 +1314,7 @@ export class BaseScene extends Phaser.Scene {
     this.seeThrough(dt);
     const p = this.input.activePointer;
 
+    if (isHut(this.state)) this.state.difficulty = options().difficulty; // the hut takes a new level at once (DESIGN §28)
     const running = this.state.status === 'playing' && !this.paused;
     if (running) {
       const f = frameTicks(this.acc, dt, this.speed);
@@ -1360,6 +1414,7 @@ export class BaseHudScene extends Phaser.Scene {
     this.hungerIcon.setVisible(hunger !== '');
     const objective = (r.get('b_objective') as string | undefined) ?? '';
     this.objective.setText(objective).setVisible(objective !== '');
+    this.objective.y = Math.max(this.objective.y, this.counters.bottom + 2); // the hut's top bar wraps at large text
     const sel = (r.get('b_sel') as string | undefined) ?? '';
     this.sel.setText(sel).setVisible(sel !== '');
     const hint = (r.get('b_hint') as string | undefined) ?? '';

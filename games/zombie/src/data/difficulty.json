@@ -3,13 +3,15 @@
     "ammoBonus": 2,
     "herd": 12,
     "hungerSeconds": 600,
-    "zombieSight": { "radius": 2, "crouchRadius": 1 }
+    "zombieSight": { "radius": 2, "crouchRadius": 1 },
+    "hut": { "wave": 0.7, "food": 0.8, "wood": 0.7, "moraleLoss": 0.7, "woundDays": -1 }
   },
   "normal": {},
   "hard": {
     "herd": 24,
     "hungerSeconds": 360,
     "roamers": { "start": 6, "max": 9 },
-    "crateAmmo": -1
+    "crateAmmo": -1,
+    "hut": { "wave": 1.3, "food": 1.2, "wood": 1.3, "moraleLoss": 1.3, "woundDays": 1 }
   }
 }

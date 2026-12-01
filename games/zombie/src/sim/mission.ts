@@ -139,6 +139,7 @@ export interface MissionState extends NoiseHolder {
   mission?: string; // which mission this is (`m01` when absent, `m02`): the debrief and the Bios read it
   speaker?: Speaker; // Theo's speaker beats (Mission 2, DESIGN §26; sim/speaker.ts); absent elsewhere
   difficulty: Difficulty; // the level this scene started on (DESIGN §21); zombie sight reads it
+  downOk?: boolean; // a survivor at 0 HP is badly wounded, not dead, and does not fail the scene (Ray's hut, DESIGN §28)
 }
 
 /**
@@ -489,7 +490,7 @@ function riseBodies(s: MissionState): void {
 }
 
 function updateStatus(s: MissionState): void {
-  if (s.survivors.some((u) => u.hp <= 0)) s.status = 'failed';
+  if (!s.downOk && s.survivors.some((u) => u.hp <= 0)) s.status = 'failed';
   else if (s.win === 'clear') {
     if (s.enemies.every((e) => e.hp <= 0) && s.crates.every((c) => c.opened)) s.status = 'success';
   } else if (s.win === 'squatters') {

@@ -1,14 +1,18 @@
 // Ray's hut, the main camp from day 16 (DESIGN §28): the five named survivors and the townsfolk on the 128 x 128 camp
 // map, with no enemies yet, what they build (sim/build.ts), make (sim/produce.ts), eat and burn (sim/upkeep.ts), and
-// the morale, cold and sickness that follow (sim/morale.ts). Waves come in H11.
+// the morale, cold and sickness that follow (sim/morale.ts), and the roamers, wave nights, guards and wounds
+// (sim/defense.ts), with the guided first days (sim/guide.ts).
 // Pure TypeScript, no Phaser.
 import buildings from '../data/buildings.json';
 import hut from '../data/hut.json';
 import { unlockGun } from './abilities';
-import { type BaseState, hungerTicks, stepBase } from './base';
-import { type Camp, createCamp, stepBuild } from './build';
+import { type BaseState, cloneBase, hungerTicks, stepBase } from './base';
+import { type Camp, TYPES, createCamp, stepBuild } from './build';
 import { turnAt } from './clock';
-import type { Difficulty } from './difficulty';
+import { type Defense, createDefense, dawnDefense, onWatch, stepDefense } from './defense';
+import { type Difficulty, isDifficulty } from './difficulty';
+import { WATER } from './grid';
+import { GUIDE_STEPS, advanceGuide } from './guide';
 import { type MissionSpec, createMission } from './mission';
 import type { Pt } from './path';
 import { type Care, afterMeal, atDawn, createCare, stepCare } from './morale';
@@ -32,15 +36,16 @@ export const HUT_SPEC = hut as unknown as MissionSpec & {
  * The hut's state: a Base state with the hut's stores, the morale meter and its dawn reports (`care`), the townsfolk,
  * the camp, the pooled arrows the workshop makes and the meals and heat (`upkeep`).
  */
-export type HutState = BaseState & { stock: Stock; morale: number; care: Care; town: Town; camp: Camp; arrows: number; upkeep: Keeper['upkeep'] };
+export type HutState = BaseState & { stock: Stock; morale: number; care: Care; town: Town; camp: Camp; arrows: number; upkeep: Keeper['upkeep']; defense: Defense; guide: number };
 
 export const isHut = (s: BaseState): s is HutState => 'stock' in s;
 
 /**
  * The camp on the morning of day 16. `from` is what the survivors carry from Base 2: the scrap, the ammo and the food
- * hidden since Mission 1, which joins the hut's own stock (DESIGN §28 *Resources*).
+ * hidden since Mission 1, which joins the hut's own stock (DESIGN §28 *Resources*). `quiet` leaves out the roamers and
+ * the waves (tests of the other rules).
  */
-export function createHut(from?: { food?: number; scrap?: number; ammo?: number; difficulty?: Difficulty }): HutState {
+export function createHut(from?: { food?: number; scrap?: number; ammo?: number; difficulty?: Difficulty; quiet?: boolean }): HutState {
   const difficulty = from?.difficulty ?? 'normal';
   const mission = createMission({ seed: HUT_SPEC.seed, map: HUT_SPEC.map, survivors: HUT_SPEC.survivors, enemies: [], bond: false, ammo: from?.ammo ?? 0, difficulty });
   const none: Amounts = { food: 0, wood: 0, scrap: 0, ammo: 0, medicine: 0 };
@@ -54,7 +59,10 @@ export function createHut(from?: { food?: number; scrap?: number; ammo?: number;
     town: createTown(HUT_SPEC.townsfolk, HUT_SPEC.shelters),
     camp: createCamp(campArea(), [HUT_SPEC.roof]),
     arrows: 0,
+    guide: 0,
     upkeep: createUpkeep(mission.survivors.map((u) => u.id)),
+    defense: createDefense(from?.quiet ?? false),
+    downOk: true, // no named survivor ever dies here: at 0 HP they are badly wounded (DESIGN §28 *Wounds and death*)
     scrap: from?.scrap ?? 0,
     barricades: [],
     openings: [],
@@ -62,7 +70,7 @@ export function createHut(from?: { food?: number; scrap?: number; ammo?: number;
     traps: [],
     hunger: {},
     said: [],
-    calm: true, // no roamers and no herd yet (H11)
+    calm: true, // the Base's own roamers and herd stay off: the hut's are in sim/defense.ts
     roamersSpawned: 0,
     layout: 0,
     herd: { from: 'north', warned: false, spawned: 0 },
@@ -74,6 +82,37 @@ export function createHut(from?: { food?: number; scrap?: number; ammo?: number;
   return s;
 }
 
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** Every field of a fresh hut's object is there with the same type (one that starts null may hold anything). */
+function sameShape(r: unknown, t: unknown): boolean {
+  if (!isObject(r) || !isObject(t)) return false;
+  return Object.entries(t).every(([k, want]) => want === null || want === undefined || (r[k] !== null && typeof r[k] === typeof want && Array.isArray(r[k]) === Array.isArray(want)));
+}
+
+/**
+ * A saved hut back into a state (the dawn save, or save and quit; DESIGN §28 *Saves*), or null when it is missing or
+ * does not fit this build's hut (damage, an edited slot, changed data). A bad one is only ignored: the save stays.
+ */
+export function restoreHut(raw: unknown): HutState | null {
+  if (!isObject(raw)) return null;
+  const t = createHut() as unknown as Record<string, unknown>;
+  if (!sameShape(raw, t)) return null;
+  if (!['stock', 'care', 'town', 'camp', 'upkeep', 'defense', 'herd', 'rng', 'grid'].every((k) => sameShape(raw[k], t[k]))) return null;
+  const s = raw as unknown as HutState;
+  if (s.status !== 'playing' || !Number.isInteger(s.tick) || s.tick < 0 || !finite(s.rng.s) || !isDifficulty(s.difficulty)) return null;
+  if (!Number.isInteger(s.guide) || s.guide < 0 || s.guide > GUIDE_STEPS.length) return null;
+  const size = (t.grid as HutState['grid']).size;
+  if (s.grid.size !== size || s.grid.tiles.length !== size * size || !s.grid.tiles.every((k) => Number.isInteger(k) && k >= 0 && k <= WATER)) return null;
+  const named = t.survivors as HutState['survivors'];
+  if (s.survivors.length !== named.length || !s.survivors.every((u, i) => u?.id === named[i]!.id && finite(u.x) && finite(u.y) && finite(u.hp))) return null;
+  if (!s.camp.buildings.every((b) => b && TYPES[b.type] && finite(b.x) && finite(b.y))) return null;
+  if (!s.town.people.every((p) => p && typeof p.id === 'string' && finite(p.x) && finite(p.y) && Array.isArray(p.path))) return null;
+  if (!s.enemies.every((e) => e && typeof e.id === 'string' && finite(e.x) && finite(e.y) && finite(e.hp) && Array.isArray(e.path))) return null;
+  return cloneBase(s) as HutState;
+}
+
 /** The buildable area on day 16: a circle in the middle of the clearing (DESIGN §28 *Buildings*). */
 function campArea(): Camp['area'] {
   const c = HUT_SPEC.clearing;
@@ -81,9 +120,10 @@ function campArea(): Camp['area'] {
 }
 
 /**
- * One sim tick at the hut: the Base tick, building, beds for the sick, production, the townsfolk; each dawn the trends
- * start again, the night's cold, sickness and leaving are settled and everyone eats; each dusk everyone eats and the
- * homes and fires burn the night's wood. Morale follows each of these; at 0 the hut is lost.
+ * One sim tick at the hut: the Base tick, building, beds for the sick, production, the townsfolk, then the threats and
+ * the defense; each dawn the trends start again, the arrows are gathered and wounds tended, the night's cold, sickness
+ * and leaving are settled and everyone eats; each dusk everyone eats and the homes and fires burn the night's wood.
+ * Morale follows each of these; at 0, or with everyone down at once, the hut is lost.
  */
 export function stepHut(s: BaseState): void {
   const was = s.tick;
@@ -92,10 +132,13 @@ export function stepHut(s: BaseState): void {
   stepBuild(s);
   stepCare(s);
   stepProduce(s, HUT_SPEC.caps);
-  stepTown(s.grid, s.town, s.enemies, s.tick);
+  stepTown(s.grid, s.town, s.enemies, s.tick, onWatch(s));
+  stepDefense(s);
+  advanceGuide(s);
   const turn = turnAt(s.tick);
   if (turn === 'dawn') {
     startDay(s);
+    dawnDefense(s);
     atDawn(s, s.tick);
     s.care.morning = s.morale;
   }

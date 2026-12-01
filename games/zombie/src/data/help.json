@@ -12,6 +12,7 @@
       { "scenes": ["intro"], "text": "{weapon1} / {weapon2}: choose a weapon. {hold}: hold. {alert}: jump to an attack." },
       { "scenes": ["m01", "base1", "m02", "base2", "hut"], "text": "{weapon1} / {weapon2} / {weapon3}: choose a weapon. {alert}: jump to an attack." },
       { "scenes": ["m01", "base1", "m02", "base2", "hut"], "text": "{freeze}: pause time and look around. No orders while paused." },
+      { "scenes": ["hut"], "text": "{speed1} / {speed2} / {speed3}: speed 1×, 2×, 3×." },
       { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "{help}: help. Esc: menu (it cancels an aimed action first). R: restart." }
     ] },
     { "id": "survivors", "title": "Survivors", "entries": [
@@ -41,7 +42,8 @@
       { "scenes": ["m01", "base1"], "text": "Bond ({bond}, then click a spot): once per scene. Eli draws up to 3 zombies away and Cass finishes them silently. Both must be within 10 tiles of the spot." },
       { "scenes": ["base1"], "text": "Bond cannot target zombies from the herd." },
       { "scenes": ["m02", "base2", "hut"], "text": "Theo's highlight ({highlight}): shows every enemy through walls, zombies red and humans orange." },
-      { "scenes": ["base1", "base2", "hut"], "text": "Fix ({fix}), Barricade ({build}), Spike pit and Noise can ({trap}): see Traps and building." }
+      { "scenes": ["base1", "base2"], "text": "Fix ({fix}), Barricade ({build}), Spike pit and Noise can ({trap}): see Traps and building." },
+      { "scenes": ["hut"], "text": "Barricade ({build}) and trap ({trap}) place walls and traps from the Build menu: see Traps and building." }
     ] },
     { "id": "stealth", "title": "Stealth", "entries": [
       { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Zombies see only close by, inside the grey circle around each one. They also come to any noise that reaches them." },
@@ -63,24 +65,32 @@
       { "scenes": ["base1", "m02", "base2", "hut"], "text": "On Hold, Ray and June shoot their bows into the cone while they have arrows. A close weapon hits only right beside the survivor. The gun needs Free fire." },
       { "scenes": ["m02", "base2"], "text": "A human killed by a zombie rises as a zombie after 30 s. The number over the body counts down." },
       { "scenes": ["m02", "base2"], "text": "Finish it first: Ray and June spend one arrow from range. Anyone else, or an archer out of arrows, crouches beside the body for 2 s." },
-      { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "If any survivor dies, the scene is lost." }
+      { "scenes": ["intro", "m01", "base1", "m02", "base2"], "text": "If any survivor dies, the scene is lost." },
+      { "scenes": ["hut"], "text": "No named survivor dies here: at 0 HP they are badly wounded and out for days." }
     ] },
     { "id": "traps", "title": "Traps and building", "entries": [
       { "scenes": ["base1", "base2"], "text": "Fix ({fix}), then click a broken window or door: 3 s and 1 scrap. A fixed opening holds enemies back until they break it." },
-      { "scenes": ["base1", "base2", "hut"], "text": "Barricade ({build}), then click a tile: 1 scrap for each piece." },
-      { "scenes": ["base1", "base2", "hut"], "text": "Trap ({trap}), then click a tile. Press {trap} again to switch between spike pit and noise can. Building takes 2 s." },
-      { "scenes": ["base1", "base2", "hut"], "text": "Spike pit, 2 scrap: badly hurts the first enemy to step on it. Click a spent pit in trap mode to re-arm it for 1 scrap." },
-      { "scenes": ["base1", "base2", "hut"], "text": "Noise can, 1 scrap: rattles when an enemy walks through and draws zombies to it." },
+      { "scenes": ["base1", "base2"], "text": "Barricade ({build}), then click a tile: 1 scrap for each piece." },
+      { "scenes": ["base1", "base2"], "text": "Trap ({trap}), then click a tile. Press {trap} again to switch between spike pit and noise can. Building takes 2 s." },
+      { "scenes": ["base1", "base2"], "text": "Spike pit, 2 scrap: badly hurts the first enemy to step on it. Click a spent pit in trap mode to re-arm it for 1 scrap." },
+      { "scenes": ["base1", "base2"], "text": "Noise can, 1 scrap: rattles when an enemy walks through and draws zombies to it." },
       { "scenes": ["base1", "base2", "hut"], "text": "Survivors never set off traps." },
       { "scenes": ["base2"], "text": "Raiders set off both traps. A raider kept out for 20 s breaks through." },
-      { "scenes": ["base2", "hut"], "text": "Theo builds traps in half the time, and his spike pit costs 1 scrap." }
+      { "scenes": ["base2"], "text": "Theo builds traps in half the time, and his spike pit costs 1 scrap." },
+      { "scenes": ["hut"], "text": "Walls, gates, spike pits and noise cans are under Build > Defense. Builders raise them." },
+      { "scenes": ["hut"], "text": "{build}: place a wall. {trap}: place a spike pit; press again for a noise can." },
+      { "scenes": ["hut"], "text": "Zombies chew through walls and gates; builders repair them at no cost. Gates shut from dusk to dawn." },
+      { "scenes": ["hut"], "text": "A spike pit badly hurts the first enemy to step on it. A spent pit stays spent: demolish it and build another." },
+      { "scenes": ["hut"], "text": "A noise can rattles when an enemy walks through and draws zombies to it." }
     ] },
     { "id": "scene", "title": "This scene", "entries": [
       { "scenes": ["intro"], "text": "Follow the step at the top of the screen to learn to move, fight and hold." },
       { "scenes": ["m01"], "text": "Goal: kill every zombie and open every crate." },
       { "scenes": ["base1"], "text": "Goal: fix up the house and set traps, then survive the herd. After the herd warning you can retry from the warning." },
       { "scenes": ["m02"], "text": "Goal: take down every squatter." },
-      { "scenes": ["base2"], "text": "Goal: survive 3 waves of raiders. Repair between waves. You can retry from the start of a wave." }
+      { "scenes": ["base2"], "text": "Goal: survive 3 waves of raiders. Repair between waves. You can retry from the start of a wave." },
+      { "scenes": ["hut"], "text": "Goal: keep the camp alive through winter. It is lost if morale reaches 0, or if every townsperson is dead and every named survivor is down at once." },
+      { "scenes": ["hut"], "text": "Everyone eats at dawn and dusk. The top bar counts down to the next herd. Guards, set at the bottom left, shoot the arrows the camp has pooled." }
     ] }
   ]
 }

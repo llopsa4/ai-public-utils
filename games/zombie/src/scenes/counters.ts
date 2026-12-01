@@ -79,6 +79,11 @@ export class CounterRow {
     return this.panel.visible ? this.panel.x + this.panel.width * this.panel.scaleX : 0;
   }
 
+  /** The row's lower edge in screen px, 0 when it is hidden. */
+  get bottom(): number {
+    return this.panel.visible ? this.panel.y + this.panel.height * this.panel.scaleY : 0;
+  }
+
   private clear(): void {
     for (const i of this.icons) i?.destroy();
     for (const t of this.texts) t.destroy();

@@ -76,7 +76,7 @@ test('only the fitting survivor leads a finished post, and a badly wounded one g
   assert.ok(leadBonus(s, site));
   ray.hp = 0;
   assert.equal(leadBonus(s, site), null);
-  assert.equal(namedRows(s).find((r) => r.name === 'Ray')!.health, 'Badly wounded');
+  assert.equal(namedRows(s).find((r) => r.name === 'Ray')!.health, 'Badly wounded, carried in at dawn');
 });
 
 test('a second lodge takes Ray over; removing and demolishing clear the post', () => {

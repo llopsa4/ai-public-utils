@@ -39,6 +39,8 @@ export interface PauseHooks {
   hints: () => readonly string[];
   /** Replaces the Quit page's note when Continue would not start the scene from its beginning (Base 1's herd checkpoint). */
   quitNote?: () => string;
+  /** Quit saves the scene as it is (the hut): the button and the question say so. */
+  savesOnQuit?: () => boolean;
   /** How far the story has got in this scene, for the Bios page (DESIGN §24). */
   progress: () => Progress;
 }
@@ -301,13 +303,14 @@ export class PauseScene extends Phaser.Scene {
       y += 70;
       this.button(cx, y, 'Bios', 26, () => this.show('bios'), '#c8c6be');
       y += 70;
-      this.button(cx, y, 'Quit to menu', 26, () => this.show('quit'), '#c8c6be');
+      this.button(cx, y, this.hooks.savesOnQuit?.() ? 'Save and quit' : 'Quit to menu', 26, () => this.show('quit'), '#c8c6be');
       note(height - 60, 'Esc: resume', '#a8a69e', 16);
     } else if (page === 'restart' || page === 'quit') {
       const restart = page === 'restart';
-      title(restart ? 'Restart?' : 'Quit to menu?');
-      note(190, restart ? 'This scene starts again from its beginning.' : (this.hooks.quitNote?.() ?? 'Progress in this scene is lost; Continue starts it again from its beginning.'));
-      this.button(cx, 320, restart ? 'Yes, restart  (Enter)' : 'Yes, quit  (Enter)', 30, () => this.leaveWith(restart ? this.hooks.restart : this.hooks.quit));
+      const saves = this.hooks.savesOnQuit?.() === true;
+      title(restart ? 'Restart?' : saves ? 'Save and quit?' : 'Quit to menu?');
+      note(190, restart ? (saves ? 'The day starts again from this morning.' : 'This scene starts again from its beginning.') : (this.hooks.quitNote?.() ?? 'Progress in this scene is lost; Continue starts it again from its beginning.'));
+      this.button(cx, 320, restart ? 'Yes, restart  (Enter)' : saves ? 'Yes, save and quit  (Enter)' : 'Yes, quit  (Enter)', 30, () => this.leaveWith(restart ? this.hooks.restart : this.hooks.quit));
       this.button(cx, 410, 'Cancel  (Esc)', 26, () => this.back(), '#a8a69e');
     } else if (page === 'options') {
       title('Options', 80);

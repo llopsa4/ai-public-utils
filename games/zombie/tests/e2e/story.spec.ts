@@ -123,3 +123,54 @@ test('Base 2: the wave checkpoint survives a reload; the win goes through the hu
   expect(await saved(page)).toMatchObject({ stage: 'hut', scrap: 21, ammo: 13 });
   expect(errors).toEqual([]);
 });
+
+test('the hut saves at dawn; save and quit resumes once, exactly; a loss retries from this morning', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = watchErrors(page);
+  const tick = () => page.evaluate(() => (window.dw!.state as unknown as { tick: number }).tick);
+  const ticks = () =>
+    page.evaluate((key) => {
+      const c = JSON.parse(localStorage.getItem(key) ?? 'null') as { checkpoint: { tick: number } | null; resume: { tick: number } | null };
+      return { dawn: c.checkpoint?.tick ?? null, resume: c.resume?.tick ?? null };
+    }, SAVE_KEY);
+  await continueFrom(page, { ...base, stage: 'hut', scrap: 21, ammo: 13 });
+  expect(await ticks()).toEqual({ dawn: 0, resume: null }); // the day 16 morning is the first retry point
+  await page.waitForTimeout(3500); // the card and the fade-in
+  await page.evaluate(() => window.dw!.step(6300));
+  expect(await ticks()).toEqual({ dawn: 6000, resume: null });
+
+  // Esc, "Save and quit" (the last button of the pause menu), Enter
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  const height = await page.evaluate(() => (window as unknown as { dwGame: { scale: { height: number } } }).dwGame.scale.height);
+  await page.mouse.click(box.x + box.width / 2, box.y + (590 / height) * box.height);
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => (window as unknown as { dwGame: Game }).dwGame.scene.isActive('Menu'), null, { timeout: 15_000 });
+  const quit = await ticks();
+  expect(quit.dawn).toBe(6000);
+  expect(quit.resume).toBeGreaterThanOrEqual(6300);
+
+  // Continue: exactly there, and the one-time state is spent
+  await continueFrom(page);
+  expect(await tick()).toBeGreaterThanOrEqual(quit.resume!);
+  expect(await ticks()).toEqual({ dawn: 6000, resume: null });
+  // A reload without quitting is back at the morning
+  await continueFrom(page);
+  expect(await tick()).toBeLessThan(6300);
+  expect(await tick()).toBeGreaterThanOrEqual(6000);
+
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    window.dw!.step(500);
+    (window.dw!.state as unknown as { status: string }).status = 'failed';
+  });
+  // the loss screen ignores keys at first; the scene counts that in its own frame time, slow on this map when headless
+  await page.waitForFunction(() => (window as unknown as { dwGame: { scene: { getScene(key: string): { endedAt: number } } } }).dwGame.scene.getScene('Base').endedAt > 700, null, { timeout: 60_000 });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => (window.dw?.state as { status?: string } | undefined)?.status === 'playing', null, { timeout: 15_000 });
+  expect(await tick()).toBeLessThan(6300);
+  expect(await tick()).toBeGreaterThanOrEqual(6000);
+  expect(errors).toEqual([]);
+});

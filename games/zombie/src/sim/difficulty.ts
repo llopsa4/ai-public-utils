@@ -6,7 +6,7 @@ import enemies from '../data/enemies.json';
 // is empty, so today's tuning in `base1.json` and `enemies.json` stays the one source. The level is chosen in
 // Options and stamped on a scene's state when it starts or restarts (`MissionState.difficulty`), so a herd
 // checkpoint keeps the level it began with and the record is filed under it. The Intro (tutorial) always
-// plays on Normal.
+// plays on Normal. Ray's hut is the exception: it takes a changed level at once (DESIGN §28 *Difficulty*).
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
@@ -22,9 +22,24 @@ export interface Tuning {
   hungerSeconds: number;
   roamers: { start: number; max: number };
   zombieSight: { radius: number; crouchRadius: number };
+  hut: HutTuning;
+}
+
+/**
+ * What a level changes at Ray's hut (DESIGN §28 *Difficulty*), read live from the hut state: the wave nights' herd
+ * size, the food a meal costs and the wood a home burns, the morale lost (never the morale gained), and the dawns a
+ * badly wounded survivor stays down. Production is the same on every level.
+ */
+export interface HutTuning {
+  wave: number;
+  food: number;
+  wood: number;
+  moraleLoss: number;
+  woundDays: number;
 }
 
 interface Override {
+  hut?: HutTuning;
   ammoBonus?: number;
   crateAmmo?: number;
   herd?: number;
@@ -40,6 +55,7 @@ const NORMAL: Tuning = {
   hungerSeconds: base.hunger.seconds,
   roamers: { start: base.roamers.start, max: base.roamers.max },
   zombieSight: { ...enemies.zombie.sight },
+  hut: { wave: 1, food: 1, wood: 1, moraleLoss: 1, woundDays: 0 },
 };
 
 const TUNINGS = Object.fromEntries(

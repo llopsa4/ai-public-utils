@@ -6,7 +6,7 @@ import { KitButton, kitSlice, resizeSlice } from './kit';
 import { BUILD_EVENT, BUILD_MODEL, type BuildCommand, type BuildModel } from './hutBuild';
 import { ui } from './uiScale';
 
-// Ray's hut's build controls (DESIGN §28 *Screen*): bottom left the Build button, the builders' count and, open, the
+// Ray's hut's build controls (DESIGN §28 *Screen*): bottom left the Build button, the builders' and guards' counts and, open, the
 // menu by category, with the builders' lead under it;
 // bottom right People and its list; on the right the panel of the building clicked. Drawn from the Base scene's BUILD_MODEL;
 // commands go back as BUILD_EVENT. The world under these boxes ignores the pointer (`overBuild`).
@@ -100,6 +100,13 @@ export class BuildMenuScene extends Phaser.Scene {
     const sq = bh;
     this.button(x, y0, sq, bh, '−', () => this.send({ kind: 'builders', delta: -1 }), m.builders > 0);
     this.button(x + sq + 4, y0, sq, bh, '+', () => this.send({ kind: 'builders', delta: 1 }), m.idle > 0);
+    x += 2 * sq + 4 + 2 * pad;
+    // the wall guards' count beside it (DESIGN §28 *Wave nights*)
+    const g = this.text(x, y0 + bh / 2, `Guards ${m.guards}`, 15);
+    g.setOrigin(0, 0.5).setStroke('#141614', 3);
+    x += g.width + pad;
+    this.button(x, y0, sq, bh, '−', () => this.send({ kind: 'guards', delta: -1 }), m.guards > 0);
+    this.button(x + sq + 4, y0, sq, bh, '+', () => this.send({ kind: 'guards', delta: 1 }), m.idle > 0);
     rects.push({ x: 16, y: y0, w: x + 2 * sq + 4 - 16, h: bh });
     const peopleW = ui(90);
     const peopleX = width - 16 - peopleW;

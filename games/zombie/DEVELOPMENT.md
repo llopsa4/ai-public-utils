@@ -80,7 +80,8 @@ Run `npm run typecheck && npm test` before finishing a task.
 - `src/sim/build.ts` (pure, types in `src/data/buildings.json`): the hut's buildings, `state.camp`. `placeSite`
   reserves the cost; builders (`setBuilders`) work the oldest site or upgrade; `setWorkers`, `startUpgrade`,
   `demolish`; `stepBuild` (run by `stepHut` before `stepTown`) gives each townsperson today's `job` spot from their
-  `post` and a home in housing. A finished solid building turns its tiles to `WALL`. On screen: `scenes/hutBuild.ts`
+  `post` and a home in housing. A finished solid building turns its tiles to `WALL`; a wall (`hp` in the data) turns
+  them to `COVER` and adds a Base barricade, so zombies chew it. On screen: `scenes/hutBuild.ts`
   (buildings, sites, the placement ghost and the model in the registry) and the `BuildMenu` scene (menu, builders,
   building panel; commands back as `dw-build`). Stand-in keys `bld_<type>`.
 - `src/sim/produce.ts` (pure, rates in `buildings.json`: `makes`, `uses`, `everySec`, `fells`, `caps`): what
@@ -95,6 +96,18 @@ Run `npm run typecheck && npm test` before finishing a task.
   (`sick` and `bed` on each townsperson; `stepCare` gives the staffed infirmaries' `beds`), and `removePerson`.
   `care.last` joins the meal note; `care.morning` is the top bar's trend. `workRate(p, morale)` in `town.ts` folds in
   sickness, hunger and low morale.
+- `src/sim/guide.ts` (pure, lines in `src/data/guide.json`): the hut's guided objective line, its Help *This scene*
+  paragraph and the marked tent site; `state.guide` counts the steps behind and is saved.
+- `src/sim/defense.ts` (pure, numbers in `src/data/defense.json`): the hut's threats and defense, `state.defense`.
+  `stepDefense` (run by `stepHut` after `stepTown`) repairs chewed walls (back to sites), shuts gates at dusk, marks
+  and posts the guards (`camp.guards`, `setGuards` in `build.ts`, and watchtower workers), spawns roamers (`r…`) and
+  the wave-night herd (`h<night>-…`, marched and chewing as in `base.ts`), lets zombies bite townsfolk outdoors,
+  fires guards' pooled arrows (`state.arrows`), marks the named at 0 HP badly wounded (`state.downOk` keeps them from
+  failing the scene) and sets the loss. `dawnDefense` gathers arrows back, heals townsfolk and tends the wounded.
+- Hut saves and difficulty (H12): `campaign.checkpoint` is the latest dawn (day 16's first tick before that),
+  `campaign.resume` the save-and-quit state, spent when Continue reads it; `restoreHut` (`hut.ts`) validates both,
+  so a new `HutState` field needs no work there but breaks older saves. Hut multipliers are `hut` in
+  `src/data/difficulty.json`, read live from `state.difficulty` (the Base scene copies it from Options each frame).
 - `src/data/*.json`: numbers and content. `art/manifest.json`: every sprite key.
 - `src/index.html` is the source page; `index.html` + `build/` at the game root are the published
   output written by `scripts/publish.mjs`. `dist/` and `node_modules/` are git-ignored.

@@ -4,6 +4,48 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
 ## Working on
+- Hut Milestone 2 grilled 2026-12-01, docs only (DESIGN §28 *Laws*, *Events*, *Build order*; PLAN H15–H20, T7). No
+  claims, no art keys. Bitten chance from a bite (H16) and the event panel's look are left to Claude's choice for the
+  user to judge. Next: H15 (Haiku).
+- H13 (guided days 16-17) done 2026-11-30, uncommitted; no claims held, no new art keys (the tent site is a code-drawn
+  outline). New `src/sim/guide.ts`, `src/data/guide.json`, `tests/guide.test.ts`; `HutState.guide` (saved);
+  `CounterRow.bottom` keeps the objective under a wrapped top bar at 150 %. The user approved the objective and Help lines (2026-11-30).
+  Choices of mine: the builders step needs 2; a met step never comes back; after day 17 only the goal line; the tent
+  site is a marker at (64, 69), not a pre-placed site, and a tent clicked on it snaps to it. Day 17's first law and
+  map board are not built, so the chain has no step for them. Hut Help: Base lines that were wrong here (re-arm,
+  1 scrap a barricade, Fix, any death loses) no longer show. Meal and dawn notes, the Save and quit question and the
+  loss keys are still unapproved stand-ins. Typecheck, 607 tests, 5 e2e and Chromium pass. Next: T6 playtest (user).
+- H12 (dawn saves and difficulty) done 2026-11-30, uncommitted; no claims held, no art keys. `restoreHut`
+  (`src/sim/hut.ts`), `Campaign.resume` beside `checkpoint` (the hut's latest dawn), hut multipliers under `hut` in
+  `src/data/difficulty.json`, new `tests/hutSave.test.ts` and a fifth e2e in `tests/e2e/story.spec.ts`. Choices of mine
+  for the user to judge: food per person x0.8 / x1.2, wood per home x0.7 / x1.3 (rounded, at least 1; fire pits
+  unchanged), morale losses only x0.7 / x1.3 (fractions carried over), wound recovery one dawn less / more; roamers and
+  production are the same; a wave's size is taken when it arrives. Pause > Restart in the hut reloads this morning (not
+  day 16); R on the loss screen restarts from day 16. A resumed camp skips the 'day 16' card. Stand-in wording: the
+  Save and quit question and the loss keys. Zombie sight still follows the level, as before (DESIGN §28 does not
+  list it). Typecheck, 602 tests and 5 e2e (one at a time) pass. Next: H13 (Sonnet).
+- H11 (roamers, guards and night 19) done 2026-11-30, uncommitted; no claims held, no new art keys (guard arrows are a
+  code-drawn streak). New `src/sim/defense.ts`, `src/data/defense.json`, `tests/defense.test.ts`. Choices of mine for
+  the user to judge (all in `defense.json` and `buildings.json`): roamers from 2:00 on day 16, one every 75 s while
+  fewer than 2 + 1 a day are about (8 at most), each walking in from a random edge to near the camp's edge; night 19
+  brings 30 (23: 40, 27: 50, 30: 70) from one random edge, told at dusk, 45 s earlier with a well watchtower worker and
+  45 s more with Cass leading a watchtower, entering 20 s after nightfall over 40 s; guards are a camp-wide Guards
+  count (bottom row, beside Builders) standing just inside the walls on the herd's side (a ring inside the area with
+  no walls) plus watchtower workers (+3 range); range 7, 60 % hit (+20 % with Cass leading a watchtower), 30 damage
+  (two hits a zombie), one arrow every 2 s; out of arrows they strike an adjacent zombie (10, every 1.5 s) wherever
+  they stand, not only at gates; 75 % of the arrows shot since the last dawn come back at dawn. Guards never flee and
+  stay out through a wave night; other townsfolk are safe indoors (home or shelter), and zombies see and bite only
+  those outdoors (40 HP, healed each dawn; -1 morale a bite survived, -10 a death). Walls are now low palisades:
+  `COVER` (block walking, not sight) plus a Base barricade (wall 100 hp, scrap wall 250, gate 150), so the herd
+  chews them; a chewed one becomes a site the builders repair at no cost (cancelling it gives nothing back); a gate is
+  open by day and shuts from dusk to dawn once nobody stands in it. The named at 0 HP lie where they fell until dawn,
+  then are carried to the infirmary or Ray's hut: up after 2 dawns with a staffed infirmary, 4 without, a day less with
+  a medicine (used at once), with half their HP. The herd still marches on the nearest named survivor (Base rule), not
+  on the townsfolk or buildings. Seen in the Chromium run with nobody given orders: a 25-tile wall line was walked
+  round, all five named went down and three of four townsfolk died; 20 zombies were still in camp at dawn and stay
+  (the wave is never "beaten" after its night). Not done: difficulty scaling (H12), bites that turn (Milestone 2),
+  raiders on wave nights (later nights), a wave-night objective line (H13). Typecheck, 594 tests, 4 e2e (one at a
+  time) and the night-19 Chromium run (no console errors) pass. Next: H12 (Sonnet).
 - H14 (herd against a long wall) done 2026-11-30, uncommitted; no claims held, no art keys. `approachBlocker` is now
   `approachPlanner` (`src/sim/base.ts`): one flood per connected area and one choice per survivor in it, shared by all
   shut-out zombies in the pass, remade when a blocker breaks. A full barricade ring did stall the herd in Base 1 (the

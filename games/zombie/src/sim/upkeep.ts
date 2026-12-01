@@ -6,6 +6,7 @@
 import data from '../data/upkeep.json';
 import { type Builder, typeOf } from './build';
 import { temperatureAt } from './clock';
+import { type Difficulty, tuning } from './difficulty';
 import { amount, spend } from './stock';
 
 /** A named survivor's share of the upkeep (townsfolk keep theirs on the Townsperson). */
@@ -30,6 +31,8 @@ export interface UpkeepReport {
 
 export interface Keeper extends Builder {
   upkeep: { named: Record<string, Upkept>; last: UpkeepReport | null };
+  /** The level, read live (DESIGN §28 *Difficulty*): the food a meal costs and the wood a home burns. */
+  difficulty?: Difficulty;
   survivors: (Builder['survivors'][number] & { id: string })[];
 }
 
@@ -44,10 +47,11 @@ export function cookFor(s: Builder): number {
   return n;
 }
 
-/** The food `k` eaters need when up to `cook` of them get a cooked meal. */
-export function mealCost(k: number, cook: number): number {
+/** The food `k` eaters need when up to `cook` of them get a cooked meal; `scale` is the level's food per person. */
+export function mealCost(k: number, cook: number, scale = 1): number {
   const cooked = Math.min(k, cook);
-  return Math.ceil(cooked * data.cookedCost * data.perMeal - 1e-9) + (k - cooked) * data.perMeal;
+  const per = data.perMeal * scale;
+  return Math.ceil(cooked * data.cookedCost * per - 1e-9) + Math.ceil((k - cooked) * per - 1e-9);
 }
 
 /** Everyone who eats, townsfolk first. */
@@ -59,9 +63,10 @@ function eaters(s: Keeper): Upkept[] {
 export function serveMeal(s: Keeper, kind: 'dawn' | 'dusk', tick: number): UpkeepReport {
   const all = eaters(s);
   const cook = cookFor(s);
+  const scale = tuning(s.difficulty).hut.food;
   let k = all.length;
-  while (k > 0 && mealCost(k, cook) > amount(s, 'food')) k--;
-  const food = mealCost(k, cook);
+  while (k > 0 && mealCost(k, cook, scale) > amount(s, 'food')) k--;
+  const food = mealCost(k, cook, scale);
   spend(s, 'food', food);
   all.forEach((p, i) => (p.missed = i < k ? 0 : p.missed + 1));
   const report: UpkeepReport = { tick, kind, fed: k, cooked: Math.min(k, cook), hungry: all.length - k, food, wood: 0, coldHomes: 0, pitsOut: 0 };
@@ -70,14 +75,14 @@ export function serveMeal(s: Keeper, kind: 'dawn' | 'dusk', tick: number): Upkee
 }
 
 /** The wood one occupied home burns on the night that starts at `tick`. */
-export function homeBurn(tick: number): number {
+export function homeBurn(tick: number, scale = 1): number {
   const below = Math.max(0, -temperatureAt(tick));
-  return data.heat.perHome + Math.floor(below / data.heat.colderEvery);
+  return Math.max(1, Math.round((data.heat.perHome + Math.floor(below / data.heat.colderEvery)) * scale));
 }
 
 /** Dusk: each occupied home burns wood (Ray's hut first, where the named and the homeless sleep), then the fire pits. */
 export function heatNight(s: Keeper, tick: number): Pick<UpkeepReport, 'wood' | 'coldHomes' | 'pitsOut'> {
-  const per = homeBurn(tick);
+  const per = homeBurn(tick, tuning(s.difficulty).hut.wood);
   const homes = [null, ...s.camp.buildings.filter((b) => b.done && typeOf(b).houses).map((b) => b.id)];
   let wood = 0;
   let coldHomes = 0;

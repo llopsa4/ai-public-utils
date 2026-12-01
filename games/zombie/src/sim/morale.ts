@@ -6,6 +6,7 @@
 // morale only for now, and bites wait for Milestone 2. Pure TypeScript, no Phaser. Numbers in `data/morale.json`.
 import data from '../data/morale.json';
 import { type Building, standAt, typeOf } from './build';
+import { tuning } from './difficulty';
 import { amount, spend } from './stock';
 import type { Townsperson } from './town';
 import type { Keeper, UpkeepReport } from './upkeep';
@@ -18,6 +19,8 @@ export interface CareReport {
   fellSick: number;
   recovered: number;
   died: number;
+  /** Townsfolk killed by zombies (sim/defense.ts). */
+  killed: number;
   left: number;
   /** Medicines used. */
   medicine: number;
@@ -27,6 +30,8 @@ export interface Care {
   last: CareReport | null;
   /** Morale at the start of the day (the top bar's trend). */
   morning: number;
+  /** The part of a morale loss, scaled by the level, not yet taken off (under 1 point). */
+  carry: number;
 }
 
 export interface Carer extends Keeper {
@@ -37,17 +42,30 @@ export interface Carer extends Keeper {
 
 export const MORALE_MAX = data.max;
 
-export const createCare = (morale: number): Care => ({ last: null, morning: morale });
+export const createCare = (morale: number): Care => ({ last: null, morning: morale, carry: 0 });
 
 /** This tick's report, started fresh unless one was already begun on the same tick. */
 function reportAt(s: Carer, tick: number): CareReport {
-  if (s.care.last?.tick !== tick) s.care.last = { tick, delta: 0, fellSick: 0, recovered: 0, died: 0, left: 0, medicine: 0 };
+  if (s.care.last?.tick !== tick) s.care.last = { tick, delta: 0, fellSick: 0, recovered: 0, died: 0, killed: 0, left: 0, medicine: 0 };
   return s.care.last;
+}
+
+/**
+ * A change as the level takes it: gains are the same on every level, losses are scaled, with the fraction carried to the
+ * next loss so that small ones still add up.
+ */
+function scaled(s: Carer, n: number): number {
+  if (n >= 0) return n;
+  const raw = n * tuning(s.difficulty).hut.moraleLoss + s.care.carry;
+  const whole = Math.trunc(raw - 1e-9);
+  s.care.carry = Math.min(0, raw - whole);
+  return whole;
 }
 
 /** Moves morale by `n` (kept within 0 and the max); at 0 the game is lost (DESIGN §28 *Losing*). */
 export function addMorale(s: Carer, n: number, tick: number): void {
   const was = s.morale;
+  n = scaled(s, n);
   s.morale = Math.max(0, Math.min(MORALE_MAX, Math.round(s.morale + n)));
   if (s.morale !== was) reportAt(s, tick).delta += s.morale - was;
   if (s.morale <= 0) s.status = 'failed';
@@ -60,7 +78,15 @@ export const lostToMorale = (s: { morale: number; status: string }): boolean => 
 export function removePerson(s: Keeper, id: string): void {
   s.town.people = s.town.people.filter((p) => p.id !== id);
   s.camp.builders = s.camp.builders.filter((x) => x !== id);
+  s.camp.guards = s.camp.guards.filter((x) => x !== id);
   for (const b of s.camp.buildings) b.workers = b.workers.filter((x) => x !== id);
+}
+
+/** A townsperson killed (sim/defense.ts): gone, and morale pays for it. */
+export function personKilled(s: Carer, id: string, tick: number): void {
+  removePerson(s, id);
+  reportAt(s, tick).killed++;
+  addMorale(s, data.death, tick);
 }
 
 function fallSick(s: Carer, p: Townsperson, cause: 'cold' | 'hunger', tick: number): void {
@@ -78,7 +104,7 @@ export function afterMeal(s: Carer, r: UpkeepReport): void {
 }
 
 /** The infirmaries that take patients: finished, with at least one well worker. */
-function openInfirmaries(s: Keeper): Building[] {
+export function openInfirmaries(s: Keeper): Building[] {
   const well = new Set(s.town.people.filter((p) => !p.sick).map((p) => p.id));
   return s.camp.buildings.filter((b) => b.done && typeOf(b).beds && b.workers.some((id) => well.has(id)));
 }

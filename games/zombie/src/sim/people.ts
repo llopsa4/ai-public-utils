@@ -1,8 +1,10 @@
 // The People panel's rows (DESIGN §28 *Screen*): everyone, with their job, health and wounds. The named one each; the
 // unnamed townsfolk counted by job and health. Pure TypeScript, no Phaser.
 import { typeOf } from './build';
+import { woundLeft } from './defense';
 import type { HutState } from './hut';
 import { BUILDERS, LEADS, badlyWounded, inCamp } from './leads';
+import defense from '../data/defense.json';
 import { SURVIVOR_NAME, type Survivor } from './mission';
 import type { Townsperson } from './town';
 
@@ -31,7 +33,9 @@ function namedJob(s: HutState, u: Survivor): string {
 
 function namedHealth(s: HutState, u: Survivor): string {
   const k = s.upkeep.named[u.id];
-  const body = badlyWounded(u) ? 'Badly wounded' : u.hp < u.maxHp ? 'Wounded' : 'Well';
+  const left = woundLeft(s, u.id);
+  const down = left === null ? 'Badly wounded, carried in at dawn' : `Badly wounded, ${left} ${left === 1 ? 'day' : 'days'} to go`;
+  const body = badlyWounded(u) ? down : u.hp < u.maxHp ? 'Wounded' : 'Well';
   return join(body, !!k && k.missed > 0 && 'hungry', !!k?.cold && 'cold');
 }
 
@@ -39,12 +43,13 @@ export const namedRows = (s: HutState): NamedRow[] => s.survivors.map((u) => ({ 
 
 function townJob(s: HutState, p: Townsperson): string {
   if (p.post === BUILDERS || p.post === 'builder') return 'Builder';
+  if (p.post === 'guard') return 'Guard, walls';
   const b = s.camp.buildings.find((x) => x.id === p.post);
   return b ? typeOf(b).name : 'Idle';
 }
 
 function townHealth(p: Townsperson): string {
-  const body = p.sick ? (p.bed ? 'Sick, in bed' : 'Sick, no bed') : 'Well';
+  const body = p.sick ? (p.bed ? 'Sick, in bed' : 'Sick, no bed') : p.hp < defense.townHp ? 'Wounded' : 'Well';
   return join(body, p.missed > 0 && 'hungry', p.cold && 'cold');
 }
 

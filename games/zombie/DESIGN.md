@@ -618,13 +618,32 @@ resources and allies. Numbers below are starting values tuned by playing (no bal
 - **Builders are a job:** placing a building marks a site and reserves its materials; assigned
   builders walk there and build it over time (more builders, faster); they also repair after waves.
   Named survivors can help when ordered.
-- **Laws** (permanent, a cooldown between signings): Rationing; Long shifts or Rest days; Curfew
-  (nobody outside the walls after dusk: safer, less output); Triage; Burn the dead or Burial ground;
-  Open gate; Bite check (newcomers quarantined a day); Armed watch; Scavenger's share; Fireside
-  stories (its content gets a careful pass for the Dakota characters).
-- **Events:** about **one per day** at a random daylight time; the game pauses; 2–3 choices that
-  change morale, resources or people, some with follow-ups days later. A pool of about 20 random
-  events (each once per campaign) plus story events on set days. The user approves every line.
+- **Laws** (permanent; the first on day 17, then **one every 3 days**; a pair's two laws exclude
+  each other; grilled 2026-12-01): **Rationing** food per person ×0.75, −1 morale each dawn;
+  **Long shifts** work +25 %, sickness from overwork twice as often, **or Rest days** work −15 %,
+  +1 morale each dawn; **Curfew** nobody outside the walls after dusk (no night bites outside),
+  dusk work stops 1 h early; **Triage** in the infirmary wounds heal a dawn faster, the sick a dawn
+  slower; **Burn the dead** the dead never rise, −2 morale more per death, **or Burial ground** a
+  death costs half the morale, but an unfound Bitten who dies rises at night; **Open gate** a
+  newcomer every 2 days without an event, 1 in 4 hiddenly bitten; **Bite check** newcomers wait a
+  day (no work, no food) and their bites are always found; **Armed watch** guards hit +15 %, each
+  guard eats 1 more food a day; **Scavenger's share** mission loot +25 %, −3 morale a mission
+  (missions come with the map board); **Fireside stories** each lit fire pit +1 morale at dusk (its
+  content gets a careful pass for the Dakota characters; the user approves it).
+- **Events:** about **one per day from day 18** (none on the guided days 16–17; wave days included)
+  at a random daylight time; the game pauses; 2–3 choices that change morale, resources or people,
+  some with follow-ups days later. A choice shows its **sure costs** ("−10 food"); risks stay in
+  the wording ("they may be bitten") with no odds. A pool of about 20 random events (each once per
+  campaign) plus story events on set days. The user approves every line. The **first ten**
+  (grilled 2026-12-01): *At the gate* (take a stranger in / feed and send on / turn away; may be
+  bitten); *Food thief* (search the tents, −morale / let it go, −food / extra rations); *Frostbite*
+  (a woodcutter rests / gets a medicine / keeps working and may fall sick); *Quarrel* (two
+  townsfolk over a cabin bed: side with one / build another tent); *Deer in the ford* (send a
+  hunter: +food, roamer risk / leave it); *Wolf tracks* (near the garden: a trap, −wood / a watcher,
+  −a worker / ignore); *Broken axe* (woodcutting slows: fix it, −scrap / June makes one and leaves
+  the workshop a day); *Trader at dusk* (food for scrap / ammo for medicine / no deal); *Fever*
+  (shut the sick in, −morale / medicine for all / wait); *Raider scouts* (chase them off with the
+  named / pay them food / ignore: a raid follows in 2 days).
 - **Threats by day:** a few **roamers** drift in day and night, more as days pass, threatening
   workers outside the walls. Raiders come outside wave nights only through events.
 - **Wave nights:** nights **19, 23, 27** and the **final night 30**, played live on the camp map.
@@ -676,6 +695,7 @@ resources and allies. Numbers below are starting values tuned by playing (no bal
   tints, winter ground and snow. Claude uses grey stand-ins until then.
 - **Build order:** Milestone 1 (days 16–19 playable: map, clock, resources, townsfolk, buildings,
   food, winter, morale, sickness, leads, guided start, the first wave, dawn saves, prologue days);
-  Milestone 2 (laws, events and the first ~10 events); Milestone 3 (map board, downed and carrying,
+  Milestone 2 (laws, events and the first 10 events, Bitten townsfolk and newcomers; play runs to
+  night 23, then a "To be continued" card); Milestone 3 (map board, downed and carrying,
   the first 2 locations); Milestone 4+ (days 20–30, story missions, the radio mast, the endings,
   the rest of the events and locations).

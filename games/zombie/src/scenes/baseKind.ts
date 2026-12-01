@@ -13,6 +13,8 @@ import { progressOfBase, progressOfBase2, progressOfHut } from '../sim/bios';
 import { type Campaign, toHut, toMission2 } from '../sim/campaign';
 import { type Phase, dayOf, nextWave, phaseOf, temperatureAt } from '../sim/clock';
 import { type HutState, isHut, stepHut } from '../sim/hut';
+import { fallen, herdComing, herdSecondsAt } from '../sim/defense';
+import { guideHelp, guideLine } from '../sim/guide';
 import { lostToMorale, sickCount } from '../sim/morale';
 import { RESOURCES, amount, trend } from '../sim/stock';
 import { hudIconKey } from '../render/ui';
@@ -21,12 +23,12 @@ import { failText } from '../sim/mission';
 
 const clock = (sec: number): string => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
-/** How the scene is entered: Base 1 with no data; Base 2 with `base2`, `retry` to resume at the last wave checkpoint; the hut with `hut`. */
+/** How the scene is entered: Base 1 with no data; Base 2 with `base2`, `retry` to resume at the last wave checkpoint; the hut with `hut`, `retry` from this morning. */
 export interface BaseData {
   base2?: boolean;
   hut?: boolean;
   retry?: boolean;
-  /** Base 2 from its beginning, whatever checkpoint the save holds (Restart Base 2). */
+  /** Base 2 or the hut from its beginning, whatever the save holds (Restart Base 2, restart from day 16). */
   restart?: boolean;
 }
 
@@ -54,6 +56,8 @@ export interface BaseKind {
   readonly topBar?: (s: BaseState, speed: number) => Counter[];
   /** The stove is the hearth the feel effects warm (DESIGN §19). */
   readonly hearth: boolean;
+  /** Quit from Pause saves the state as it is, and Continue resumes it once (the hut, DESIGN §28 *Saves*). */
+  readonly savesOnQuit?: boolean;
   /** The scene data that starts it again: from the last checkpoint (`retry`) or its beginning. */
   again(retry: boolean): BaseData;
   /** One sim tick. */
@@ -148,10 +152,16 @@ function hutTopBar(s: BaseState, speed: number): Counter[] {
   ];
 }
 
+/** The hut's fail banner: morale gone, or everyone down at once (DESIGN §28 *Losing*). */
+function hutLoss(s: BaseState): string {
+  if (isHut(s) && lostToMorale(s)) return 'Morale reached 0: the camp broke apart.';
+  if (isHut(s) && fallen(s)) return 'Everyone is down: the camp has fallen.';
+  return failText(s);
+}
+
 /**
- * Ray's hut (DESIGN §28), as far as H5 builds it: the camp map, the five named, the day clock and the resources on the
- * top bar, nothing attacking yet. The objective line stays empty until the guided days (H13); townsfolk, buildings and
- * waves arrive in H6-H11.
+ * Ray's hut (DESIGN §28): the camp map, the five named and the townsfolk, the day clock and the resources on the top
+ * bar, roamers and the wave nights. The objective line walks the guided days, then shows the goal and the next wave.
  */
 export const HUT: BaseKind = {
   stage: 'hut',
@@ -164,17 +174,21 @@ export const HUT: BaseKind = {
   weather: false,
   clock: true,
   hearth: false,
-  again: () => ({ hut: true }),
+  savesOnQuit: true,
+  again: (retry) => ({ hut: true, retry, restart: !retry }),
   topBar: hutTopBar,
   step: stepHut,
-  hints: () => [],
+  hints: (s) => (isHut(s) ? guideHelp(s) : []),
   progress: () => progressOfHut(),
-  objective: () => '',
-  comingFrom: () => null,
-  edgeText: () => '',
-  failBanner: (s) => `${isHut(s) && lostToMorale(s) ? 'Morale reached 0: the camp broke apart.' : failText(s)}
-Press any key to try again.`,
-  quitNote: () => 'Continue starts the hut again on the morning of day 16.',
+  objective: (s) => (isHut(s) ? guideLine(s) : ''),
+  comingFrom: (s) => (isHut(s) && s.status === 'playing' ? herdComing(s) : null),
+  edgeText: (s) => {
+    if (!isHut(s) || !herdComing(s)) return '';
+    const left = herdSecondsAt(s);
+    return left > 0 ? `Herd in ${clock(left)}` : 'The herd is coming in!';
+  },
+  failBanner: (s, retryable) => `${hutLoss(s)}\n${retryable ? 'Enter: retry from this morning\nR: restart from day 16' : 'Press any key to try again.'}`,
+  quitNote: () => 'The camp is saved as it is.\nContinue resumes here once; after that, from this morning.',
   resumeToast: () => '',
   won: (from) => from, // the hut is not won yet: the final night comes in Milestone 4
 };

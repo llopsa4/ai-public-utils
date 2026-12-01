@@ -18,12 +18,14 @@ import {
   placeSite,
   refundOf,
   setBuilders,
+  setGuards,
   setWorkers,
   standAt,
   startUpgrade,
   typeOf,
 } from '../sim/build';
 import { WORK_TICKS } from '../sim/clock';
+import { TENT_SITE, tentMark } from '../sim/guide';
 import type { HutState } from '../sim/hut';
 import { BUILDERS, LEADS, assignLead, assignedTo, candidateFor, leadBonus, removeLead } from '../sim/leads';
 import { SURVIVOR_NAME, orderMove } from '../sim/mission';
@@ -43,6 +45,7 @@ export const BUILD_MODEL = 'h_build';
 export type BuildCommand =
   | { kind: 'pick'; type: string }
   | { kind: 'builders'; delta: number }
+  | { kind: 'guards'; delta: number }
   | { kind: 'workers'; delta: number }
   | { kind: 'upgrade' }
   | { kind: 'demolish' }
@@ -69,6 +72,8 @@ export interface PanelModel {
 export interface BuildModel {
   categories: { name: string; items: MenuItem[] }[];
   builders: number;
+  /** Townsfolk on guard on the walls (sim/defense.ts). */
+  guards: number;
   idle: number;
   placing: string | null;
   panel: PanelModel | null;
@@ -95,7 +100,7 @@ const costCaps = (c: Partial<Record<string, number>>): string =>
 export const costText = (c: { wood?: number; scrap?: number }): string =>
   [c.wood ? `${c.wood} wood` : '', c.scrap ? `${c.scrap} scrap` : ''].filter(Boolean).join(', ') || 'free';
 
-/** The note after a meal: who ate, and at dusk the night's wood (stand-in wording until H13). */
+/** The note after a meal: who ate, and at dusk the night's wood (stand-in wording, not yet approved). */
 export function upkeepNote(r: UpkeepReport): string {
   const meal = r.kind === 'dawn' ? 'Breakfast' : 'Supper';
   const cooked = r.cooked > 0 ? ` (${r.cooked} cooked)` : '';
@@ -111,11 +116,12 @@ export function upkeepNote(r: UpkeepReport): string {
 
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** What a dawn or meal did to the people and morale, for the note after the meal (stand-in wording until H13). */
+/** What a dawn or meal did to the people and morale, for the note after the meal (stand-in wording, not yet approved). */
 export function careNote(r: CareReport): string {
   const parts: string[] = [];
   if (r.left > 0) parts.push(`${count(r.left, 'person', 'people')} left in the night`);
   if (r.died > 0) parts.push(`${r.died} died of sickness`);
+  if (r.killed > 0) parts.push(`${count(r.killed, 'person', 'people')} killed by zombies`);
   if (r.fellSick > 0) parts.push(`${r.fellSick} fell sick`);
   if (r.recovered > 0) parts.push(`${r.recovered} recovered`);
   if (r.medicine > 0) parts.push(`${count(r.medicine, 'medicine', 'medicines')} used`);
@@ -145,6 +151,9 @@ export class HutBuild {
   people = false;
   private readonly drawn = new Map<string, Drawn>();
   private readonly ghost: Phaser.GameObjects.Graphics;
+  /** The marked tent site of the guided days (DESIGN §28 *Resources*): a stand-in outline and label. */
+  private readonly mark: Phaser.GameObjects.Graphics;
+  private readonly markLabel: Phaser.GameObjects.Text;
   private readonly onCommand: (c: BuildCommand) => void;
 
   constructor(
@@ -154,6 +163,8 @@ export class HutBuild {
     private readonly toast: (msg: string) => void,
   ) {
     this.ghost = scene.add.graphics().setDepth(0.6);
+    this.mark = scene.add.graphics().setDepth(0.45);
+    this.markLabel = scene.add.text(0, 0, 'Tent site', { fontFamily: GAME_FONT, fontSize: '14px', color: '#f0dc8a', stroke: '#141614', strokeThickness: 3 }).setOrigin(0.5).setDepth(880).setVisible(false);
     this.onCommand = (c) => this.command(c);
     scene.game.events.on(BUILD_EVENT, this.onCommand);
     scene.events.once('shutdown', () => scene.game.events.off(BUILD_EVENT, this.onCommand));
@@ -182,6 +193,8 @@ export class HutBuild {
 
   /** The top corner for a footprint centred under the hovered tile. */
   private corner(type: string, t: { x: number; y: number }): [number, number] {
+    // a tent aimed anywhere on the marked site lands on it
+    if (type === 'tent' && tentMark(this.state())?.some(([x, y]) => x === t.x && y === t.y)) return [TENT_SITE.x, TENT_SITE.y];
     const off = Math.floor((TYPES[type]!.size - 1) / 2);
     return [t.x - off, t.y - off];
   }
@@ -216,6 +229,8 @@ export class HutBuild {
         return this.arm(c.type);
       case 'builders':
         return setBuilders(s, s.camp.builders.length + c.delta);
+      case 'guards':
+        return setGuards(s, s.camp.guards.length + c.delta);
       case 'workers':
         if (b) setWorkers(s, b.id, b.workers.length + c.delta);
         return;
@@ -273,17 +288,36 @@ export class HutBuild {
     const n = this.n();
     for (let dy = 0; dy < size; dy++) {
       for (let dx = 0; dx < size; dx++) {
-        const w = tileToWorld(x0 + dx, y0 + dy, n);
-        const pts = [
-          { x: w.x, y: w.y - 16 },
-          { x: w.x + 32, y: w.y },
-          { x: w.x, y: w.y + 16 },
-          { x: w.x - 32, y: w.y },
-        ];
+        const pts = this.diamond(x0 + dx, y0 + dy, n);
         this.ghost.fillStyle(ok ? GHOST_OK : GHOST_NO, 0.35).fillPoints(pts, true);
         this.ghost.lineStyle(1, ok ? GHOST_OK : GHOST_NO, 0.9).strokePoints(pts, true);
       }
     }
+  }
+
+  /** The corners of tile (x, y)'s diamond. */
+  private diamond(x: number, y: number, n: number): { x: number; y: number }[] {
+    const w = tileToWorld(x, y, n);
+    return [
+      { x: w.x, y: w.y - 16 },
+      { x: w.x + 32, y: w.y },
+      { x: w.x, y: w.y + 16 },
+      { x: w.x - 32, y: w.y },
+    ];
+  }
+
+  private drawMark(n: number): void {
+    const tiles = tentMark(this.state());
+    this.mark.clear();
+    this.markLabel.setVisible(tiles !== null);
+    if (!tiles) return;
+    for (const [x, y] of tiles) {
+      const pts = this.diamond(x, y, n);
+      this.mark.fillStyle(0xf0dc8a, 0.18).fillPoints(pts, true);
+      this.mark.lineStyle(2, 0xf0dc8a, 0.9).strokePoints(pts, true);
+    }
+    const mid = tileToWorld(TENT_SITE.x + 0.5, TENT_SITE.y + 0.5, n);
+    this.markLabel.setPosition(mid.x, mid.y);
   }
 
   /** Puts every building and site on the map and publishes the menu model. */
@@ -291,6 +325,7 @@ export class HutBuild {
     const s = this.state();
     const n = this.n();
     const seen = new Set<string>();
+    this.drawMark(n);
     for (const b of s.camp.buildings) {
       seen.add(b.id);
       this.drawBuilding(b, n);
@@ -344,6 +379,7 @@ export class HutBuild {
     return {
       categories,
       builders: s.camp.builders.length,
+      guards: s.camp.guards.length,
       idle: idleCount(s.town),
       placing: this.placing,
       panel: b ? this.panelOf(b) : null,

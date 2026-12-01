@@ -79,6 +79,7 @@ export class UnitSprite {
    */
   update(u: Survivor | Enemy, tick: number, frac: number, hidden = false): boolean {
     if (u.hp <= 0 && this.diedTick === null) this.diedTick = tick;
+    if (u.hp > 0) this.diedTick = null; // back on their feet (the hut's badly wounded, DESIGN §28)
     const key = this.key;
     if (!key) {
       this.dying = false;

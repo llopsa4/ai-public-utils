@@ -6,7 +6,7 @@ import data from '../src/data/buildings.json';
 import manifest from '../art/manifest.json';
 import { CATEGORIES, TYPES, buildingAt, canPlace, currentJob, demolish, idleCount, jobProgress, menuOf, placeSite, setBuilders, setWorkers, startUpgrade, tilesOf } from '../src/sim/build';
 import { DAY_TICKS } from '../src/sim/clock';
-import { FLOOR, WALL, getTile, isBlocked } from '../src/sim/grid';
+import { COVER, FLOOR, WALL, getTile, isBlocked } from '../src/sim/grid';
 import { type HutState, createHut, stepHut } from '../src/sim/hut';
 import { amount } from '../src/sim/stock';
 
@@ -146,13 +146,14 @@ test('Upgrade reserves the new cost, keeps the building, and builders turn a ten
   assert.equal(startUpgrade(s, id), 'none', 'a cabin has no upgrade');
 });
 
-test('walls are laid tile by tile; a spike pit site becomes a trap', () => {
+test('walls are laid tile by tile as palisades zombies chew; a spike pit site becomes a trap', () => {
   const s = hut();
   for (let x = 70; x < 74; x++) assert.match(placeSite(s, 'wall', x, 70), /^b/);
   placeSite(s, 'spike_pit', 68, 72);
   setBuilders(s, 4);
   run(s, 1500);
-  for (let x = 70; x < 74; x++) assert.equal(getTile(s.grid, x, 70), WALL);
+  for (let x = 70; x < 74; x++) assert.equal(getTile(s.grid, x, 70), COVER, 'blocks walking, not sight');
+  for (let x = 70; x < 74; x++) assert.ok(s.barricades.some((w) => w.x === x && w.y === 70 && w.hp === 100), 'a barricade zombies chew');
   assert.ok(s.traps.some((t) => t.x === 68 && t.y === 72 && t.kind === 'spike' && t.armed));
 });
 

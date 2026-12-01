@@ -733,7 +733,7 @@ export function stepBase(s: BaseState): void {
   chew(s);
   breakIn(s);
   reachBlockers(s);
-  if (s.survivors.some((u) => u.hp <= 0)) s.status = 'failed';
+  if (!s.downOk && s.survivors.some((u) => u.hp <= 0)) s.status = 'failed';
   else if (!s.calm && herdCleared(s)) {
     s.status = 'success';
     s.events.push({ tick: s.tick, kind: 'win' });

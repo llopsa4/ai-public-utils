@@ -48,7 +48,7 @@ export const assignedTo = (s: Led, post: string): Named | undefined => s.survivo
 
 export const inCamp = (s: Led, u: Named): boolean => Math.hypot(u.x - s.camp.area.x, u.y - s.camp.area.y) <= s.camp.area.r + data.reach;
 
-/** Badly wounded (down): no bonus. How the named get there comes with H11. */
+/** Badly wounded (down at 0 HP, sim/defense.ts): no bonus. */
 export const badlyWounded = (u: Named): boolean => u.hp <= 0;
 
 /** Takes the lead off `post`. */

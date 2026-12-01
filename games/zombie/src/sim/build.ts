@@ -1,9 +1,10 @@
 // Building at Ray's hut (DESIGN §28 *Buildings*, *Builders*): sites placed on the grid inside the buildable area,
 // their materials reserved at once; townsfolk set as builders walk to the oldest site and build it (more builders,
 // faster); finished buildings take workers, upgrade or come down for part of their cost. Housing gives the townsfolk
-// homes. What buildings make is in sim/produce.ts; guards and gates against zombies come with H11. Pure TypeScript, no Phaser.
+// homes. What buildings make is in sim/produce.ts. Walls and gates are low palisades zombies chew (the Base's
+// barricades); guards, gates shutting and repairs are in sim/defense.ts. Pure TypeScript, no Phaser.
 import data from '../data/buildings.json';
-import { FLOOR, BUSH, type Grid, WALL, getTile, inBounds, isBlocked, setTile } from './grid';
+import { BUSH, COVER, FLOOR, type Grid, WALL, getTile, inBounds, isBlocked, setTile } from './grid';
 import { BUILDERS, leadBonus, removeLead } from './leads';
 import type { SurvivorKind } from './mission';
 import { type Pt, nearestFree } from './path';
@@ -41,6 +42,10 @@ export interface BuildingType {
   burns?: number;
   /** Sick people an infirmary beds while staffed (sim/morale.ts). */
   beds?: number;
+  /** A palisade (wall, gate): blocks walking, not sight, and zombies chew its `hp` down (sim/defense.ts). */
+  hp?: number;
+  /** A gate: open ground by day, shut from dusk to dawn. */
+  shuts?: boolean;
 }
 
 export const TYPES = data.types as unknown as Record<string, BuildingType>;
@@ -68,6 +73,8 @@ export interface Building {
   upgradePaid?: Cost;
   /** A fire pit lit tonight (sim/upkeep.ts). */
   lit?: boolean;
+  /** A gate shut for the night (sim/defense.ts). */
+  shut?: boolean;
 }
 
 export interface Cost {
@@ -81,6 +88,8 @@ export interface Camp {
   leads: Record<string, string>;
   /** Ids of the townsfolk who build. */
   builders: string[];
+  /** Ids of the townsfolk who stand guard on the walls (sim/defense.ts). */
+  guards: string[];
   /** The buildable area: a circle of tiles that grows as the woodcutters fell trees (sim/produce.ts). */
   area: { x: number; y: number; r: number };
   /** Trees felled, in order (the scene takes their sprites away). */
@@ -100,6 +109,8 @@ export interface Builder extends Stocked {
   camp: Camp;
   traps: Trap[];
   survivors: { id: string; kind: SurvivorKind; x: number; y: number; hp: number }[];
+  /** The Base's barricades: a finished wall or shut gate is one, so zombies chew it (sim/base.ts). */
+  barricades?: { x: number; y: number; hp: number }[];
   /** The camp's morale (sim/morale.ts): low morale slows the work. */
   morale?: number;
 }
@@ -111,7 +122,7 @@ export const typeOf = (b: Building): BuildingType => TYPES[b.type]!;
 const key = (x: number, y: number): string => `${x},${y}`;
 
 export function createCamp(area: Camp['area'], keepOut: Camp['keepOut']): Camp {
-  return { buildings: [], leads: {}, builders: [], area, keepOut, felled: [], cut: 0, nextId: 1, nextQueue: 1 };
+  return { buildings: [], leads: {}, builders: [], guards: [], area, keepOut, felled: [], cut: 0, nextId: 1, nextQueue: 1 };
 }
 
 /** Every tile of a footprint of side `size` at (x, y). */
@@ -217,7 +228,8 @@ export function demolish(s: Builder, id: string): boolean {
   if (b.done) {
     const t = typeOf(b);
     for (const [x, y] of tilesOf(b)) {
-      if (!t.flat) setTile(s.grid, x, y, FLOOR);
+      if (!t.flat || b.shut) setTile(s.grid, x, y, FLOOR);
+      if (t.hp && s.barricades) s.barricades = s.barricades.filter((w) => w.x !== x || w.y !== y);
       const trap = t.trap ? s.traps.findIndex((tr) => tr.x === x && tr.y === y) : -1;
       if (trap >= 0) s.traps.splice(trap, 1);
     }
@@ -234,20 +246,26 @@ export function demolish(s: Builder, id: string): boolean {
 const idle = (town: Town): Townsperson[] => town.people.filter((p) => p.post === null && !p.sick);
 export const idleCount = (town: Town): number => idle(town).length;
 
-/** Sets how many townsfolk build, taking idle people or sending the last ones taken back to idle. */
-export function setBuilders(s: Builder, n: number): void {
+/** Sets how many townsfolk hold a camp-wide post (`ids`, as `post`), taking idle people or sending the last taken back. */
+function setPost(s: Builder, ids: string[], post: string, n: number): void {
   const want = Math.max(0, n);
   for (const p of idle(s.town)) {
-    if (s.camp.builders.length >= want) break;
-    p.post = 'builder';
-    s.camp.builders.push(p.id);
+    if (ids.length >= want) break;
+    p.post = post;
+    ids.push(p.id);
   }
-  while (s.camp.builders.length > want) {
-    const id = s.camp.builders.pop()!;
+  while (ids.length > want) {
+    const id = ids.pop()!;
     const p = s.town.people.find((q) => q.id === id);
     if (p) p.post = null;
   }
 }
+
+/** Sets how many townsfolk build, taking idle people or sending the last ones taken back to idle. */
+export const setBuilders = (s: Builder, n: number): void => setPost(s, s.camp.builders, 'builder', n);
+
+/** Sets how many townsfolk stand guard on the walls (sim/defense.ts places them), the same way. */
+export const setGuards = (s: Builder, n: number): void => setPost(s, s.camp.guards, 'guard', n);
 
 /** Sets a finished building's workers (0 to its `workers`), the same way. */
 export function setWorkers(s: Builder, id: string, n: number): void {
@@ -338,14 +356,19 @@ function assign(s: Builder): void {
   for (const p of s.town.people) if (p.post === null) p.job = null;
 }
 
-/** A finished footprint: solid buildings block their tiles (anyone standing there steps off), traps are laid. */
+/**
+ * A finished footprint: solid buildings block their tiles (anyone standing there steps off), a wall is a palisade
+ * zombies chew (a cover tile and a barricade), traps are laid.
+ */
 export function complete(s: Builder, b: Building): void {
   const t = typeOf(b);
   b.done = true;
   b.progress = 0;
   const tiles = tilesOf(b);
+  const palisade = t.hp !== undefined && !t.flat;
   for (const [x, y] of tiles) {
-    setTile(s.grid, x, y, t.flat ? FLOOR : WALL);
+    setTile(s.grid, x, y, t.flat ? FLOOR : palisade ? COVER : WALL);
+    if (palisade) s.barricades?.push({ x, y, hp: t.hp! });
     if (t.trap) s.traps.push({ id: `t${s.traps.length + 1}`, kind: t.trap, x, y, armed: true, cooldown: 0 });
   }
   if (t.flat) return;
@@ -379,6 +402,9 @@ export function stepBuild(s: Builder): void {
     // an upgrade keeps the footprint (data: same size, both solid): only the type changes
     job.type = job.upgrading!;
     job.paid = job.upgradePaid!;
+    const hp = TYPES[job.type]!.hp;
+    const wall = hp ? s.barricades?.find((w) => w.x === job.x && w.y === job.y) : undefined;
+    if (wall) wall.hp = hp!;
     job.upgrading = null;
     job.progress = 0;
   } else complete(s, job);

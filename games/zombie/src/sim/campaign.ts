@@ -1,10 +1,12 @@
 // Story flow and the save slot (DESIGN §15, §18, §25, §28 *Saves*): New Game -> Intro -> Mission 1 -> Base 1 -> Mission 2
 // -> Base 2 -> Ray's hut card -> the hut (day 16).
-// One `localStorage` slot, written at the start of each scene, so Continue resumes there. Pure
+// One `localStorage` slot, written at the start of each scene, so Continue resumes there; the hut also writes it at
+// every dawn and on save and quit (DESIGN §28 *Saves*). Pure
 // TypeScript: no Phaser, storage is passed in so tests can fake it.
 import story from '../data/story.json';
 import { type BaseState, restoreBase } from './base';
 import { restoreBase2 } from './base2';
+import { restoreHut } from './hut';
 
 export const SAVE_KEY = 'deadwoods.save';
 const VERSION = 3; // a clean v3 for the hut (DESIGN §28 *Saves*): older saves are not read
@@ -32,9 +34,12 @@ export interface Campaign {
   cassGun: boolean;
   /**
    * Base 1 as it was when the herd warning came (DESIGN §12, §18), or Base 2 at the start of its latest repair gap
-   * (DESIGN §25): the fail screen's Retry and Continue resume there. Null until then.
+   * (DESIGN §25): the fail screen's Retry and Continue resume there. The hut keeps its latest dawn here (DESIGN §28).
+   * Null until then.
    */
   checkpoint: BaseState | null;
+  /** The hut as it was at save and quit: Continue resumes exactly there, once (DESIGN §28 *Saves*). Null otherwise. */
+  resume: BaseState | null;
   /** The previous scene's end tiles and facings, for a base's start (DESIGN §12): Mission 1's for Base 1, Mission 2's for Base 2. Null otherwise (the hut starts everyone at its door). */
   start: StartPose[] | null;
 }
@@ -64,7 +69,7 @@ export const SCENES: Readonly<Record<Stage, SceneStart>> = {
 
 /** A new game starts at the Intro with nothing carried (the Intro and Mission 1 set their own start stock). */
 export function newCampaign(): Campaign {
-  return { version: VERSION, stage: 'intro', food: 0, scrap: 0, ammo: 0, cassGun: false, checkpoint: null, start: null };
+  return { version: VERSION, stage: 'intro', food: 0, scrap: 0, ammo: 0, cassGun: false, checkpoint: null, resume: null, start: null };
 }
 
 /** The Intro is over: Mission 1 starts with the ammo the Intro left. The old campaign is not changed. */
@@ -95,6 +100,11 @@ export function toHut(c: Campaign, left: { scrap: number; ammo: number }): Campa
 /** Keeps (or, with null, drops) the herd checkpoint. The old campaign is not changed. */
 export function withCheckpoint(c: Campaign, checkpoint: BaseState | null): Campaign {
   return { ...c, checkpoint };
+}
+
+/** Keeps (or, with null, spends) the hut's save-and-quit state. The old campaign is not changed. */
+export function withResume(c: Campaign, resume: BaseState | null): Campaign {
+  return { ...c, resume };
 }
 
 /** The Base 1 arrival beat has played: Cass keeps her pistol from now on. The old campaign is not changed. */
@@ -135,10 +145,11 @@ export function parseSave(text: string | null): Campaign | null {
   const stage = STAGES.find((s) => s === r.stage);
   if (r.version !== VERSION || !stage || !count(r.food) || !count(r.scrap) || !count(r.ammo)) return null;
   // A checkpoint that does not fit this build is dropped alone; the rest of the save still loads.
-  const checkpoint = stage === 'base1' ? restoreBase(r.checkpoint) : stage === 'base2' ? restoreBase2(r.checkpoint) : null;
+  const checkpoint = stage === 'base1' ? restoreBase(r.checkpoint) : stage === 'base2' ? restoreBase2(r.checkpoint) : stage === 'hut' ? restoreHut(r.checkpoint) : null;
+  const resume = stage === 'hut' ? restoreHut(r.resume) : null;
   const posed = stage === 'base1' || stage === 'base2';
   const cassGun = r.cassGun === true || STAGES.indexOf(stage) >= STAGES.indexOf('mission2'); // hers from Base 1 on
-  return { version: VERSION, stage, food: r.food, scrap: r.scrap, ammo: r.ammo, cassGun, checkpoint, start: posed ? parseStart(r.start) : null };
+  return { version: VERSION, stage, food: r.food, scrap: r.scrap, ammo: r.ammo, cassGun, checkpoint, resume, start: posed ? parseStart(r.start) : null };
 }
 
 /** Storage can be missing or throw (private window, blocked site data): saving then quietly fails. */

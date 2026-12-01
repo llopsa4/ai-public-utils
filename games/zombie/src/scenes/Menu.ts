@@ -60,7 +60,9 @@ export class MenuScene extends Phaser.Scene {
   private play(c: Campaign): void {
     const scene = SCENES[c.stage];
     this.registry.set('campaign', c);
-    changeScene(this, scene.key, scene.data, scene.card);
+    // The hut's card names day 16: a camp resumed from a later save goes straight in.
+    const resumed = c.stage === 'hut' && (c.resume !== null || (c.checkpoint?.tick ?? 0) > 0);
+    changeScene(this, scene.key, scene.data, resumed ? '' : scene.card);
   }
 
   /** New Game or Replay: the new campaign replaces the old save at once. */

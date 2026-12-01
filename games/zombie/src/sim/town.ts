@@ -3,8 +3,10 @@
 // runs to the nearest shelter and goes back to the clock's task once it is quiet. `post` says what they do (builder, a
 // building, or idle) and sim/build.ts turns it into today's `job` spot and gives them a home in housing; the
 // homeless sleep in Ray's hut (`hutHome`), which is also the shelter.
-// Zombies do not hunt townsfolk yet: roamers and the first wave come with H11. Pure TypeScript, no Phaser.
+// Guards (sim/defense.ts) never run: they hold their post, and on a wave night they stay out after dark. Zombies
+// hunt the townsfolk outdoors (sim/defense.ts). Pure TypeScript, no Phaser.
 import data from '../data/town.json';
+import defense from '../data/defense.json';
 import moraleData from '../data/morale.json';
 import upkeep from '../data/upkeep.json';
 import { route, walkPath } from './ai';
@@ -57,6 +59,10 @@ export interface Townsperson {
   sick: Sickness | null;
   /** The infirmary spot this sick person rests at, or null (none free: they stay home). */
   bed: Pt | null;
+  /** Hit points: zombies bite those outdoors (sim/defense.ts); healed each dawn, dead at 0. */
+  hp: number;
+  /** A guard (on the walls or a watchtower, sim/defense.ts): never runs, and keeps the post through a wave night. */
+  guard: boolean;
 }
 
 /** An illness (DESIGN §28 *Sick and Bitten*): counted in dawns. */
@@ -131,6 +137,8 @@ export function createTown(specs: readonly TownSpec[], shelters: readonly Pt[]):
       coldNights: 0,
       sick: null,
       bed: null,
+      hp: defense.townHp,
+      guard: false,
     })),
   };
 }
@@ -178,20 +186,24 @@ function headFor(g: Grid, p: Townsperson, spot: Pt, task: 'toWork' | 'toHome' | 
   if (p.path.length === 0) p.noRoute = tick;
 }
 
-/** One sim tick for every townsperson. */
-export function stepTown(g: Grid, town: Town, enemies: readonly Enemy[], tick: number): void {
+/** Indoors: at home or in the shelter, out of the zombies' sight. */
+export const indoors = (p: Townsperson): boolean => p.task === 'home' || p.task === 'shelter';
+
+/** One sim tick for every townsperson. `watch`: a wave night, when the guards stay at their posts after dark. */
+export function stepTown(g: Grid, town: Town, enemies: readonly Enemy[], tick: number, watch = false): void {
   const look = tick % T.lookEveryTicks === 0;
   for (const p of town.people) {
-    if (look) {
+    const onGuard = p.guard && !p.sick && p.job !== null;
+    if (look && !onGuard) {
       const hiding = p.task === 'flee' || p.task === 'shelter';
       // Seen within fleeRadius starts the fear; while hiding, any zombie within calmRadius (seen or not) keeps it up.
       if (zombieNear(g, p, enemies, T.fleeRadius, true) || (hiding && zombieNear(g, p, enemies, T.calmRadius, false))) p.lastFear = tick;
     }
-    if (tick - p.lastFear < CALM) {
+    if (!onGuard && tick - p.lastFear < CALM) {
       const keep = (p.task === 'flee' || p.task === 'shelter') && p.goal ? p.goal : shelterFor(town, p);
       headFor(g, p, keep, 'flee', tick);
     } else if (p.sick) headFor(g, p, p.bed ?? p.home, 'toHome', tick); // the sick rest, in a bed when there is one
-    else if (wantsWork(p, tick)) headFor(g, p, p.job!, 'toWork', tick);
+    else if (wantsWork(p, tick) || (onGuard && watch)) headFor(g, p, p.job!, 'toWork', tick);
     else headFor(g, p, p.home, 'toHome', tick);
     if (p.path.length === 0) continue;
     walkPath(g, p, p.task === 'flee' ? T.speed.run : T.speed.walk);
