@@ -1,5 +1,5 @@
 import { STORAGE_KEY, WEEKDAYS, HOURS, pad, todayMonth, emptyState, newMonth, monthDates, weekday, shiftMonth, holiday, slotsForDate, slotsForMonth, slotKey, participantCode, totals, nearbyAssignments, ruleIssues, structuralIssues, audit, serialize, parseBackup, serializeBackup, parseBackupFile, anonymousState,
-  coverageStatus, movedAssignments, moveTargets, exclusiveKinds, holidayDutyLimit, incompleteParticipants, INCOMPLETE_MESSAGE, LINIES, AGREEMENTS, poolSuggestions, poolRemaining, MONTHLY_HOLIDAY_HOURS, normalizeNthBlocks, ORDINALS, monthlyExcess, MAX_EXTRA_DUTIES, agreementLimits, emptyPactLimits, BUILT_IN_LIMITS, MAX_PACTS } from './core.mjs?v=0b109b408a71';
+  coverageStatus, movedAssignments, moveTargets, exclusiveKinds, holidayDutyLimit, incompleteParticipants, INCOMPLETE_MESSAGE, LINIES, AGREEMENTS, poolSuggestions, poolRemaining, poolUsed, MONTHLY_HOLIDAY_HOURS, normalizeNthBlocks, ORDINALS, monthlyExcess, MAX_EXTRA_DUTIES, agreementLimits, emptyPactLimits, BUILT_IN_LIMITS, MAX_PACTS } from './core.mjs?v=0b109b408a71';
 import { CITIES, cityById, findCity, cityYearAvailable, generalYearAvailable, localDatesFor, OFFICIAL_YEARS, holidayDetails } from './holidays.mjs?v=ccb093538e6b';
 const yearsText = () => OFFICIAL_YEARS.length > 1 ? `${OFFICIAL_YEARS.slice(0, -1).join(', ')} i ${OFFICIAL_YEARS.at(-1)}` : OFFICIAL_YEARS[0];
 // Missing official data for the selected municipality and year, as one Catalan sentence (or '').
@@ -31,7 +31,7 @@ const splitChoices = new Set(); // Temporary choices for editing an otherwise em
 const monthTitle = month => new Date(`${month}-01T12:00:00Z`).toLocaleDateString('ca-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const dateTitle = date => new Date(`${date}T12:00:00Z`).toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 let state = emptyState(), month = todayMonth(), selectedId = null, openDate = null;
-let storageBlocked = false, worker = null, latestProposal = null;
+let storageBlocked = false, worker = null, latestProposal = null, searchBaseline = 0;
 let migratedShiftPermissions = false;
 let moving = null, pointer = null, suppressClickUntil = 0;
 let selectedAssignmentKey = null;
@@ -47,12 +47,18 @@ function notify(message, error = false) {
   $('#message').hidden = false;
   if ($('#setup-dialog').open) { $('#setup-error').textContent = message; $('#setup-error').hidden = false; }
 }
+// Participants whose saved shift permissions mix 24 hours with 12-hour kinds (normalized on load).
+function mixedPermissionCount(text) {
+  try {
+    const people = JSON.parse(text)?.participants;
+    return Array.isArray(people) ? people.filter(p => Array.isArray(p?.allowedKinds) && p.allowedKinds.includes('24') && p.allowedKinds.some(kind => kind !== '24')).length : 0;
+  } catch { return 0; }
+}
 try {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
     state = parseBackup(saved);
-    const oldParticipants = JSON.parse(saved).participants;
-    const mixed = oldParticipants.filter(p => p.allowedKinds.includes('24') && p.allowedKinds.some(kind => kind !== '24')).length;
+    const mixed = mixedPermissionCount(saved);
     if (mixed) {
       migratedShiftPermissions = true;
       notify(`${mixed} participant(s) amb permisos de torn mixtos ara tenen guàrdies de 24 hores per defecte. Si cal, tria guàrdies de dia/nit de 12 hores als seus paràmetres. S’han conservat les assignacions existents; revisa els avisos de permisos.`);
@@ -228,7 +234,8 @@ function renderTotals() {
     // Red only for what neither the monthly extras nor (for Pacte intern) the yearly pool cover.
     const excess = monthlyExcess(state, p, month, assignments);
     const limits = agreementLimits(state, p) ?? BUILT_IN_LIMITS.tercer;
-    const holidayOver = excess.holidayUncoveredHours > 0 && !(limits.yearlyHours > 0);
+    const poolExhausted = limits.yearlyHours > 0 && poolUsed(state, p.id, month.slice(0, 4)) > limits.yearlyHours;
+    const holidayOver = excess.holidayUncoveredHours > 0 && (!(limits.yearlyHours > 0) || poolExhausted);
     const extras = p.extraDuties ? `<br><small>Extra: ${excess.extrasUsed} / ${p.extraDuties} guàrdies</small>` : '';
     const own = assignments.filter(a => a.participantId === p.id);
     // Per-weekday caps of custom pacts, Monday first; red when extras do not cover the excess.
@@ -239,19 +246,41 @@ function renderTotals() {
     return `<tr><td>${escape(personLabel(p.id))} <small class="muted">${participantCode(p)}</small>${extras}${caps ? `<br><small>${caps}</small>` : ''}</td><td><strong>${t[p.id].hours}</strong></td><td class="${holidayOver ? 'over-limit' : ''}">${t[p.id].holidays}${holidayCount}<br><small>${t[p.id].holidayHours} / ${cap(limits.holidayHours)}h</small>${limits.yearlyHours > 0 ? `<br><small>Extra anual: ${poolRemaining(state, p.id, month.slice(0, 4))} h disponibles</small>` : ''}</td><td class="${excess.ordinaryUncovered > 0 ? 'over-limit' : ''}">${t[p.id].ordinary} / ${cap(limits.ordinary)}</td><td>${t[p.id].weekends}</td></tr>`;
   }).join('') || '<tr><td colspan="5">Afegeix participants per veure la càrrega de treball.</td></tr>';
 }
+// Upper bound on the holiday hours the team can work in the month: agreement limits plus monthly
+// extras, Sundays-only rules, shift permissions, blocked days and duty spacing. The yearly pool is
+// left out because generation never uses it. A shortfall is certain; enough capacity is not a promise.
+function holidayCapacity(config) {
+  const dates = monthDates(month).filter(d => holiday(d, config));
+  const otherDates = dates.filter(d => weekday(d) !== 0);
+  // Most duties that fit on these dates with at least 3 days between start dates.
+  const spaced = list => { let count = 0, last = -Infinity; for (const d of list) { const day = Number(d.slice(8)); if (day - last >= 3) { count++; last = day; } } return count; };
+  let total = 0, other = 0;
+  for (const p of state.participants) {
+    const limits = agreementLimits(state, p), kinds = exclusiveKinds(p.allowedKinds);
+    if (!limits || !kinds.length) continue;
+    const free = d => !p.blockedDates.includes(d) && !p.blockedWeekdays.includes(weekday(d)) &&
+      !p.blockedNthWeekdays?.some(b => b.weekday === weekday(d) && b.nth === Math.ceil(Number(d.slice(8)) / 7));
+    const perDate = kinds.includes('24') ? 24 : 12;
+    const allowance = limits.holidayHours === null ? Infinity : limits.holidayHours + (p.extraDuties ?? 0) * 24;
+    total += Math.min(allowance, spaced((limits.sundaysOnly ? dates.filter(d => weekday(d) === 0) : dates).filter(free)) * perDate);
+    if (!limits.sundaysOnly) other += Math.min(allowance, spaced(otherDates.filter(free)) * perDate);
+  }
+  return { demand: dates.length * 48, total, otherDemand: otherDates.length * 48, other };
+}
 function renderIssues() {
   const config = state.months[month], assignments = config.assignments;
   const missing = slotsForMonth(month, config).filter(s => !assignments.some(a => slotKey(a) === slotKey(s)));
   const issues = audit(state, month);
   const dates = monthDates(month), holidayDates = dates.filter(d => holiday(d, config)).length;
-  const holidaySeats = holidayDates * 2;
   const lines = [];
   const dataGap = holidayDataGap(state.cityId, month.slice(0, 4));
   if (dataGap) lines.push(`<li class="warning">${escape(dataGap)} Fes-ho abans de generar.</li>`);
   const incomplete = incompleteParticipants(state);
   if (incomplete.length) lines.push(`<li class="warning">${INCOMPLETE_MESSAGE} Falten: ${incomplete.map(p => escape(personLabel(p.id))).join(', ')}. Selecciona cada participant per completar-ho.</li>`);
-  const eligible = state.participants.filter(p => exclusiveKinds(p.allowedKinds).length).length;
-  if (eligible < holidaySeats) lines.push(`<li class="warning">${holidayDates} festius requereixen almenys ${holidaySeats} participants amb un límit de 24 hores en festius cadascun (una guàrdia de 24 hores o dues de 12 hores en dies diferents). Equip actual amb permisos de torn: ${eligible}. La disponibilitat i els permisos de dia/nit poden requerir més participants.</li>`);
+  const capacity = holidayCapacity(config);
+  const poolNote = ' Les hores extra anuals no es compten: la generació no les fa servir.';
+  if (capacity.total < capacity.demand) lines.push(`<li class="warning">Els ${holidayDates} festius d’aquest mes necessiten ${capacity.demand} hores de guàrdia, però amb els límits dels acords, la disponibilitat, els permisos de torn i les guàrdies extra l’equip en pot fer com a màxim ${capacity.total}. Queden places de festiu sense cobrir.${poolNote}</li>`);
+  else if (capacity.other < capacity.otherDemand) lines.push(`<li class="warning">Els festius que no són diumenge necessiten ${capacity.otherDemand} hores de guàrdia, però les persones que hi poden treballar (no Acord 50 ni pactes només de diumenge) en poden fer com a màxim ${capacity.other}.${poolNote}</li>`);
   if (missing.length) lines.push(`<li>Queden ${missing.length} places de torn sense cobrir en ${new Set(missing.map(s => s.date)).size} dies. Obre un dia per revisar les persones disponibles.</li>`);
   for (const date of monthDates(month)) if (coverageStatus(date, assignments).overstaffed)
     lines.push(`<li class="warning">${escape(date)} · Excés de personal / cobertura solapada. Obre el dia i elimina les guàrdies solapades o incompatibles.</li>`);
@@ -262,14 +291,25 @@ function renderIssues() {
   $('#issues').innerHTML = lines.length ? `<ul class="issue-list">${lines.join('')}</ul>` : '<p class="muted">Totes les places estan cobertes. No s’ha trobat cap conflicte.</p>';
 }
 // Pacte intern yearly-extra suggestions are derived from the saved schedule, never from previews.
-function suggestionsFor(date, seat = null) { return poolSuggestions(state, month).filter(s => s.date === date && (seat === null || s.seat === seat)); }
+// Pool wording: "pacte intern" only when everyone concerned is on Pacte intern; custom pacts with
+// yearly hours get pact-neutral text.
+const poolPeople = () => state.participants.filter(p => agreementLimits(state, p)?.yearlyHours > 0);
+const onlyPacte = ids => { const people = state.participants.filter(p => ids.includes(p.id)); return people.length > 0 && people.every(p => p.agreement === 'pacte'); };
+const poolSource = ids => onlyPacte(ids) ? 'pacte intern' : 'pacte';
+const noPoolCandidate = () => onlyPacte(poolPeople().map(p => p.id)) ? 'Cap candidat Pacte intern disponible' : 'Cap candidat amb hores extra anuals disponible';
 function suggestionText(list) {
   const people = [...new Map(list.flatMap(s => s.candidates).map(c => [c.participantId, c])).values()];
-  return people.length ? `Hores extra anuals (pacte intern): ${people.map(c => `${personLabel(c.participantId)} (${c.remaining} h)`).join(', ')}` : 'Cap candidat Pacte intern disponible';
+  return people.length ? `Hores extra anuals (${poolSource(people.map(c => c.participantId))}): ${people.map(c => `${personLabel(c.participantId)} (${c.remaining} h)`).join(', ')}` : noPoolCandidate();
 }
 function changed() { save(); render(); if (openDate && $('#day-dialog').open) renderDay(); }
 // Rules only reach adjacent months (see nearbyAssignments in core.mjs).
 function otherAssignments(slot) { return nearbyAssignments(state, month).filter(a => !(a.date === slot.date && a.kind === slot.kind && a.seat === slot.seat)); }
+// Why a participant cannot take a place: "already working" only when that is the actual cause.
+function structuralReason(structural) {
+  if (structural.includes('Una persona no pot fer dos torns el mateix dia')) return 'ja treballa aquest dia';
+  const first = structural[0];
+  return first.charAt(0).toLowerCase() + first.slice(1);
+}
 function showDay(date) { assignmentDrafts.clear(); openDate = date; renderDay(); $('#day-dialog').showModal(); }
 function renderDay() {
   const config = state.months[month];
@@ -279,6 +319,7 @@ function renderDay() {
   const official = info.local || info.general;
   const slots = slotsForDate(openDate, config).flatMap(s => holiday(openDate, config) && s.kind === '24' && splitChoices.has(`${openDate}/${s.seat}`) && !config.assignments.some(a => a.date === openDate && a.seat === s.seat) ? [{ ...s, kind: 'day' }, { ...s, kind: 'night' }] : [s]);
   const issues = audit(state, month);
+  const suggestions = poolSuggestions(state, month); // Once per render, not once per empty place.
   $('#day-content').innerHTML = `<label class="checkbox-label holiday-toggle"><input id="mark-holiday" type="checkbox" ${holiday(openDate, config) ? 'checked' : ''} ${weekend || official ? 'disabled' : ''}>${official ? escape(`${info.label} · ${info.name}`) : weekend ? 'Cap de setmana · sempre festiu' : 'Marca com a festiu addicional'}</label><p class="dialog-note">${holiday(openDate, config) ? 'Festiu · es permet qualsevol combinació de guàrdies de 24 hores i de 12 hores separades' : 'Dia laborable · torns de 24 hores'}. Calen dues persones en tot moment. Selecciona un participant i confirma per aplicar l’assignació. Cancel·la o tanca per descartar les seleccions pendents.</p>` + slots.map(s => {
     const a = config.assignments.find(a => slotKey(a) === slotKey(s));
     const pending = assignmentDrafts.has(slotKey(s));
@@ -289,17 +330,17 @@ function renderDay() {
       const candidate = { ...s, participantId: p.id };
       const structural = structuralIssues(state, month, candidate, others);
       const rules = ruleIssues(state, month, candidate, others);
-      return `<option value="${p.id}" ${p.id === selected ? 'selected' : ''} ${structural.length ? 'disabled' : ''}>${escape(personLabel(p.id))} (${participantCode(p)})${structural.length ? ' · ja treballa aquest dia' : rules.length ? ` · ${rules.length} restricció(ns)` : ''}</option>`;
-    }).join('')}</select></label></div><p class="assignment-pending muted" role="status">${pending ? 'Selecció pendent. Confirma per aplicar-la.' : 'Selecciona un participant i confirma.'}</p><div class="assignment-actions"><button type="button" class="primary" data-confirm-assign="${s.kind}/${s.seat}" ${pending ? '' : 'disabled'}>Confirma l’assignació</button><button type="button" data-cancel-assign="${s.kind}/${s.seat}" ${pending ? '' : 'disabled'}>Cancel·la la selecció</button></div><div class="assignment-meta"><span>${timeLabel(s.kind)}</span></div>${a ? '' : suggestionButtons(s)}${holiday(openDate, config) && s.kind !== 'night' ? `<button class="small" data-${s.kind === '24' ? 'split' : 'merge'}="${s.seat}">${s.kind === '24' ? 'Divideix en torns de dia i de nit' : 'Usa una guàrdia de 24 hores'}</button>` : ''}${warnings.length ? `<p class="assignment-warnings">${warnings.map(i => escape(i.message)).join(' · ')}${a?.override ? ' · excepció manual confirmada' : ''}</p>` : ''}</div>`;
+      return `<option value="${p.id}" ${p.id === selected ? 'selected' : ''} ${structural.length ? 'disabled' : ''}>${escape(personLabel(p.id))} (${participantCode(p)})${structural.length ? ` · ${escape(structuralReason(structural))}` : rules.length ? ` · ${rules.length} restricció(ns)` : ''}</option>`;
+    }).join('')}</select></label></div><p class="assignment-pending muted" role="status">${pending ? 'Selecció pendent. Confirma per aplicar-la.' : 'Selecciona un participant i confirma.'}</p><div class="assignment-actions"><button type="button" class="primary" data-confirm-assign="${s.kind}/${s.seat}" ${pending ? '' : 'disabled'}>Confirma l’assignació</button><button type="button" data-cancel-assign="${s.kind}/${s.seat}" ${pending ? '' : 'disabled'}>Cancel·la la selecció</button></div><div class="assignment-meta"><span>${timeLabel(s.kind)}</span></div>${a ? '' : suggestionButtons(s, suggestions)}${holiday(openDate, config) && s.kind !== 'night' ? `<button class="small" data-${s.kind === '24' ? 'split' : 'merge'}="${s.seat}">${s.kind === '24' ? 'Divideix en torns de dia i de nit' : 'Usa una guàrdia de 24 hores'}</button>` : ''}${warnings.length ? `<p class="assignment-warnings">${warnings.map(i => escape(i.message)).join(' · ')}${a?.override ? ' · excepció manual confirmada' : ''}</p>` : ''}</div>`;
   }).join('') + config.assignments.filter(a => a.date === openDate && !slots.some(s => slotKey(s) === slotKey(a))).map(a => `<div class="assignment-editor stale-assignment"><p>Assignació incompatible (${kindLabel(a.kind)}): ${escape(personLabel(a.participantId))}. El tipus de torn d’aquest dia ha canviat.</p><button class="danger" data-stale="${a.kind}/${a.seat}">Elimina l’assignació incompatible</button></div>`).join('');
 }
 
-function suggestionButtons(slot) {
-  const place = suggestionsFor(slot.date, slot.seat)[0];
+function suggestionButtons(slot, suggestions) {
+  const place = suggestions.find(s => s.date === slot.date && s.seat === slot.seat);
   if (!place) return '';
-  if (!place.candidates.length) return '<p class="pool-suggestion">Cap candidat Pacte intern disponible per a aquesta plaça.</p>';
+  if (!place.candidates.length) return `<p class="pool-suggestion">${noPoolCandidate()} per a aquesta plaça.</p>`;
   const fits = place.candidates.filter(c => c.kind === slot.kind), others = place.candidates.filter(c => c.kind !== slot.kind);
-  return `<div class="pool-suggestion"><p>Suggeriments amb hores extra anuals (pacte intern):</p>${fits.map(c => `<button type="button" class="small" data-suggest="${slot.kind}/${slot.seat}" data-person="${c.participantId}">Assigna amb hores extra anuals: ${escape(personLabel(c.participantId))} · ${c.remaining} h</button>`).join('')}${others.length ? `<p class="muted">${others.map(c => `${escape(personLabel(c.participantId))} (${kindLabel(c.kind)})`).join(', ')}: cal ${slot.kind === '24' ? 'dividir la plaça en dia i nit' : 'una guàrdia de 24 hores'}.</p>` : ''}</div>`;
+  return `<div class="pool-suggestion"><p>Suggeriments amb hores extra anuals (${poolSource(place.candidates.map(c => c.participantId))}):</p>${fits.map(c => `<button type="button" class="small" data-suggest="${slot.kind}/${slot.seat}" data-person="${c.participantId}">Assigna amb hores extra anuals: ${escape(personLabel(c.participantId))} · ${c.remaining} h</button>`).join('')}${others.length ? `<p class="muted">${others.map(c => `${escape(personLabel(c.participantId))} (${kindLabel(c.kind)})`).join(', ')}: cal ${slot.kind === '24' ? 'dividir la plaça en dia i nit' : 'una guàrdia de 24 hores'}.</p>` : ''}</div>`;
 }
 function addParticipants(count) {
   for (let i = 0; i < count; i++) {
@@ -381,11 +422,12 @@ $('#participant-editor').addEventListener('submit', event => {
     $('#participant-edit-status').textContent = 'Hi ha dates bloquejades no vàlides. No s’ha aplicat cap canvi al participant.';
     $('.blocked-date-grid button').focus(); return;
   }
-  names.set(p.id, participantDraft.name);
   if (!extrasValid(participantDraft)) {
     $('#participant-edit-status').textContent = `Les guàrdies extra han de ser un nombre enter de 0 a ${MAX_EXTRA_DUTIES}. No s’ha aplicat cap canvi al participant.`;
     $('#extra-duties').focus(); return;
   }
+  // Everything is valid: apply the name and all settings together.
+  names.set(p.id, participantDraft.name);
   p.linia = participantDraft.linia; p.agreement = participantDraft.agreement;
   const extras = Number(participantDraft.extraDuties);
   if (extras > 0) p.extraDuties = extras; else delete p.extraDuties;
@@ -712,13 +754,29 @@ function busy(on) {
   $('#cancel').hidden = !on;
   $('#generate').textContent = on ? 'Cercant…' : 'Genera el mes';
 }
+// Hours of the month's 48-hour daily need that a schedule covers (overstaffing adds nothing).
+function monthCoverage(assignments) {
+  const perDate = new Map();
+  for (const a of assignments) perDate.set(a.date, (perDate.get(a.date) ?? 0) + HOURS[a.kind]);
+  return [...perDate.values()].reduce((sum, hours) => sum + Math.min(48, hours), 0);
+}
 function finishSearch(stopped = false) {
   worker?.terminate(); worker = null;
-  if (latestProposal) state.months[month].assignments = latestProposal.assignments;
+  // Stopping early must not replace the schedule with a proposal that covers less than it did.
+  const proposalHours = latestProposal ? monthCoverage(latestProposal.assignments) : 0;
+  const keepPrevious = !latestProposal || (stopped && proposalHours < searchBaseline);
+  if (!keepPrevious) state.months[month].assignments = latestProposal.assignments;
   busy(false); changed();
-  const kept = latestProposal?.kept ? ` S’han mantingut ${latestProposal.kept} ${latestProposal.kept === 1 ? 'guàrdia manual' : 'guàrdies manuals'}.` : '';
-  const dropped = latestProposal?.dropped ? ` S’han descartat ${latestProposal.dropped} ${latestProposal.dropped === 1 ? 'guàrdia manual incompatible' : 'guàrdies manuals incompatibles'} amb l’estructura del mes.` : '';
-  $('#search-status').textContent = `${stopped ? 'Cerca aturada.' : 'Cerca finalitzada.'}${kept}${dropped} ${latestProposal?.complete ? 'Totes les places cobertes.' : 'S’ha conservat la millor proposta; queden places sense cobrir.'} Revisa la càrrega de treball i les restriccions. Una cerca amb límit de temps no demostra que no hi hagi una proposta millor.`;
+  if (keepPrevious) {
+    $('#search-status').textContent = latestProposal
+      ? `Cerca aturada abans de trobar una proposta que cobreixi tant com el calendari anterior (${proposalHours} hores davant de ${searchBaseline}). S’ha conservat el calendari anterior sense canvis.`
+      : 'Cerca aturada. S’ha conservat el calendari anterior sense canvis.';
+  } else {
+    const kept = latestProposal.kept ? ` S’han mantingut ${latestProposal.kept} ${latestProposal.kept === 1 ? 'guàrdia manual' : 'guàrdies manuals'}.` : '';
+    const dropped = latestProposal.dropped ? ` S’han descartat ${latestProposal.dropped} ${latestProposal.dropped === 1 ? 'guàrdia manual incompatible' : 'guàrdies manuals incompatibles'} amb l’estructura del mes.` : '';
+    const worse = proposalHours < searchBaseline ? ` Atenció: la proposta nova cobreix ${proposalHours} hores; el calendari anterior en cobria ${searchBaseline}.` : '';
+    $('#search-status').textContent = `${stopped ? 'Cerca aturada.' : 'Cerca finalitzada.'}${kept}${dropped} ${latestProposal.complete ? 'Totes les places cobertes.' : 'S’ha conservat la millor proposta; queden places sense cobrir.'}${worse} Revisa la càrrega de treball i les restriccions. Una cerca amb límit de temps no demostra que no hi hagi una proposta millor.`;
+  }
   if (setupReviewPending) {
     setupReviewPending = false;
     notify('Següent pas: revisa els dies destacats. Selecciona un participant per editar-ne el nom, les preferències de torn o la disponibilitat. Torna a generar el mes després de fer canvis.');
@@ -735,7 +793,7 @@ function startSearch(keepManual = null) {
     $('#generate-choice-text').textContent = `Aquest mes té ${manualCount} ${manualCount === 1 ? 'guàrdia manual' : 'guàrdies manuals'} (assignades o mogudes a mà). Pots mantenir-les i generar la resta, o substituir tot el mes.`;
     $('#generate-dialog').showModal(); $('#generate-keep').focus(); return;
   }
-  latestProposal = null;
+  latestProposal = null; searchBaseline = monthCoverage(state.months[month]?.assignments ?? []);
   try {
     worker = new Worker(new URL(`./scheduler.worker.mjs?v=${WORKER_VERSION}`, import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
@@ -743,7 +801,7 @@ function startSearch(keepManual = null) {
       if (data.type === 'error') { worker.terminate(); worker = null; busy(false); render(); notify(data.message, true); $('#search-status').hidden = true; return; }
       latestProposal = data;
       const coveredHours = data.assignments.reduce((sum, a) => sum + HOURS[a.kind], 0);
-      $('#search-status').textContent = `Cercant durant un màxim de ${SEARCH_MS / 1000} segons… Millor cobertura: ${coveredHours}/${monthDates(month).length * 48} hores. Els dies grocs necessiten cobertura. Pots aturar la cerca i conservar aquesta proposta.`;
+      $('#search-status').textContent = `Cercant durant un màxim de ${SEARCH_MS / 1000} segons… Millor cobertura: ${coveredHours}/${monthDates(month).length * 48} hores. Els dies grocs necessiten cobertura. Si atures la cerca, aquesta proposta només substitueix el calendari si en cobreix almenys tantes hores (ara: ${searchBaseline}).`;
       renderCalendar(data.assignments);
       if (data.type === 'done') finishSearch();
     };
@@ -900,14 +958,16 @@ $('#import-file').addEventListener('change', async event => {
   if (!file) return;
   try {
     if (file.size > 5_000_000) throw new Error('La còpia és massa gran. Tria una còpia JSON de menys de 5 MB.');
-    const { state: restored, names: restoredNames, pactNames: restoredPactNames } = parseBackupFile(await file.text());
+    const text = await file.text();
+    const { state: restored, names: restoredNames, pactNames: restoredPactNames } = parseBackupFile(text);
+    const mixed = mixedPermissionCount(text);
     if (!confirm('Vols substituir tots els participants, restriccions i mesos desats per aquesta còpia? Els noms de la sessió actual se substituiran pels de la còpia.')) return;
     state = restored; calendarParticipantId = null; names.clear(); for (const [id, name] of restoredNames) names.set(id, name); pactNames.clear(); for (const [id, name] of restoredPactNames) pactNames.set(id, name); splitChoices.clear(); participantDraft = null; participantDirty = false; selectedId = state.participants[0]?.id ?? null;
     storageBlocked = false; setupPeople = []; setupCreatedIds = []; setupPersonIndex = 0; setupCount = 0;
     for (const dialog of document.querySelectorAll('dialog[open]')) if (dialog.id !== 'setup-dialog') dialog.close();
     assignmentDrafts.clear(); selectedAssignmentKey = null;
     changed(); checkSetup();
-    notify(`Còpia restaurada. ${restoredNames.size ? `S’han recuperat ${restoredNames.size} noms de la còpia.` : 'La còpia no conté noms: torna a introduir-los per a aquesta sessió.'} Els permisos de torn mixtos passen a 24 hores per defecte; es conserven les assignacions existents.`);
+    notify(`Còpia restaurada. ${restoredNames.size ? `S’han recuperat ${restoredNames.size} noms de la còpia.` : 'La còpia no conté noms: torna a introduir-los per a aquesta sessió.'}${mixed ? ` ${mixed} participant(s) amb permisos de torn mixtos passen a 24 hores per defecte; es conserven les assignacions existents i se’n mostren els avisos de permisos.` : ''}`);
   } catch (error) { notify(error.message, true); }
   finally { event.target.value = ''; }
 });
@@ -1037,11 +1097,13 @@ $('#setup-form').addEventListener('submit', event => {
   renderSetup('choice'); $('#setup-edit-people').focus();
 });
 
-function printCalendar(participantId = null) {
-  const config = state.months[month], dates = monthDates(month), offset = (weekday(dates[0]) + 6) % 7;
+// `view` is the saved state, or the state with a live search preview in place of this month.
+function printCalendar(participantId, view, preview) {
+  const config = view.months[month], dates = monthDates(month), offset = (weekday(dates[0]) + 6) % 7;
   const cells = Array.from({ length: offset }, () => '<div class="print-day empty"></div>');
-  const issueKeys = new Set(audit(state, month).map(i => slotKey(i.assignment)));
-  const monthSuggestions = participantId ? [] : poolSuggestions(state, month);
+  const issueKeys = new Set(audit(view, month).map(i => slotKey(i.assignment)));
+  // Like the screen, suggestions come from the saved schedule only, never from a preview.
+  const monthSuggestions = participantId || preview ? [] : poolSuggestions(state, month);
   for (const date of dates) {
     const info = holidayDetails(date, config), slots = slotsForDate(date, config);
     const assigned = config.assignments.filter(a => a.date === date);
@@ -1066,16 +1128,48 @@ function printCalendar(participantId = null) {
 function buildPrintReport() {
   const participantId = state.participants.some(p => p.id === calendarParticipantId) ? calendarParticipantId : null;
   const city = cityById(state.cityId), location = city ? `${city.name}, Catalunya` : 'Cap municipi seleccionat';
-  const issues = audit(state, month).filter(i => !participantId || i.assignment.participantId === participantId);
+  // During a search the screen shows the unsaved preview, so the printout shows it too, labelled.
+  const preview = Boolean(worker && latestProposal);
+  const view = preview ? { ...state, months: { ...state.months, [month]: { ...state.months[month], assignments: latestProposal.assignments } } } : state;
+  const issues = audit(view, month).filter(i => !participantId || i.assignment.participantId === participantId);
   const dataWarning = city && !cityYearAvailable(city.id, month.slice(0, 4)) ? (generalYearAvailable(city.id, month.slice(0, 4)) ? ' Les festes locals d’aquest any no són a les dades incloses; verifica les dates manuals.' : ' No hi ha festius oficials disponibles per a aquest any; verifica les dates manuals.') : '';
   const heading = participantId ? personLabel(participantId) : 'Tots els participants';
   const legend = participantId ? '<span class="print-key on-duty">De guàrdia</span><span class="print-key no-duty">Sense guàrdia</span>' : '<span class="print-key covered">Cobert</span><span class="print-key unfilled">Cal cobrir</span><span class="print-key overstaffed">Excés de personal / cobertura solapada</span>';
-  $('#print-report').innerHTML = `<section class="print-page"><header class="print-header"><div><h1>Calendari de guàrdies</h1><p>${escape(location)} | ${escape(heading)}</p></div><h2>${escape(monthTitle(month))}</h2></header><div class="print-legend">${legend}</div>${printCalendar(participantId)}<footer class="print-footer"><span>24h 09:00-09:00 l’endemà | Dia 09:00-21:00 | Nit 21:00-09:00 l’endemà | Europa/Madrid</span><span>${issues.length} avís(os) de normes.${issues.length ? ' Cal revisar les guàrdies marcades al planificador.' : ''}${escape(dataWarning)}</span></footer></section>`;
+  $('#print-report').innerHTML = `<section class="print-page"><header class="print-header"><div><h1>Calendari de guàrdies</h1><p>${escape(location)} | ${escape(heading)}${preview ? ' | Proposta en curs, no desada' : ''}</p></div><h2>${escape(monthTitle(month))}</h2></header><div class="print-legend">${legend}</div>${printCalendar(participantId, view, preview)}<footer class="print-footer"><span>24h 09:00-09:00 l’endemà | Dia 09:00-21:00 | Nit 21:00-09:00 l’endemà | Europa/Madrid</span><span>${issues.length} avís(os) de normes.${issues.length ? ' Cal revisar les guàrdies marcades al planificador.' : ''}${escape(dataWarning)}</span></footer></section>`;
   $('#print-report').removeAttribute('aria-hidden');
 }
 $('#print').addEventListener('click', () => window.print());
 window.addEventListener('beforeprint', buildPrintReport);
 window.addEventListener('afterprint', () => { $('#print-report').replaceChildren(); $('#print-report').setAttribute('aria-hidden', 'true'); });
+// Another tab saved or restarted this planner. Load its data instead of overwriting it with this
+// tab's older copy on the next change. Names stay in this tab's memory for participants that still
+// exist. Nothing is saved here: the other tab has just saved this exact data.
+window.addEventListener('storage', event => {
+  if (event.storageArea !== localStorage || (event.key !== null && event.key !== STORAGE_KEY)) return;
+  const value = event.key === null ? null : event.newValue;
+  const searching = Boolean(worker);
+  if (worker) { worker.onmessage = null; worker.onerror = null; worker.terminate(); worker = null; }
+  latestProposal = null; $('#search-status').textContent = ''; $('#search-status').hidden = true;
+  clearPointer(); moving = null;
+  setupPeople = []; setupPersonIndex = 0;
+  for (const dialog of document.querySelectorAll('dialog[open]')) if (dialog.id !== 'setup-dialog') dialog.close();
+  participantDraft = null; participantDirty = false; assignmentDrafts.clear(); splitChoices.clear(); selectedAssignmentKey = null;
+  try {
+    state = value === null ? emptyState() : parseBackup(value);
+    storageBlocked = false;
+  } catch {
+    storageBlocked = true; busy(false); render();
+    notify('Una altra pestanya ha desat dades que no es poden llegir. No s’han sobreescrit. Exporta aquesta sessió com a còpia o importa una còpia vàlida.', true);
+    return;
+  }
+  if (value === null) { names.clear(); pactNames.clear(); month = todayMonth(); calendarParticipantId = null; }
+  const ids = new Set(state.participants.map(p => p.id));
+  for (const id of [...names.keys()]) if (!ids.has(id)) names.delete(id);
+  if (!ids.has(selectedId)) selectedId = state.participants[0]?.id ?? null;
+  busy(false); render();
+  notify(`${value === null ? 'El planificador s’ha reiniciat en una altra pestanya.' : 'S’han carregat els canvis desats en una altra pestanya.'}${searching ? ' S’ha aturat la cerca en curs sense aplicar-la.' : ''}`);
+  checkSetup();
+});
 ensureMonth(); selectedId = state.participants[0]?.id ?? null; render();
 if (storageBlocked) $('#save-status').textContent = 'No desat · error en llegir l’emmagatzematge';
 else $('#save-status').textContent = 'Només dades anònimes';

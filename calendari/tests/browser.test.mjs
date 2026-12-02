@@ -262,11 +262,24 @@ try {
   await page.getByRole('button', { name: 'Tanca l’editor del dia' }).click();
   await page.locator('#generate').click();
   await page.locator('#generate-replace').click();
-  await page.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Millor cobertura:'));
-  await page.locator('#cancel').click();
+  await page.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Cerca finalitzada.'), null, { timeout: 60000 });
   const regenerated = JSON.parse(await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY));
   assert.ok(!regenerated.months['2026-10'].assignments.some(a => a.date === '2026-10-06' && a.kind !== '24'));
   assert.equal(await page.locator('#generate').isEnabled(), true);
+  // Stopping before the search matches the existing coverage keeps the existing schedule. A stub
+  // worker reports only the search's first, kept-only result, so the race is deterministic.
+  await page.evaluate(() => {
+    window.RealWorker = window.Worker;
+    window.Worker = class { constructor() { setTimeout(() => this.onmessage?.({ data: { type: 'progress', assignments: [], kept: 0, dropped: 0, complete: false } }), 0); } postMessage() {} terminate() {} };
+  });
+  await page.locator('#generate').click();
+  await page.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Millor cobertura:'));
+  await page.locator('#cancel').click();
+  const afterStop = JSON.parse(await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY));
+  assert.deepEqual(afterStop.months['2026-10'].assignments, regenerated.months['2026-10'].assignments, 'An early stop must not wipe the month');
+  assert.ok((await page.locator('#search-status').textContent()).includes('S’ha conservat el calendari anterior'));
+  assert.equal(await page.locator('#generate').isEnabled(), true);
+  await page.evaluate(() => { window.Worker = window.RealWorker; delete window.RealWorker; });
 
   await page.reload();
   await page.locator('#setup-city').fill('Girona'); await page.locator('#setup-next').click();
@@ -280,6 +293,10 @@ try {
   await mobile.setViewportSize({ width: 390, height: 844 });
   await mobile.goto(origin + prefix);
   await mobile.locator('#setup-city').fill('Girona'); await mobile.locator('#setup-next').click();
+  // The other tab's save reaches this tab instead of being overwritten later by its older copy.
+  await page.waitForFunction(() => document.querySelector('#message').textContent.includes('altra pestanya'));
+  assert.ok((await page.locator('#city-highlight').textContent()).includes('Girona'));
+  assert.equal(await page.locator('[data-person]').count(), 20);
   await mobile.locator('#participant-panel summary').click();
   await mobile.locator('[data-person]').first().click();
   const mobileDialogBox = await mobile.locator('#participant-dialog').boundingBox();
