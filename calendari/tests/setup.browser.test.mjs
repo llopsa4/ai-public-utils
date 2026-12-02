@@ -50,9 +50,20 @@ function fixture(withCity = true, count = 1) {
   for (let i = 0; i < count; i++) s.participants.push({ id: randomUUID(), code: s.nextCode++, allowedKinds: ['24'], blockedWeekdays: [], blockedDates: [], linia: 'A', agreement: 'tercer' });
   return s;
 }
+// Linia and agreement are mandatory: walk the whole team through the editor and set both.
+async function fillTeam(page) {
+  await page.locator('#setup-edit-people').click();
+  while (await page.locator('#participant-dialog').isVisible()) {
+    await page.locator('#participant-editor [data-linia="A"]').check();
+    await page.locator('#participant-editor [data-agreement="tercer"]').check();
+    await page.locator('#confirm-participant').click();
+  }
+}
 async function finish(page, count = '3') {
   await page.locator('#setup-count').fill(count);
   await page.locator('#setup-next').click();
+  assert(await page.locator('#setup-generate').isDisabled(), 'Unset Linia/agreement blocks generation');
+  await fillTeam(page);
   await page.locator('#setup-generate').click();
   await page.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Cerca finalitzada.'));
 }
@@ -70,7 +81,7 @@ try {
   }
   await page.locator('#setup-city').fill('QA_PRIVATE_INVALID_CITY'); await page.locator('#setup-next').click();
   assert(await page.locator('#setup-error').isVisible()); assert.equal(await saved(page), null);
-  await city(page); assert.equal(await page.locator('#setup-progress').textContent(), 'Step 2 of 2');
+  await city(page); assert.equal(await page.locator('#setup-progress').textContent(), 'Pas 2 de 2');
   await page.locator('#setup-count').fill('7'); await page.locator('#setup-back').click(); await city(page);
   assert.equal(await page.locator('#setup-count').inputValue(), '7');
   assert.equal(JSON.parse(await saved(page)).participants.length, 0, 'Back never creates people');
@@ -83,6 +94,7 @@ try {
   await page.locator('#setup-count').fill('3');
   await page.locator('#setup-next').evaluate(button => { button.click(); button.click(); });
   assert.equal(await page.evaluate(() => window.workerPosts.length), 0, 'Count confirmation never generates before a choice');
+  await fillTeam(page);
   await page.locator('#setup-generate').evaluate(button => { button.click(); button.click(); });
   await page.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Cerca finalitzada.'));
   assert(await page.locator('#setup-dialog').isHidden());
@@ -117,6 +129,8 @@ try {
   await guided.locator('[data-kind="24"]').uncheck(); await guided.locator('[data-kind="day"]').check();
   await guided.locator('[data-weekday="1"]').check();
   await guided.locator(`[data-block-date="${todayMonth()}-12"]`).click();
+  await guided.locator('#participant-editor [data-linia="A"]').check();
+  await guided.locator('#participant-editor [data-agreement="tercer"]').check();
   await guided.locator('#confirm-participant').click();
   assert((await guided.locator('#participant-setup-progress').textContent()).includes('2 de 3'));
   const confirmed = JSON.parse(await saved(guided));
@@ -124,15 +138,22 @@ try {
   assert.deepEqual(confirmed.participants[0].blockedWeekdays, [1]);
   assert.deepEqual(confirmed.participants[0].blockedDates, [todayMonth() + '-12']);
   await guided.locator('#person-name').fill('QA_DISCARDED_DRAFT'); await guided.keyboard.press('Escape');
-  assert(await guided.locator('#setup-choice-step').isVisible());
+  await guided.locator('#setup-choice-step').waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await guided.evaluate(() => window.workerPosts.length), 0);
   await guided.locator('#setup-edit-people').click();
   assert((await guided.locator('#participant-setup-progress').textContent()).includes('2 de 3'));
   assert.equal(await guided.locator('#person-name').inputValue(), '');
-  await guided.locator('#cancel-participant').click();
-  assert((await guided.locator('#participant-setup-progress').textContent()).includes('3 de 3'));
-  assert(await guided.locator('#confirm-participant').isEnabled(), 'Unchanged defaults can be confirmed');
-  await guided.locator('#confirm-participant').click();
+  assert(await guided.locator('#cancel-participant').isHidden(), 'Guided setup offers no per-person cancel');
+  // Only Linia and agreement are required; every other field may keep its default.
+  for (const step of ['2 de 3', '3 de 3']) {
+    assert((await guided.locator('#participant-setup-progress').textContent()).includes(step));
+    assert(await guided.locator('#confirm-participant').isDisabled(), 'Unset Linia/agreement blocks confirmation');
+    await guided.locator('#participant-editor [data-linia="B"]').check();
+    assert(await guided.locator('#confirm-participant').isDisabled(), 'Agreement is required too');
+    await guided.locator('#participant-editor [data-agreement="acord50"]').check();
+    assert(await guided.locator('#confirm-participant').isEnabled(), 'Unchanged defaults can be confirmed');
+    await guided.locator('#confirm-participant').click();
+  }
   assert(await guided.locator('#participant-dialog').isHidden());
   assert((await guided.locator('#setup-title').textContent()).includes('a punt'));
   assert.equal(await guided.evaluate(() => window.workerPosts.length), 0, 'Only the explicit generation action starts a search');
@@ -151,7 +172,11 @@ try {
   assert.equal(await old.evaluate(() => window.workerPosts.length), 0);
   const teamOnly = await pageFor(fixture(true, 0)); assert(await teamOnly.locator('#setup-team-step').isVisible());
   await finish(teamOnly, '1');
-  const largest = await pageFor(fixture(true, 0)); await finish(largest, '100');
+  const largest = await pageFor(fixture(true, 0));
+  await largest.locator('#setup-count').fill('100'); await largest.locator('#setup-next').click();
+  await largest.locator('#setup-edit-people').click(); // The team is created once, on the first review.
+  assert((await largest.locator('#participant-setup-progress').textContent()).includes('1 de 100'));
+  await largest.keyboard.press('Escape');
   assert.equal(JSON.parse(await saved(largest)).participants.length, 100);
   // Import is accessible while blocked, handles cancellation/invalid files, and resumes missing steps.
   const importer = await pageFor();
@@ -195,7 +220,7 @@ try {
   await finish(writeFailed, '1'); assert(await writeFailed.locator('#setup-dialog').isHidden());
   assert.equal(await writeFailed.locator('[data-person]').count(), 1); assert.equal(await saved(writeFailed), null);
   assert((await writeFailed.locator('#save-status').textContent()).includes('No desat'));
-  const future = await pageFor(undefined, () => { const NativeDate = Date; window.Date = class extends NativeDate { constructor(...args) { super(...(args.length ? args : ['2027-01-10T12:00:00Z'])); } }; });
+  const future = await pageFor(undefined, () => { const NativeDate = Date; window.Date = class extends NativeDate { constructor(...args) { super(...(args.length ? args : ['2028-01-10T12:00:00Z'])); } }; });
   await city(future); assert(await future.locator('#setup-data-warning').isVisible());
   // Mobile popup fits the viewport and keyboard focus remains usable.
   const mobile = await pageFor(); await mobile.setViewportSize({ width: 390, height: 740 });

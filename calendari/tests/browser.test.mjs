@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFile, mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
-import { STORAGE_KEY } from '../core.mjs';
+import { STORAGE_KEY, todayMonth } from '../core.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { PDFDocument } = require('pdf-lib');
@@ -42,12 +42,21 @@ try {
   assert.deepEqual(await page.locator('.sidebar').evaluate(el => [...el.children].map(child => child.id || child.className)), ['participant-panel', 'issues-section', 'rules-card']);
   assert.equal(await page.locator('.weekend-heading').textContent(), 'Cap de setmana');
   assert.equal(await page.locator('.day-cell.weekend .holiday-tag').filter({ hasText: /^Cap de setmana$/ }).count(), 0);
-  assert.equal(await page.locator('.day-cell.weekend').count(), 9);
+  const [shownYear, shownMonth] = todayMonth().split('-').map(Number);
+  const weekendDays = Array.from({ length: new Date(Date.UTC(shownYear, shownMonth, 0)).getUTCDate() }, (_, i) => new Date(Date.UTC(shownYear, shownMonth - 1, i + 1)).getUTCDay()).filter(d => d === 0 || d === 6).length;
+  assert.equal(await page.locator('.day-cell.weekend').count(), weekendDays);
   assert.equal(await page.locator('#holiday-mode').count(), 0, 'Holiday coverage must not require a filter');
   await page.locator('#setup-city').fill('Girona');
   await page.locator('#setup-next').click();
   await page.locator('#setup-count').fill('20');
   await page.locator('#setup-next').click();
+  // Linia and agreement are mandatory before generation.
+  await page.locator('#setup-edit-people').click();
+  while (await page.locator('#participant-dialog').isVisible()) {
+    await page.locator('#participant-editor [data-linia="A"]').check();
+    await page.locator('#participant-editor [data-agreement="tercer"]').check();
+    await page.locator('#confirm-participant').click();
+  }
   await page.locator('#setup-generate').click();
   await page.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Millor cobertura:'));
   await page.locator('#cancel').click();
@@ -116,7 +125,7 @@ try {
   assert.equal(await page.locator('[data-block-date="2026-10-12"]').evaluate(el => el === document.activeElement), true);
   await page.keyboard.press('Space');
   await page.locator('[data-block-date="2026-10-23"]').click();
-  assert.equal(await page.locator('#blocked-date-count').textContent(), '3 dates selected');
+  assert.equal(await page.locator('#blocked-date-count').textContent(), '3 dates bloquejades aquest mes · 0 a partir d’avui en total', 'October 2026 is before today');
   assert.equal(await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY), initialParticipantData);
   await page.screenshot({ path: path.join(output, 'blocked-dates-picker.png'), fullPage: false });
   await page.locator('#confirm-participant').click();
@@ -139,6 +148,8 @@ try {
   assert.ok((await page.locator('#day-content').textContent()).includes('excepció manual confirmada'));
   await page.getByRole('button', { name: 'Tanca l’editor del dia' }).click();
   await page.locator('#generate').click();
+  // The month now holds a hand-made duty, so Generate asks first; replacing drops it.
+  await page.locator('#generate-replace').click();
   await page.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Millor cobertura:'));
   assert.ok(await page.locator('.day-cell.unfilled').count() > 0, 'Incomplete dates must be marked during the search');
   const yellow = await page.locator('.day-cell.unfilled').first().evaluate(el => getComputedStyle(el).backgroundColor);
@@ -157,7 +168,7 @@ try {
   await page.locator('#backup').click();
   const download = await downloadPromise;
   const backup = await readFile(await download.path(), 'utf8');
-  assert.ok(!backup.includes('QA_PRIVATE_SENTINEL'));
+  assert.equal(JSON.parse(backup).names[firstId], 'QA_PRIVATE_SENTINEL <Name> & Test', 'Explicit backups carry names');
   await page.screenshot({ path: path.join(output, 'desktop.png'), fullPage: true });
 
   await page.emulateMedia({ media: 'print' });
@@ -250,6 +261,7 @@ try {
   assert.ok((await page.locator('#day-content').textContent()).includes('incompatible'));
   await page.getByRole('button', { name: 'Tanca l’editor del dia' }).click();
   await page.locator('#generate').click();
+  await page.locator('#generate-replace').click();
   await page.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Millor cobertura:'));
   await page.locator('#cancel').click();
   const regenerated = JSON.parse(await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY));
@@ -284,13 +296,15 @@ try {
   await page.waitForFunction(() => document.querySelector('#message').textContent.includes('no és vàlid o no és compatible'));
   assert.equal(await page.locator('[data-person]').count(), 20);
   page.once('dialog', dialog => dialog.accept());
-  await page.locator('#import-file').setInputFiles({ name: 'anonymous.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+  await page.locator('#import-file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
   await page.waitForFunction(() => document.querySelector('#message').textContent.includes('Còpia restaurada'));
   await page.locator('#setup-city').fill('Girona'); await page.locator('#setup-next').click();
   await page.locator('#clear-city').click();
-  assert.equal(await page.locator('#person-name').inputValue(), '');
+  // Importing restores the backup's names to the session, never to storage.
+  assert.ok((await page.locator('[data-person]').first().textContent()).includes('QA_PRIVATE_SENTINEL'));
+  assert.ok(!(await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY)).includes('QA_PRIVATE_SENTINEL'));
   await page.locator('#generate').click();
-  await page.waitForFunction(() => document.querySelector('#search-status').textContent.startsWith('Search finished.'), { timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector('#search-status').textContent.startsWith('Cerca finalitzada.'), { timeout: 20000 });
   const completed = JSON.parse(await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY));
   assert.equal(completed.months['2026-10'].assignments.reduce((sum, a) => sum + (a.kind === '24' ? 24 : 12), 0), 1488);
   // Official city holidays must be visible and participate in the saved anonymous model.
@@ -337,7 +351,7 @@ try {
   await page.locator('#apply-city').click();
   assert.equal(JSON.parse(await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY)).cityId, '08019000');
   assert.ok(!(await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY)).includes('QA_PRIVATE_SENTINEL'));
-  await page.locator('#month-input').fill('2027-10');
+  await page.locator('#month-input').fill('2028-10'); // No bundled holiday data for 2028.
   await page.locator('#month-input').dispatchEvent('change');
   assert.ok((await page.locator('#city-status').textContent()).includes('no estan disponibles'));
   assert.ok((await page.locator('#issues').textContent()).includes('no estan disponibles'));

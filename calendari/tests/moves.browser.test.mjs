@@ -47,6 +47,15 @@ async function startDrag(page, key) {
   await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.move(p.x + 9, p.y);
   await page.locator('#move-controls').waitFor({ state: 'visible' });
 }
+// Linia and agreement are mandatory: walk the whole team through the editor and set both.
+async function fillTeam(page) {
+  await page.locator('#setup-edit-people').click();
+  while (await page.locator('#participant-dialog').isVisible()) {
+    await page.locator('#participant-editor [data-linia="A"]').check();
+    await page.locator('#participant-editor [data-agreement="tercer"]').check();
+    await page.locator('#confirm-participant').click();
+  }
+}
 try {
   const markup = await readFile(path.join(root, 'index.html'), 'utf8');
   for (const asset of ['app.mjs', 'styles.css', 'theme.css']) {
@@ -70,7 +79,8 @@ try {
   viewState.months['2026-10'].assignments.push(
     { ...viewState.months['2026-10'].assignments[0], participantId: viewState.participants[1].id, seat: 1 },
     { ...viewState.months['2026-10'].assignments[0], participantId: viewState.participants[1].id, date: '2026-10-07' },
-    { ...viewState.months['2026-10'].assignments[0], date: '2026-10-09' }
+    // At least 3 days from any destination used below, so the move respects spacing.
+    { ...viewState.months['2026-10'].assignments[0], date: '2026-10-13' }
   );
   await seed(page, viewState);
   const beforeView = await stored(page);
@@ -100,7 +110,7 @@ try {
   await page.locator('[data-drop="2026-10-07/24/1"]').click();
   assert.equal(await page.locator('[data-date="2026-10-05"] [data-move]').count(), 0);
   assert.equal(await page.locator('[data-date="2026-10-07"] [data-move]').count(), 1);
-  await page.locator('[data-move="2026-10-09/24/0"]').click();
+  await page.locator('[data-move="2026-10-13/24/0"]').click();
   await page.locator('#cancel-assignment').click();
   assert.equal(await page.locator('.participant-workday').count(), 1);
   await page.locator('#participant-view').selectOption(viewState.participants[2].id);
@@ -241,7 +251,7 @@ try {
   await page.locator('#cancel-move').click();
   const downloadEvent = page.waitForEvent('download'); await page.locator('#backup').click();
   const download = await downloadEvent;
-  assert(!(await readFile(await download.path(), 'utf8')).includes('QA_MOVE_PRIVATE_SENTINEL'));
+  assert.equal(JSON.parse(await readFile(await download.path(), 'utf8')).names[state.participants[0].id], 'QA_MOVE_PRIVATE_SENTINEL', 'Explicit backups carry names');
   await page.reload(); assert(!(await page.locator('body').textContent()).includes('QA_MOVE_PRIVATE_SENTINEL'));
 
   // Imported overlap is red even with missing coverage, including print output.
@@ -269,6 +279,7 @@ try {
   await page.locator('[data-drop="2026-10-05/24/0"]').click();
   assert.equal(await page.locator('.day-cell.overstaffed').count(), 0);
   await page.locator('#generate').click();
+  await page.locator('#generate-keep').click(); // The hand move above makes Generate ask first.
   await page.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Millor cobertura:'));
   assert.equal(await page.locator('[data-move]:enabled').count(), 0, 'Generation disables assignment moves');
   await page.locator('#cancel').click();
@@ -367,7 +378,7 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem('other-app.restart-test')), 'keep');
   assert.equal(await page.locator('[data-person]').count(), 0);
   assert.equal(await page.locator('#city-input').inputValue(), '');
-  assert.equal(await page.locator('#city-highlight').textContent(), 'No city selected');
+  assert.equal(await page.locator('#city-highlight').textContent(), 'Cap municipi seleccionat');
   assert.equal(await page.locator('#participant-view').inputValue(), '');
   assert(!(await page.locator('body').textContent()).includes('QA_RESTART_PRIVATE_SENTINEL'));
   assert.equal(await page.locator('.day-cell:not(.unfilled)').count(), 0);
@@ -377,6 +388,7 @@ try {
   // Codes restart at P001 and an active search can be terminated by restarting.
   await page.locator('#setup-city').fill('Girona'); await page.locator('#setup-next').click();
   await page.locator('#setup-next').click();
+  await fillTeam(page);
   await page.locator('#setup-generate').click();
   assert.equal(JSON.parse(await stored(page)).participants[0].code, 1);
   await page.waitForFunction(() => document.querySelector('#search-status').textContent.includes('Millor cobertura:'));
@@ -394,6 +406,7 @@ try {
   assert.equal(await stored(page), null);
   await page.locator('#setup-city').fill('Girona'); await page.locator('#setup-next').click();
   await page.locator('#setup-next').click();
+  await fillTeam(page);
   await page.locator('#setup-generate').click();
   assert.equal(JSON.parse(await stored(page)).participants[0].code, 1);
   assert(requests.every(url => url.startsWith(origin) || url.startsWith('blob:')));
