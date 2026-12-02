@@ -1,5 +1,5 @@
 import { STORAGE_KEY, WEEKDAYS, HOURS, pad, todayMonth, emptyState, newMonth, monthDates, weekday, shiftMonth, holiday, slotsForDate, slotsForMonth, slotKey, participantCode, totals, nearbyAssignments, ruleIssues, structuralIssues, audit, serialize, parseBackup, serializeBackup, parseBackupFile, anonymousState,
-  coverageStatus, movedAssignments, moveTargets, exclusiveKinds, holidayDutyLimit, incompleteParticipants, INCOMPLETE_MESSAGE, LINIES, AGREEMENTS, poolSuggestions, poolRemaining, poolUsed, MONTHLY_HOLIDAY_HOURS, normalizeNthBlocks, ORDINALS, monthlyExcess, MAX_EXTRA_DUTIES, agreementLimits, emptyPactLimits, BUILT_IN_LIMITS, MAX_PACTS } from './core.mjs?v=0b109b408a71';
+  coverageStatus, movedAssignments, moveTargets, exclusiveKinds, holidayDutyLimit, incompleteParticipants, INCOMPLETE_MESSAGE, LINIES, AGREEMENTS, poolSuggestions, poolRemaining, poolUsed, limitHoliday, MONTHLY_HOLIDAY_HOURS, normalizeNthBlocks, ORDINALS, monthlyExcess, MAX_EXTRA_DUTIES, agreementLimits, emptyPactLimits, BUILT_IN_LIMITS, MAX_PACTS } from './core.mjs?v=edf16ed87ab1';
 import { CITIES, cityById, findCity, cityYearAvailable, generalYearAvailable, localDatesFor, OFFICIAL_YEARS, holidayDetails } from './holidays.mjs?v=ccb093538e6b';
 const yearsText = () => OFFICIAL_YEARS.length > 1 ? `${OFFICIAL_YEARS.slice(0, -1).join(', ')} i ${OFFICIAL_YEARS.at(-1)}` : OFFICIAL_YEARS[0];
 // Missing official data for the selected municipality and year, as one Catalan sentence (or '').
@@ -11,7 +11,7 @@ function holidayDataGap(cityId, year) {
 }
 
 const SEARCH_MS = 10000; // Generation budget; the status text is derived from it.
-const WORKER_VERSION = '18ac0d4d81b8'; // First 12 SHA-256 characters of scheduler.worker.mjs.
+const WORKER_VERSION = 'c723abc836ff'; // First 12 SHA-256 characters of scheduler.worker.mjs.
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -139,8 +139,8 @@ function renderEditor() {
   $('#participant-editor').innerHTML = `<form class="participant-editor" id="participant-form">
     <h3>${participantCode(p)} · Disponibilitat</h3>
     <label>Nom · es desa només a les còpies que exportis<input id="person-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" value="${escape(draft.name)}" placeholder="Participant ${p.code}"></label>
-    <fieldset><legend>Tipus de torn permesos</legend><div class="shift-families" aria-describedby="shift-choice-hint"><div class="shift-family"><p class="shift-family-title">Guàrdia de 24 hores</p><div class="checkbox-list">${shiftChoice('24')}</div></div><div class="shift-family"><p class="shift-family-title">Guàrdies de 12 hores</p><div class="checkbox-list">${shiftChoice('day')}${shiftChoice('night')}</div></div></div><p class="muted" id="shift-choice-hint">Desmarca l’opció actual per canviar entre 24 h i 12 h. Es poden seleccionar dia i nit alhora. Les guàrdies de 12 hores només s’apliquen a festius i caps de setmana: els dies laborables tothom fa guàrdies de 24 hores. Límit mensual en festius: una guàrdia de 24 h o dues de 12 h en dies diferents.</p></fieldset>
-    <fieldset class="contract-choices"><legend>Línia i acord · obligatori</legend><div class="shift-families"><div class="shift-family"><p class="shift-family-title">Línia</p><div class="checkbox-list">${LINIES.map(l => `<label class="checkbox-label"><input type="radio" name="linia" data-linia="${l}" ${draft.linia === l ? 'checked' : ''}>Línia ${l}</label>`).join('')}</div></div><div class="shift-family"><p class="shift-family-title">Acord</p><div class="checkbox-list">${[...AGREEMENTS, ...(state.pacts ?? []).map(t => t.id)].map(a => `<label class="checkbox-label"><input type="radio" name="agreement" data-agreement="${a}" ${draft.agreement === a ? 'checked' : ''}>${escape(agreementLabel(a))}</label>`).join('')}</div></div></div><p class="muted">La línia B només pot coincidir amb persones de la línia A. Tercer acord: 3 dies laborables i 24 h de festius al mes. Pacte intern: igual, amb 48 h extra de festius a l’any si cal. Acord 50: 2 dies laborables i 24 h de festius al mes, només en diumenge. Els pactes personalitzats tenen els límits definits a «Pactes personalitzats».</p><button type="button" class="small" id="participant-pacts" aria-haspopup="dialog" aria-controls="pact-dialog">Crea o edita pactes personalitzats</button></fieldset>
+    <fieldset><legend>Tipus de torn permesos</legend><div class="shift-families" aria-describedby="shift-choice-hint"><div class="shift-family"><p class="shift-family-title">Guàrdia de 24 hores</p><div class="checkbox-list">${shiftChoice('24')}</div></div><div class="shift-family"><p class="shift-family-title">Guàrdies de 12 hores</p><div class="checkbox-list">${shiftChoice('day')}${shiftChoice('night')}</div></div></div><p class="muted" id="shift-choice-hint">Desmarca l’opció actual per canviar entre 24 h i 12 h. Es poden seleccionar dia i nit alhora. Les guàrdies de 12 hores només s’apliquen a festius i caps de setmana: els dies laborables tothom fa guàrdies de 24 hores. Límit mensual en festius: una guàrdia de 24 h o dues de 12 h en dies diferents. Qui té dia i nit seleccionats alterna les guàrdies de 12 h: cada mes, com a màxim una més d’un tipus que de l’altre.</p></fieldset>
+    <fieldset class="contract-choices"><legend>Línia i acord · obligatori</legend><div class="shift-families"><div class="shift-family"><p class="shift-family-title">Línia</p><div class="checkbox-list">${LINIES.map(l => `<label class="checkbox-label"><input type="radio" name="linia" data-linia="${l}" ${draft.linia === l ? 'checked' : ''}>Línia ${l}</label>`).join('')}</div></div><div class="shift-family"><p class="shift-family-title">Acord</p><div class="checkbox-list">${[...AGREEMENTS, ...(state.pacts ?? []).map(t => t.id)].map(a => `<label class="checkbox-label"><input type="radio" name="agreement" data-agreement="${a}" ${draft.agreement === a ? 'checked' : ''}>${escape(agreementLabel(a))}</label>`).join('')}</div></div></div><p class="muted">La línia B només pot coincidir amb persones de la línia A. Tercer acord: 3 dies laborables i 24 h de festius al mes. Pacte intern: igual, amb 48 h extra de festius a l’any si cal. Acord 50: 2 dies laborables i 24 h de festius al mes, en cap de setmana només en diumenge. En aquests tres acords, un festiu entre setmana compta com a dia laborable. Els pactes personalitzats tenen els límits definits a «Pactes personalitzats» i hi compten tots els festius.</p><button type="button" class="small" id="participant-pacts" aria-haspopup="dialog" aria-controls="pact-dialog">Crea o edita pactes personalitzats</button></fieldset>
     <label class="extra-duties">Guàrdies extra al mes · qualsevol tipus<input id="extra-duties" type="number" inputmode="numeric" min="0" max="${MAX_EXTRA_DUTIES}" step="1" value="${escape(draft.extraDuties)}" aria-describedby="extra-duties-hint"><small id="extra-duties-hint" class="muted">Guàrdies que pot fer cada mes per sobre dels límits del seu acord (laborables o festius, de 24 h o de 12 h). Les altres normes es mantenen. La generació automàtica només les fa servir si ningú més pot cobrir la plaça. De 0 a ${MAX_EXTRA_DUTIES}.</small></label>
     <fieldset><legend>Dies de la setmana bloquejats · cada mes</legend><div class="checkbox-list weekday-choices">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="checkbox-label"><input type="checkbox" data-weekday="${d}" ${draft.blockedWeekdays.includes(d) ? 'checked' : ''}>${WEEKDAYS[d]}</label>`).join('')}</div></fieldset>
     <fieldset class="nth-weekdays"><legend>Setmanes concretes del mes · cada mes</legend><p class="muted">Bloqueja només algunes setmanes d’un dia, per exemple el 2n, 3r i 4t dimarts de cada mes.</p><div class="nth-grid" role="group" aria-label="Setmanes concretes bloquejades"><span aria-hidden="true"></span>${[1, 2, 3, 4, 5].map(n => `<span class="nth-head" aria-hidden="true">${ORDINALS[n]}</span>`).join('')}${[1, 2, 3, 4, 5, 6, 0].map(d => `<span class="nth-day">${WEEKDAYS[d]}</span>${[1, 2, 3, 4, 5].map(n => `<label class="nth-cell"><input type="checkbox" data-nth-weekday="${d}" data-nth="${n}" ${draft.blockedNthWeekdays.some(b => b.weekday === d && b.nth === n) ? 'checked' : ''} aria-label="${ORDINALS[n]} ${WEEKDAYS[d].toLowerCase()} de cada mes"></label>`).join('')}`).join('')}</div></fieldset>
@@ -247,25 +247,41 @@ function renderTotals() {
   }).join('') || '<tr><td colspan="5">Afegeix participants per veure la càrrega de treball.</td></tr>';
 }
 // Upper bound on the holiday hours the team can work in the month: agreement limits plus monthly
-// extras, Sundays-only rules, shift permissions, blocked days and duty spacing. The yearly pool is
+// extras, Sundays-only rules, shift permissions, blocked days and duty spacing. Dates that count as
+// holiday work for the person's agreement use the holiday-hour allowance; weekday holidays that
+// count as weekday dates (built-in agreements) use the weekday-date allowance. The yearly pool is
 // left out because generation never uses it. A shortfall is certain; enough capacity is not a promise.
+// Checked for every combination of Saturdays, Sundays and weekday holidays, so a group nobody can
+// work (such as Saturdays for an all-Acord 50 team) is caught. Returns the first shortfall or null.
 function holidayCapacity(config) {
   const dates = monthDates(month).filter(d => holiday(d, config));
-  const otherDates = dates.filter(d => weekday(d) !== 0);
+  const groups = [['dissabtes', d => weekday(d) === 6], ['diumenges', d => weekday(d) === 0], ['festius entre setmana', d => ![0, 6].includes(weekday(d))]]
+    .map(([label, test]) => ({ label, dates: dates.filter(test) })).filter(g => g.dates.length);
   // Most duties that fit on these dates with at least 3 days between start dates.
   const spaced = list => { let count = 0, last = -Infinity; for (const d of list) { const day = Number(d.slice(8)); if (day - last >= 3) { count++; last = day; } } return count; };
-  let total = 0, other = 0;
-  for (const p of state.participants) {
+  const people = state.participants.flatMap(p => {
     const limits = agreementLimits(state, p), kinds = exclusiveKinds(p.allowedKinds);
-    if (!limits || !kinds.length) continue;
+    if (!limits || !kinds.length) return [];
     const free = d => !p.blockedDates.includes(d) && !p.blockedWeekdays.includes(weekday(d)) &&
       !p.blockedNthWeekdays?.some(b => b.weekday === weekday(d) && b.nth === Math.ceil(Number(d.slice(8)) / 7));
-    const perDate = kinds.includes('24') ? 24 : 12;
-    const allowance = limits.holidayHours === null ? Infinity : limits.holidayHours + (p.extraDuties ?? 0) * 24;
-    total += Math.min(allowance, spaced((limits.sundaysOnly ? dates.filter(d => weekday(d) === 0) : dates).filter(free)) * perDate);
-    if (!limits.sundaysOnly) other += Math.min(allowance, spaced(otherDates.filter(free)) * perDate);
+    const perDate = kinds.includes('24') ? 24 : 12, extras = p.extraDuties ?? 0;
+    const holidayAllowance = limits.holidayHours === null ? Infinity : limits.holidayHours + extras * 24;
+    const weekdayAllowance = limits.ordinary === null ? Infinity : (limits.ordinary + extras) * perDate;
+    const counted = d => limitHoliday(state, p, d, config);
+    // Sundays-only limits only dates that count as holiday work.
+    const usable = d => free(d) && (!limits.sundaysOnly || !counted(d) || weekday(d) === 0);
+    return [list => Math.min(holidayAllowance, spaced(list.filter(d => usable(d) && counted(d))) * perDate) +
+      Math.min(weekdayAllowance, spaced(list.filter(d => usable(d) && !counted(d))) * perDate)];
+  });
+  // Largest combination first, so the broadest shortfall is the one reported.
+  const subsets = Array.from({ length: (1 << groups.length) - 1 }, (_, i) => groups.filter((_, g) => (i + 1) & (1 << g)))
+    .sort((a, b) => b.length - a.length);
+  for (const subset of subsets) {
+    const list = subset.flatMap(g => g.dates).sort();
+    const demand = list.length * 48, supply = people.reduce((sum, hours) => sum + hours(list), 0);
+    if (supply < demand) return { label: subset.length === groups.length ? null : subset.map(g => g.label).join(' i '), count: list.length, demand, supply };
   }
-  return { demand: dates.length * 48, total, otherDemand: otherDates.length * 48, other };
+  return null;
 }
 function renderIssues() {
   const config = state.months[month], assignments = config.assignments;
@@ -279,8 +295,7 @@ function renderIssues() {
   if (incomplete.length) lines.push(`<li class="warning">${INCOMPLETE_MESSAGE} Falten: ${incomplete.map(p => escape(personLabel(p.id))).join(', ')}. Selecciona cada participant per completar-ho.</li>`);
   const capacity = holidayCapacity(config);
   const poolNote = ' Les hores extra anuals no es compten: la generació no les fa servir.';
-  if (capacity.total < capacity.demand) lines.push(`<li class="warning">Els ${holidayDates} festius d’aquest mes necessiten ${capacity.demand} hores de guàrdia, però amb els límits dels acords, la disponibilitat, els permisos de torn i les guàrdies extra l’equip en pot fer com a màxim ${capacity.total}. Queden places de festiu sense cobrir.${poolNote}</li>`);
-  else if (capacity.other < capacity.otherDemand) lines.push(`<li class="warning">Els festius que no són diumenge necessiten ${capacity.otherDemand} hores de guàrdia, però les persones que hi poden treballar (no Acord 50 ni pactes només de diumenge) en poden fer com a màxim ${capacity.other}.${poolNote}</li>`);
+  if (capacity) lines.push(`<li class="warning">${capacity.label ? `Els ${escape(capacity.label)} d’aquest mes (${capacity.count} ${capacity.count === 1 ? 'dia' : 'dies'})` : `Els ${holidayDates} festius d’aquest mes`} necessiten ${capacity.demand} hores de guàrdia, però amb els límits dels acords, la disponibilitat, els permisos de torn i les guàrdies extra l’equip en pot fer com a màxim ${capacity.supply}. Queden places de festiu sense cobrir.${poolNote}</li>`);
   if (missing.length) lines.push(`<li>Queden ${missing.length} places de torn sense cobrir en ${new Set(missing.map(s => s.date)).size} dies. Obre un dia per revisar les persones disponibles.</li>`);
   for (const date of monthDates(month)) if (coverageStatus(date, assignments).overstaffed)
     lines.push(`<li class="warning">${escape(date)} · Excés de personal / cobertura solapada. Obre el dia i elimina les guàrdies solapades o incompatibles.</li>`);

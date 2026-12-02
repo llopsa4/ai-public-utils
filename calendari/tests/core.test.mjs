@@ -186,15 +186,17 @@ test('unset linia or agreement is a rule warning', () => {
   s.participants[0].linia = 'A'; s.participants[0].agreement = null;
   assert.ok(ruleIssues(s, month, assignment(s), []).includes(message));
 });
-test('acord 50 allows two non-holiday dates and holidays only on Sundays', () => {
+test('acord 50 allows two non-holiday dates and weekend holidays only on Sundays', () => {
   const s = fixture(1), p = s.participants[0]; p.agreement = 'acord50';
   const ordinary = ['2026-10-01', '2026-10-05'].map(d => assignment(s, d));
   assert.ok(ruleIssues(s, month, assignment(s, '2026-10-08'), ordinary).includes('Límit mensual de dies laborables superat'));
   const sundayOnly = 'L’acord 50 només permet festius en diumenge';
   assert.ok(ruleIssues(s, month, assignment(s, '2026-10-17'), []).includes(sundayOnly), 'Saturday');
   assert.ok(!ruleIssues(s, month, assignment(s, '2026-10-18'), []).includes(sundayOnly), 'Sunday');
+  // A weekday holiday is a weekday date for Acord 50: allowed, and counted toward its 2 dates.
   s.months[month].holidays = ['2026-10-14'];
-  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-14'), []).includes(sundayOnly), 'Added weekday holiday');
+  assert.deepEqual(ruleIssues(s, month, assignment(s, '2026-10-14'), []), [], 'Added weekday holiday');
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-14'), ordinary).includes('Límit mensual de dies laborables superat'), 'Weekday holiday is a 3rd weekday date');
   s.months[month].holidays = ['2026-10-18'];
   assert.ok(!ruleIssues(s, month, assignment(s, '2026-10-18'), []).includes(sundayOnly), 'A Sunday that is also a holiday');
   assert.ok(ruleIssues(s, month, assignment(s, '2026-10-25'), [assignment(s, '2026-10-18')]).includes('Límit mensual de festius superat'));
@@ -214,6 +216,58 @@ test('pacte intern may exceed the monthly holiday hours from a 48-hour yearly po
   assert.deepEqual(ruleIssues(s, '2027-01', assignment(s, '2027-01-09'), [assignment(s, '2027-01-02')]), [], 'The pool resets each calendar year');
   p.agreement = 'tercer';
   assert.ok(ruleIssues(s, month, extra, [assignment(s, '2026-10-03')]).includes('Límit mensual de festius superat'));
+});
+test('built-in agreements count a weekday holiday as a weekday date; custom pacts as a holiday', () => {
+  const s = fixture(1), p = s.participants[0];
+  s.months[month].holidays = ['2026-10-14'];
+  const weekdayHoliday = assignment(s, '2026-10-14');
+  const threeWeekdays = ['2026-10-01', '2026-10-05', '2026-10-08'].map(d => assignment(s, d));
+  for (const agreement of ['tercer', 'pacte']) {
+    p.agreement = agreement;
+    assert.ok(ruleIssues(s, month, weekdayHoliday, threeWeekdays).includes('Límit mensual de dies laborables superat'), `${agreement}: 4th weekday date`);
+    assert.deepEqual(ruleIssues(s, month, weekdayHoliday, [assignment(s, '2026-10-18')]), [], `${agreement}: no holiday hours used`);
+  }
+  // A 12-hour duty on a weekday holiday uses one whole weekday date.
+  p.agreement = 'tercer'; p.allowedKinds = ['day'];
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-14', 'day'), threeWeekdays).includes('Límit mensual de dies laborables superat'));
+  p.allowedKinds = ['24'];
+  s.months[month].assignments = [weekdayHoliday, assignment(s, '2026-10-18')];
+  assert.deepEqual(totals(s, month)[p.id], { hours: 48, holidayHours: 24, holidays: 1, ordinary: 1, weekends: 1 });
+  // Pacte intern's yearly pool counts weekend hours only.
+  p.agreement = 'pacte';
+  s.months[month].assignments = [assignment(s, '2026-10-03'), weekdayHoliday];
+  assert.equal(poolUsed(s, p.id, '2026'), 0);
+  // Custom pacts keep counting every holiday.
+  p.agreement = customPact(s, { holidayHours: 24 }).id;
+  assert.ok(ruleIssues(s, month, weekdayHoliday, [assignment(s, '2026-10-18')]).includes('Límit mensual de festius superat'));
+  s.months[month].assignments = [weekdayHoliday];
+  assert.equal(totals(s, month)[p.id].holidays, 1);
+});
+test('people allowed both day and night alternate them within a month', () => {
+  const s = fixture(2), [p, q] = s.participants;
+  p.allowedKinds = ['day', 'night']; q.allowedKinds = ['day'];
+  const balance = 'Cal alternar les guàrdies de 12 hores entre dia i nit';
+  const day = (person, date) => ({ date, kind: 'day', seat: 0, participantId: person.id, fixed: false, override: false });
+  const night = (person, date) => ({ ...day(person, date), kind: 'night' });
+  assert.ok(ruleIssues(s, month, day(p, '2026-10-10'), [day(p, '2026-10-03')]).includes(balance), 'Two days');
+  assert.ok(!ruleIssues(s, month, night(p, '2026-10-10'), [day(p, '2026-10-03')]).includes(balance), 'Day and night');
+  assert.ok(!ruleIssues(s, month, day(p, '2026-10-17'), [day(p, '2026-10-03'), night(p, '2026-10-10')]).includes(balance), '2 + 1');
+  assert.ok(!ruleIssues(s, month, day(q, '2026-10-10'), [day(q, '2026-10-03')]).includes(balance), 'Day-only person is exempt');
+  assert.ok(!ruleIssues(s, '2026-11', day(p, '2026-11-01'), [day(p, '2026-10-31')]).includes(balance), 'Counted per month');
+  s.months[month].assignments = [day(p, '2026-10-03'), day(p, '2026-10-10')];
+  assert.equal(audit(s, month).filter(i => i.message === balance).length, 2, 'Both surplus duties are flagged');
+});
+test('generation keeps day and night duties balanced', () => {
+  const s = fixture(20);
+  s.participants.slice(0, 10).forEach(p => { p.allowedKinds = ['day', 'night']; });
+  const result = generate(s, month, searchOptions());
+  s.months[month].assignments = result.assignments;
+  assert.deepEqual(audit(s, month), []);
+  for (const p of s.participants.slice(0, 10)) {
+    const count = kind => result.assignments.filter(a => a.participantId === p.id && a.kind === kind).length;
+    assert.ok(Math.abs(count('day') - count('night')) <= 1);
+  }
+  assert.ok(result.assignments.some(a => a.kind !== '24'), 'Some 12-hour duties were generated');
 });
 test('two linia B people never overlap; day and night halves do not overlap', () => {
   const s = fixture(3); s.participants[0].linia = 'B'; s.participants[1].linia = 'B';
@@ -429,11 +483,9 @@ test('pool suggestions list conflict-free pacte intern people for uncovered holi
   // Exhausted pool: b loses eligibility.
   s.months['2026-05'] = { ...newMonth(), assignments: [duty(b, '2026-05-02'), duty(b, '2026-05-09')] };
   assert(!poolSuggestions(s, month).find(x => x.date === '2026-10-24').candidates.some(x => x.participantId === b.id));
-  // Other rules still apply: a Friday holiday is refused to someone with a Friday next month.
+  // A weekday holiday is a weekday date for Pacte intern, so it never draws on the yearly pool.
   s.months[month].holidays = ['2026-10-16'];
-  s.months['2026-11'] = { ...newMonth(), assignments: [duty(a, '2026-11-06')] };
-  assert(!poolSuggestions(s, month).find(x => x.date === '2026-10-16').candidates.some(x => x.participantId === a.id), 'Friday rule');
-  assert(poolSuggestions(s, month).find(x => x.date === '2026-10-16').candidates.some(x => x.participantId === c.id));
+  assert(!poolSuggestions(s, month).some(x => x.date === '2026-10-16'), 'Weekday holiday is not pool work for Pacte intern');
   // Spacing: c cannot take 2026-10-11/12 (near 2026-10-10).
   assert(!poolSuggestions(s, month).find(x => x.date === '2026-10-11' && x.seat === 1).candidates.some(x => x.participantId === c.id));
 });

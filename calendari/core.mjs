@@ -47,12 +47,15 @@ export function participantCode(p) { return `P${String(p.code).padStart(3, '0')}
 export function totals(state, month, assignments = state.months[month]?.assignments ?? []) {
   const config = state.months[month] ?? newMonth();
   const result = Object.fromEntries(state.participants.map(p => [p.id, { hours: 0, holidayHours: 0, holidays: 0, ordinary: 0, weekends: 0 }]));
+  const people = new Map(state.participants.map(p => [p.id, p]));
   for (const a of assignments) {
     const t = result[a.participantId];
     if (!t) continue;
     t.hours += HOURS[a.kind];
-    t[holiday(a.date, config) ? 'holidays' : 'ordinary']++;
-    if (holiday(a.date, config)) t.holidayHours += HOURS[a.kind];
+    // Holiday and weekday counts follow the participant's agreement (see limitHoliday).
+    const counted = limitHoliday(state, people.get(a.participantId), a.date, config);
+    t[counted ? 'holidays' : 'ordinary']++;
+    if (counted) t.holidayHours += HOURS[a.kind];
     if ([0, 6].includes(weekday(a.date))) t.weekends++;
   }
   return result;
@@ -69,6 +72,7 @@ const dayNumber = date => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +da
 // Two duties on one date share hours unless one is the day half and the other the night half.
 export const overlaps = (a, b) => a.date === b.date && (a.kind === '24' || b.kind === '24' || a.kind === b.kind);
 export const MAX_EXTRA_DUTIES = 10;
+export const BALANCE_MESSAGE = 'Cal alternar les guàrdies de 12 hores entre dia i nit';
 // Every agreement is described by the same limits. `null` means no limit. `perWeekday` is indexed
 // by `weekday()` (0 = Sunday) and caps duties starting on that weekday each month.
 const NO_WEEKDAY_CAPS = [null, null, null, null, null, null, null];
@@ -88,6 +92,14 @@ export function agreementLimits(state, p) {
 // Limits used for counting: an unset or unknown agreement counts like Tercer acord (the unset
 // agreement itself is a separate warning).
 const countingLimits = (state, p) => agreementLimits(state, p) ?? BUILT_IN_LIMITS.tercer;
+// Whether a duty on `date` counts as holiday work for the participant's agreement limits. For the
+// three built-in agreements (and an unset agreement, counted like Tercer acord) only Saturdays and
+// Sundays do: a weekday holiday counts as a weekday date. Custom pacts count every holiday. The
+// date's shift structure (12-hour splits and permissions) still follows `holiday()`.
+export function limitHoliday(state, p, date, config) {
+  const custom = agreementLimits(state, p) && !BUILT_IN_LIMITS[p.agreement];
+  return custom ? holiday(date, config) : [0, 6].includes(weekday(date));
+}
 // Duties above the agreement limits in one month, after the participant's monthly extra duties.
 // In date order, a duty is over-limit when it passes the non-holiday date total, the holiday
 // hours (by the hours beyond the allowance), or its weekday's cap. One extra covers one
@@ -104,7 +116,7 @@ export function monthlyExcess(state, p, month, assignments, { useExtras = true }
   for (const a of own) {
     const wd = weekday(a.date), cap = limits.perWeekday[wd];
     const overWeekday = cap !== null && ++perWeekday[wd] > cap;
-    if (holiday(a.date, config)) {
+    if (limitHoliday(state, p, a.date, config)) {
       const before = holidayHours; holidayHours += HOURS[a.kind];
       const hours = limits.holidayHours === null || holidayHours <= limits.holidayHours ? 0 : holidayHours - Math.max(before, limits.holidayHours);
       if (hours || overWeekday) holidayOver.push({ hours, weekday: overWeekday ? wd : null });
@@ -170,15 +182,26 @@ export function ruleIssues(state, month, assignment, others, { usePool = true, u
     if (own.some(a => weekday(a.date) === 5 && fridayMonths.includes(a.date.slice(0, 7))))
       issues.push('Només una guàrdia en divendres per persona cada dos mesos consecutius');
   }
-  if (isHoliday && limits.sundaysOnly && weekday(assignment.date) !== 0)
+  // Limits count holidays per agreement: for the built-in ones a weekday holiday is a weekday date,
+  // so Acord 50's Sundays-only rule concerns weekends only.
+  const limitDay = limitHoliday(state, p, assignment.date, config);
+  if (limitDay && limits.sundaysOnly && weekday(assignment.date) !== 0)
     issues.push(p.agreement === 'acord50' ? 'L’acord 50 només permet festius en diumenge' : 'Aquest pacte només permet festius en diumenge');
   // Monthly limits: compare the month with and without this duty, so a duty is only blamed for
   // limits it breaks, including when it takes an extra another duty was relying on.
   const before = own.filter(a => a.date.startsWith(month));
+  // Someone allowed both 12-hour kinds alternates them: day and night counts in a month differ by
+  // at most one. Only the majority kind is blamed.
+  const kinds = exclusiveKinds(p.allowedKinds);
+  if (assignment.kind !== '24' && kinds.includes('day') && kinds.includes('night')) {
+    const same = before.filter(a => a.kind === assignment.kind).length + 1;
+    const opposite = before.filter(a => a.kind !== '24' && a.kind !== assignment.kind).length;
+    if (same - opposite > 1) issues.push(BALANCE_MESSAGE);
+  }
   // Fast path: within the normal limits nothing below can apply (most generator candidates).
-  let ordinaryCount = isHoliday ? 0 : 1, holidayHours = isHoliday ? HOURS[assignment.kind] : 0;
+  let ordinaryCount = limitDay ? 0 : 1, holidayHours = limitDay ? HOURS[assignment.kind] : 0;
   const perWeekday = [0, 0, 0, 0, 0, 0, 0]; perWeekday[wd]++;
-  for (const a of before) { perWeekday[weekday(a.date)]++; if (holiday(a.date, config)) holidayHours += HOURS[a.kind]; else ordinaryCount++; }
+  for (const a of before) { perWeekday[weekday(a.date)]++; if (limitHoliday(state, p, a.date, config)) holidayHours += HOURS[a.kind]; else ordinaryCount++; }
   if ((limits.ordinary === null || ordinaryCount <= limits.ordinary) && (limits.holidayHours === null || holidayHours <= limits.holidayHours) &&
     perWeekday.every((count, i) => limits.perWeekday[i] === null || count <= limits.perWeekday[i])) return issues;
   const violations = assignments => {
@@ -188,8 +211,8 @@ export function ruleIssues(state, month, assignment, others, { usePool = true, u
     return { ordinary: excess.ordinaryUncovered > 0, holiday: excess.holidayUncoveredHours > 0 && !poolOK, weekdays: excess.weekdaysUncovered };
   };
   const was = violations(before), now = violations([...before, assignment]);
-  if (now.ordinary && (!isHoliday || !was.ordinary)) issues.push('Límit mensual de dies laborables superat');
-  if (now.holiday && (isHoliday || !was.holiday))
+  if (now.ordinary && (!limitDay || !was.ordinary)) issues.push('Límit mensual de dies laborables superat');
+  if (now.holiday && (limitDay || !was.holiday))
     issues.push(limits.yearlyHours > 0 && usePool ? (p.agreement === 'pacte' ? 'Hores extra anuals del pacte intern esgotades' : 'Hores extra anuals del pacte esgotades') : 'Límit mensual de festius superat');
   for (const day of now.weekdays)
     if (day === wd || !was.weekdays.has(day)) issues.push(`Límit mensual de ${WEEKDAYS[day].toLowerCase()} superat`);
@@ -392,7 +415,10 @@ export function poolSuggestions(state, month) {
   // Pacte intern and any custom pact with yearly extra holiday hours.
   const pacte = state.participants.filter(p => agreementLimits(state, p)?.yearlyHours > 0);
   const result = [];
-  for (const date of monthDates(month).filter(d => holiday(d, config))) {
+  // Weekends always count as holiday work; a weekday holiday draws on a yearly pool only for a
+  // custom pact (for Pacte intern it counts as a weekday date), so it is listed only then.
+  const poolDate = d => holiday(d, config) && ([0, 6].includes(weekday(d)) || pacte.some(p => limitHoliday(state, p, d, config)));
+  for (const date of monthDates(month).filter(poolDate)) {
     for (const seat of [0, 1]) {
       const held = assignments.filter(a => a.date === date && a.seat === seat);
       const missing = ['day', 'night'].filter(half => !held.some(a => a.kind === '24' || a.kind === half));
@@ -453,6 +479,25 @@ export function generate(state, month, { timeMs = 10000, random = Math.random, o
     return [-assignments.reduce((sum, a) => sum + HOURS[a.kind], 0), variance('hours'), variance('holidays') + variance('weekends')];
   };
   const better = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] !== b[i]) return a[i] < b[i]; } return false; };
+  // Removing duties can unbalance someone's day/night alternation (the only rule that removal can
+  // break), so a partial repair also drops their latest generated duties of the surplus kind.
+  // Kept hand-made duties are never dropped.
+  const rebalance = assignments => {
+    for (const p of state.participants) {
+      const kinds = exclusiveKinds(p.allowedKinds);
+      if (!kinds.includes('day') || !kinds.includes('night')) continue;
+      const count = kind => assignments.filter(a => a.participantId === p.id && a.kind === kind).length;
+      let surplus = count('day') - count('night');
+      while (Math.abs(surplus) > 1) {
+        const kind = surplus > 0 ? 'day' : 'night';
+        const index = assignments.findLastIndex(a => a.participantId === p.id && a.kind === kind && !kept.includes(a));
+        if (index < 0) break;
+        assignments.splice(index, 1);
+        surplus += surplus > 0 ? -1 : 1;
+      }
+    }
+    return assignments;
+  };
   // Every run starts from the kept hand-made duties only. Legacy fixed flags never pin duties.
   let best = [...kept];
   let bestScore = score(best), iterations = 0;
@@ -460,7 +505,7 @@ export function generate(state, month, { timeMs = 10000, random = Math.random, o
   onProgress(proposal(best, iterations));
   do {
     // Alternate full restarts with partial repairs of the best proposal; kept duties always stay.
-    const assignments = iterations % 3 === 0 ? [...kept] : best.filter(a => kept.includes(a) || random() > 0.25);
+    const assignments = iterations % 3 === 0 ? [...kept] : rebalance(best.filter(a => kept.includes(a) || random() > 0.25));
     let remaining = units.filter(unit => !assignments.some(a => covers(a, unit)));
     while (remaining.length) {
       let choice, candidates, choiceIndex;

@@ -154,7 +154,8 @@ try {
   assert.ok(await page.locator('.day-cell.unfilled').count() > 0, 'Incomplete dates must be marked during the search');
   const yellow = await page.locator('.day-cell.unfilled').first().evaluate(el => getComputedStyle(el).backgroundColor);
   assert.equal(yellow, 'rgb(255, 243, 184)');
-  await page.waitForTimeout(1600);
+  // Stop once a substantial proposal exists (a fixed wait raced the first full pass).
+  await page.waitForFunction(() => Number(document.querySelector('#search-status').textContent.match(/Millor cobertura: (\d+)\//)?.[1]) > 720, null, { timeout: 30000 });
   await page.locator('#cancel').click();
   assert.equal(await page.locator('#generate').isEnabled(), true);
   stored = await page.evaluate(key => localStorage.getItem(key), STORAGE_KEY);

@@ -182,7 +182,8 @@ try {
   const importer = await pageFor();
   await importer.locator('#setup-import').click();
   await importer.locator('#import-file').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
-  assert(await importer.locator('#setup-error').isVisible()); assert(await importer.locator('#setup-dialog').isVisible());
+  // Import reads the file asynchronously, so wait for each outcome instead of checking once.
+  await importer.locator('#setup-error').waitFor({ state: 'visible' }); assert(await importer.locator('#setup-dialog').isVisible());
   importer.once('dialog', d => d.dismiss());
   await importer.locator('#import-file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(serialize(legacy)) });
   assert.equal(await saved(importer), null);
@@ -191,11 +192,11 @@ try {
   await importer.locator('#setup-team-step').waitFor({ state: 'visible' }); await finish(importer, '2');
   importer.once('dialog', d => d.accept());
   await importer.locator('#import-file').setInputFiles({ name: 'ready.json', mimeType: 'application/json', buffer: Buffer.from(serialize(fixture())) });
-  assert(await importer.locator('#setup-dialog').isHidden());
+  await importer.locator('#setup-dialog').waitFor({ state: 'hidden' });
   await importer.locator('[data-person]').click();
   importer.once('dialog', d => d.accept());
   await importer.locator('#import-file').setInputFiles({ name: 'empty.json', mimeType: 'application/json', buffer: Buffer.from(serialize(emptyState())) });
-  assert(await importer.locator('#setup-dialog').isVisible());
+  await importer.locator('#setup-dialog').waitFor({ state: 'visible' });
   assert(await importer.locator('#participant-dialog').isHidden());
   assert.equal(await importer.locator('dialog[open]').count(), 1);
   // Last participant deletion does not force setup until the next visit.

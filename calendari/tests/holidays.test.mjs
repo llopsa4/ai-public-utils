@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { CITIES, HOLIDAY_DATA, PUBLIC_NAMES, OFFICIAL_YEARS, findCity, cityById, cityYearAvailable, generalYearAvailable, localYearAvailable, localDatesFor, holidayDetails, isOfficialHoliday, isGeneralHoliday } from '../holidays.mjs';
 import { HOLIDAY_DATA_2027 } from '../holiday-data-2027.mjs';
-import { emptyState, newMonth, holiday, slotsForDate, ruleIssues, structuralIssues, serialize, parseBackup } from '../core.mjs';
+import { emptyState, newMonth, holiday, slotsForDate, ruleIssues, structuralIssues, serialize, parseBackup, emptyPactLimits } from '../core.mjs';
 
 test('official snapshot has known Catalan municipal and general dates', () => {
   assert.ok(CITIES.length > 900);
@@ -39,17 +39,23 @@ test('Aran uses June 17 instead of December 26 as its general holiday', () => {
   assert.ok(!isGeneralHoliday(id, '2026-12-26'));
   assert.ok(isGeneralHoliday(findCity('Girona').id, '2026-12-26'));
 });
-test('official local/public dates count toward the holiday cap and permit 12-hour shifts', () => {
-  const s = emptyState(), id = randomUUID();
-  s.participants = [{ id, code: 1, allowedKinds: ['24', 'day', 'night'], blockedWeekdays: [], blockedDates: [], linia: 'A', agreement: 'tercer' }];
+test('official local/public dates count toward a custom pact holiday cap and permit 12-hour shifts', () => {
+  const s = emptyState(), id = randomUUID(), pact = { id: randomUUID(), ...emptyPactLimits(), holidayHours: 24 };
+  s.pacts = [pact];
+  s.participants = [{ id, code: 1, allowedKinds: ['24', 'day', 'night'], blockedWeekdays: [], blockedDates: [], linia: 'A', agreement: pact.id }];
   s.nextCode = 2; s.cityId = findCity('Girona').id;
   s.months['2026-10'] = { ...newMonth(), cityId: s.cityId };
+  // Girona: 12 Oct (Monday) and 29 Oct (Thursday) are weekday holidays.
   const first = { date: '2026-10-12', kind: '24', seat: 0, participantId: id, fixed: true, override: false };
   const next = { ...first, date: '2026-10-29', kind: 'day' };
   assert.ok(ruleIssues(s, '2026-10', next, [first]).includes('Límit mensual de festius superat'));
+  // For the built-in agreements the same dates are weekday dates, still with holiday shift structure.
+  s.participants[0].agreement = 'tercer';
+  assert.ok(!ruleIssues(s, '2026-10', next, [first]).includes('Límit mensual de festius superat'));
+  s.participants[0].agreement = pact.id;
   assert.deepEqual(structuralIssues(s, '2026-10', next, []), []);
   s.participants[0].allowedKinds = ['day', 'night'];
-  const shortFirst = { ...first, kind: 'day' };
+  const shortFirst = { ...first, kind: 'night' }; // Day and night alternate for this participant.
   assert.deepEqual(ruleIssues(s, '2026-10', next, [shortFirst]), []);
   assert(ruleIssues(s, '2026-10', { ...next, date: '2026-10-31' }, [shortFirst, next]).includes('Límit mensual de festius superat'));
 });
