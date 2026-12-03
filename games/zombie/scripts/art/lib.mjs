@@ -267,7 +267,7 @@ function text(png, str, x, y, scale, grey) {
  * A grey box standing on the feet anchor: 24x48 world px, so 24x48 source px in a 1x cell and 48x96 in a
  * 2x cell. Shade = anim, big digit = frame n, small digits = anim index.
  */
-function standin(cell, anchor, k, animIndex, facing, n) {
+function standin(cell, anchor, k, animIndex, facing, n, layer = null) {
   const [cw, ch] = cell;
   const png = new PNG({ width: cw, height: ch });
   const feetX = Math.round(cw * anchor[0]);
@@ -277,6 +277,12 @@ function standin(cell, anchor, k, animIndex, facing, n) {
   const bob = n % 2 ? 2 * k : 0; // odd frames hop so a played loop visibly moves
   const x0 = feetX - w / 2;
   const y0 = feetY - h - bob;
+  if (layer === 'cloth') {
+    // A cloth layer (townsfolk_cloth) sits over its figure and is tinted in the game: a light grey band over the
+    // trunk of the same box, so the figure's own grey shows above and below it and is never tinted.
+    fill(png, x0, y0 + 14 * k, w, 22 * k, 232);
+    return png;
+  }
   const shade = 120 + (animIndex % 8) * 14;
   fill(png, x0, y0, w, h, 60);
   fill(png, x0 + k, y0 + k, w - 2 * k, h - 2 * k, shade);
@@ -308,7 +314,7 @@ export function writeStandinFrames(root, manifest, standins, { createMissing = t
         if (png.width === cw && png.height === ch) continue;
       } else if (!createMissing) continue;
       mkdirSync(framesDir(root, key), { recursive: true });
-      writeFileSync(path, PNG.sync.write(standin([cw, ch], manifest.figures.anchor, k, animNames.indexOf(f.anim), f.facing, f.n)));
+      writeFileSync(path, PNG.sync.write(standin([cw, ch], manifest.figures.anchor, k, animNames.indexOf(f.anim), f.facing, f.n, manifest.figures.keys[key].layer ?? null)));
       if (!listed) (standins[key] ??= []).push(f.file);
       made++;
     }

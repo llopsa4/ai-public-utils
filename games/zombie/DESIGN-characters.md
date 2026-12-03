@@ -16,7 +16,9 @@ before 2026-11-23.
   minutes and people to stay calm. Rare dry humour, mostly at her own expense. Protective in a
   practical way: checks your gear before your feelings.
 - **Flaw:** trusts her own plan over anyone else's, and won't ask for help or admit tiredness.
-- **Voice:** short sentences, no filler; military shorthand the player picks up over time.
+- **Voice:** short but natural (DESIGN §29): everyday whole sentences with contractions and a joining
+  word now and then, never chains of clipped fragments; no filler; military shorthand the player
+  picks up over time.
 - **Play:** knife takedowns; a pistol kept for when it counts (knife only in the Intro and Mission 1;
   she takes the pistol back on arriving at Base 1, DESIGN §5). The only knife user on the roster.
   Trait: **silent**, her movement makes no noise in any mode, and she is the fastest crouched and
@@ -56,7 +58,7 @@ before 2026-11-23.
 - **Flaw:** ignores injury and pushes past his limit, because he has always been able to run further.
 - **Voice:** warmer and looser; runner's jargon ("split", "bonk", "the wall") that Cass finds annoying
   and then adopts.
-- **Play:** shared pistol + club; sees further than Cass. Trait: he runs at 6.5 tiles/s, the fastest
+- **Play:** shared pistol + stick (a rough branch, DESIGN §29); sees further than Cass. Trait: he runs at 6.5 tiles/s, the fastest
   on the roster (DESIGN §5), so he is the bait in the bond technique (DESIGN §23).
 
 ### Bio (approved 2026-11-25, DESIGN §24)
@@ -104,7 +106,9 @@ before 2026-11-23.
   shack**, far from everything, which he has kept secret because he did not know Cass and Eli. He offers
   it after Base 2 (DESIGN §25); it becomes the main camp. Nothing sacred in it. The bio text must not
   name it before that beat.
-- **Play:** bow (8 arrows) + shared pistol + hatchet; trait **Tracker** (DESIGN §5).
+- **Voice:** clipped and measured: few words, said slowly; the one who talks in fragments (DESIGN §29).
+- **Play:** bow (8 arrows, range 10, vision 9: the longest on the roster, DESIGN §29) + shared pistol
+  + hatchet; trait **Tracker** (DESIGN §5).
 
 ### Bio (approved 2026-11-25, DESIGN §24)
 

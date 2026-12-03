@@ -6,6 +6,7 @@
 import data from '../data/buildings.json';
 import { type Builder, type Building, type BuildingType, typeOf } from './build';
 import { FLOOR, TREE, getTile, setTile } from './grid';
+import { lawWork } from './laws';
 import { type LeadSpec, leadBonus } from './leads';
 import type { Pt } from './path';
 import { type Amounts, type Resource, RESOURCES, amount, gain, spend } from './stock';
@@ -28,14 +29,21 @@ export function capsOf(camp: Builder['camp'], base: Amounts): Amounts {
   return caps;
 }
 
-/** How much work a building's workers put in this tick. */
+/** An event's slow on this building type (sim/events.ts), or 1. */
+function slowOf(s: Builder, type: string): number {
+  let k = 1;
+  for (const w of s.incidents?.slows ?? []) if (w.type === type) k *= w.factor;
+  return k;
+}
+
+/** How much work a building's workers put in this tick (slowed while an event's choice says so). */
 function effort(s: Builder, b: Building): number {
   let n = 0;
   for (const id of b.workers) {
     const p = s.town.people.find((q) => q.id === id);
-    if (p && atWork(p)) n += workRate(p, s.morale);
+    if (p && atWork(p)) n += workRate(p, s.morale, lawWork(s));
   }
-  return n;
+  return n * slowOf(s, b.type);
 }
 
 /** Whether all of `makes` would fit and `uses` is there. */

@@ -54,7 +54,7 @@ export interface Said {
 /** Story moments the scene reacts to (dialogue, arrow). Oldest first; the scene reads the new ones. */
 export interface BaseEvent {
   tick: number;
-  kind: 'herdWarning' | 'herdArrives' | 'waveArrives' | 'waveBeaten' | 'win';
+  kind: 'herdWarning' | 'herdArrives' | 'waveArrives' | 'waveBeaten' | 'win' | 'hutEnd' | 'turned' | 'newcomer' | 'risen' | 'incident' | 'raidArrives' | 'raidOver';
 }
 
 /** The map edge the herd comes from (DESIGN §12), rolled when Base 1 starts or restarts. */
@@ -444,25 +444,27 @@ export function placeBarricade(s: BaseState, x: number, y: number): PlaceResult 
 // ---- Fix and cook: a survivor walks up, works, and the cost is paid when the work is done ----
 
 /** X then click a broken opening: work 3 s, then 1 scrap makes it a wall zombies must chew through. */
-export function orderFix(s: BaseState, id: string, openingId: string): WorkResult {
+export function orderFix(s: BaseState, id: string, openingId: string, run = false): WorkResult {
   const u = alive(s, id);
   const o = s.openings.find((o) => o.id === openingId);
   if (!u || !o || o.fixed) return 'invalid';
   if (s.scrap < base.fix.cost) return 'scrap';
   u.order = { type: 'work', job: 'fix', target: o.id, left: -1 };
   u.running = false;
+  u.run = run;
   u.path = [];
   return 'ok';
 }
 
 /** Left-click the stove (food on only): work 5 s, then 1 food makes a meal the cook holds (one meal at most). */
-export function orderCook(s: BaseState, id: string): WorkResult {
+export function orderCook(s: BaseState, id: string, run = false): WorkResult {
   const u = alive(s, id);
   if (!u || !s.foodOn) return 'invalid';
   if (s.hunger[id]?.meal) return 'meal';
   if (s.food < base.cook.food) return 'food';
   u.order = { type: 'work', job: 'cook', target: 'stove', left: -1 };
   u.running = false;
+  u.run = run;
   u.path = [];
   return 'ok';
 }
@@ -492,7 +494,7 @@ function stepWork(s: BaseState, u: Survivor, w: Extract<Order, { type: 'work' }>
   if (w.job === 'fix' && (!opening || opening.fixed)) return stop(u);
   const spot = opening ?? s.stove;
   if (dist(u.x, u.y, spot.x, spot.y) > ADJACENT) {
-    u.running = false;
+    u.running = !!u.run;
     if (u.path.length === 0 || s.tick % REPATH === 0) u.path = route(s.grid, u, [spot.x, spot.y]);
     if (u.path.length === 0) stop(u); // no way there
     return;
@@ -686,8 +688,11 @@ function breakIn(s: BaseState): void {
   const n = s.grid.size;
   for (const e of s.enemies) {
     if (!e.ai.assault || e.hp <= 0 || e.ai.shutOut === undefined || s.tick - e.ai.shutOut < secs(rule.wait)) continue;
-    const t = s.survivors.find((u) => u.id === e.ai.target && u.hp > 0);
-    if (!t || (e.ai.lastSeenTick === s.tick && dist(e.x, e.y, t.x, t.y) <= enemies.human.gun.range)) continue;
+    const u = s.survivors.find((v) => v.id === e.ai.target && v.hp > 0);
+    if (u && e.ai.lastSeenTick === s.tick && dist(e.x, e.y, u.x, u.y) <= enemies.human.gun.range) continue;
+    // a raider at Ray's hut breaks in toward the spot it makes for (sim/raid.ts), not its survivor
+    const t = e.ai.aim ? { x: e.ai.aim[0], y: e.ai.aim[1] } : u;
+    if (!t) continue;
     const here = tileOf(e);
     const reach = new Set(reachableTiles(s.grid, here));
     const beside = (b: Chewable): Pt[] => {

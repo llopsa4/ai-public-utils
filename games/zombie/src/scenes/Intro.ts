@@ -1,9 +1,9 @@
 import { GAME_FONT } from '../render/font';
 import Phaser from 'phaser';
 import intro from '../data/intro.json';
-import { type P, circlePoints, ringLook, sightPolygon, survivorCone } from '../render/cones';
+import { type P, circlePoints, conePolygon, ringLook, survivorCone } from '../render/cones';
 import { NOISE_DASH, dashSegments } from '../render/cues';
-import { type ClickTarget, DoubleClick, cursorFor, resolveClick } from '../render/click';
+import { type ClickTarget, cursorFor, resolveClick } from '../render/click';
 import { TILE_H, tileToWorld, worldBounds, worldToTile, worldToTileF } from '../render/iso';
 import { Occlusion } from '../render/occlude';
 import { Ghosts } from '../render/outline';
@@ -77,7 +77,6 @@ export class IntroScene extends Phaser.Scene {
   private prev = new Map<string, [number, number]>();
   private selected = new Set<string>();
   private squad!: { publish: () => void };
-  private readonly dbl = new DoubleClick();
   private pendingHold = false;
   private acc = 0;
   private endedAt = 0;
@@ -348,7 +347,7 @@ export class IntroScene extends Phaser.Scene {
     for (const e of s.enemies) {
       if (e.hp <= 0) continue;
       const [x, y] = this.at(e, frac);
-      this.fill(sightPolygon(s.grid, x, y, enemyViewer(e).range), 0x9a9a92, 0.1, 0.3); // faint grey sight circle
+      this.fill(conePolygon(s.grid, { ...enemyViewer(e), x, y }), 0x9a9a92, 0.1, 0.3); // faint grey sight cone
     }
     const aim = this.aimPoint();
     for (const u of s.survivors) {
@@ -455,24 +454,22 @@ export class IntroScene extends Phaser.Scene {
       if (holders.length === 0) this.toast(hintOf(this.state));
       for (const id of holders) if (orderHold(this.state, id, [f.x, f.y])) resume(this.state);
       this.pendingHold = false;
-      this.dbl.reset();
       return;
     }
     const who = this.chosen();
     const target = this.targetAt(wp);
     const action = resolveClick(target.kind, this.canOrder && who.length > 0);
-    if (action !== 'walk') this.dbl.reset();
     const ids = who.map((u) => u.id);
+    const run = this.view.runHeld();
     if (action === 'select') {
       this.selected = pressCard(this.state.survivors, this.selected, target.id!, p.event.shiftKey); // Shift adds
       this.sync(1);
     } else if (action === 'attack') {
       const ok = admit(this.state, 'attack', ids, target.id!);
       if (ok.length === 0) return this.toast(hintOf(this.state));
-      if (orderAttack(this.state, ok, target.id!).length > 0) resume(this.state);
+      if (orderAttack(this.state, ok, target.id!, run).length > 0) resume(this.state);
     } else if (action === 'walk') {
       const t = worldToTile(wp.x, wp.y, N);
-      const run = this.dbl.walkClick(p.x, p.y, p.downTime);
       const ok = admit(this.state, 'move', ids);
       if (ok.length === 0) return this.toast(hintOf(this.state));
       if (orderMove(this.state, ok, [t.x, t.y], run).length === 0) return;
@@ -564,7 +561,8 @@ export class IntroScene extends Phaser.Scene {
       }
       this.acc = Math.min(this.acc, STEP_MS);
     } else this.acc = 0;
-    const frac = failed || this.state.say !== null ? 1 : this.acc / STEP_MS;
+    const frozen = failed || this.state.say !== null || this.state.waiting; // a frozen step shows every figure still (DESIGN §29)
+    const frac = frozen ? 1 : this.acc / STEP_MS;
     this.sync(frac);
     this.feel.frame(this.state);
     const fw = tileToWorld(intro.fire.x, intro.fire.y, N);

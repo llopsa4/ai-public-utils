@@ -71,6 +71,10 @@ test('the top bar: five resources with icons and trends, morale, the day line an
   assert.deepEqual(bar.slice(0, 5).map((c) => c.icon), ['icon_hud_food', 'icon_hud_wood', 'icon_hud_scrap', 'icon_hud_ammo', 'icon_hud_medicine']);
   for (const c of bar.slice(0, 5)) assert.ok(uiItem(c.icon!), c.icon!);
   assert.equal(stockText(23, 3), '23 +3');
+  // Z141: every counter has a hover tip; a resource's third line is its stock, cap and change
+  assert.ok(bar.every((c) => c.tip));
+  assert.match(bar[2].tip!, /^Scrap\n.+\n4 of \d+ {2}· {2}−2 since this morning$/);
+  assert.match(bar[5].tip!, /\n70 of 100$/);
 });
 
 test('a bar too wide for its room wraps onto more rows', () => {

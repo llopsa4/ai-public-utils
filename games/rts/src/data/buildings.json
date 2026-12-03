@@ -1,0 +1,14 @@
+{
+  "_note": "All numbers are tune (DESIGN §5, §6). size = footprint in cells (square). territory = radius in cells the building claims around its centre. range = production radius in cells (used by R6). stockCap = the most of each resource the stock holds (DESIGN §4: the Headquarters sets it). Costs are paid from stock.",
+  "stock": { "start": { "wood": 120, "scrap": 40, "food": 60 } },
+  "headquarters": { "cell": { "cx": 45, "cy": 47 } },
+  "placeableOn": ["grass", "field", "road"],
+  "buildings": [
+    { "id": "headquarters", "name": "Headquarters", "size": 3, "hp": 500, "territory": 12, "range": 0, "cost": {}, "startOnly": true, "stockCap": 400 },
+    { "id": "sawmill", "name": "Sawmill", "size": 2, "hp": 120, "territory": 3, "range": 6, "cost": { "wood": 30 } },
+    { "id": "scavenging_post", "name": "Scavenging post", "size": 2, "hp": 120, "territory": 3, "range": 6, "cost": { "wood": 30 } },
+    { "id": "foragers_hut", "name": "Forager's hut", "size": 2, "hp": 100, "territory": 3, "range": 6, "cost": { "wood": 20 } },
+    { "id": "wall", "name": "Wooden wall", "size": 1, "hp": 60, "territory": 0, "range": 0, "cost": { "wood": 2 }, "line": true },
+    { "id": "watchtower", "name": "Watchtower", "size": 2, "hp": 150, "territory": 4, "range": 0, "cost": { "wood": 20, "scrap": 40 } }
+  ]
+}

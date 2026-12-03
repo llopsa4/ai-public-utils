@@ -1,0 +1,17 @@
+{
+  "_note": "All numbers are tune (DESIGN §4). A 'day' of rates is one day plus its night; its length comes from clock.json. Gatherers earn `perCellPerDay` of their resource from every cell of the listed kinds inside their `range` (buildings.json); upkeep is paid in food by the Headquarters and each Watchtower.",
+  "resources": [
+    { "id": "wood", "name": "Wood", "about": "Building material. Sawmills cut it from forest cells in range." },
+    { "id": "scrap", "name": "Scrap", "about": "Metal and parts. Scavenging posts find it in ruin cells in range." },
+    { "id": "food", "name": "Food", "about": "The Headquarters and every Watchtower eat it each day. Forager's huts gather it from forest and field cells in range. With none left, Watchtowers stop firing." }
+  ],
+  "producers": {
+    "sawmill": { "resource": "wood", "kinds": ["forest"], "perCellPerDay": 0.3 },
+    "scavenging_post": { "resource": "scrap", "kinds": ["ruin"], "perCellPerDay": 0.4 },
+    "foragers_hut": { "resource": "food", "kinds": ["forest", "field"], "perCellPerDay": 0.25 }
+  },
+  "upkeep": {
+    "headquarters": { "food": 5 },
+    "watchtower": { "food": 4 }
+  }
+}

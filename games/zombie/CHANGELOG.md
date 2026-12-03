@@ -1,5 +1,7 @@
 # Dead Woods changelog
 
+- 2026-12-02: Hold Ctrl and click to run, for any order (move, attack, takedown, open, finish, fix, cook, traps). The double-click no longer runs. The run key can be rebound on the Keys page.
+
 - 2026-11-27: Raiders who stand on the same spot are now drawn a little apart, so you can see and click each one.
 
 - 2026-11-27: Ray and June now speak in the talk after the first base is held, and nobody talks about eating.
@@ -200,3 +202,7 @@
 - 2026-11-27: Squatters who rise as zombies in Mission 2 and Base 2 now have their own idle sprites. Their movement, attack and fall frames are still stand-ins.
 - 2026-11-27: The Help button now has a painted question-mark icon. Cass and Eli have new three-quarter portraits in dialogue and on squad cards.
 - 2026-11-27: The Mission 2 counter for living squatters now shows a portrait of a squatter in a knit cap.
+- 2026-12-01: Player-built shelters, work buildings, walls and gates at Ray’s hut have finished art. The creek has a rippled water tile.
+- 2026-12-02: Townsfolk at Ray’s hut now have pixel-art idle, walking, running and work animations, with jacket colours that vary by person.
+- 2026-12-02: Zombies now see only straight ahead, in a narrow 60° cone, 3 tiles long (2 for a crouched survivor). Beside and behind a zombie you are not seen. The grey shape under each zombie is now that cone.
+- 2026-12-02: On day 23, the first snow at Ray's hut covers the clearing, with slush on the logging track and patches of drift, thaw and refrozen melt.

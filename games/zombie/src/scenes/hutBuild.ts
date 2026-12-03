@@ -26,6 +26,7 @@ import {
 } from '../sim/build';
 import { WORK_TICKS } from '../sim/clock';
 import { TENT_SITE, tentMark } from '../sim/guide';
+import { LAWS, type LawId, LAW, canSign, nextSignDay, rivalOf, signLaw, signedOn } from '../sim/laws';
 import type { HutState } from '../sim/hut';
 import { BUILDERS, LEADS, assignLead, assignedTo, candidateFor, leadBonus, removeLead } from '../sim/leads';
 import { SURVIVOR_NAME, orderMove } from '../sim/mission';
@@ -51,6 +52,8 @@ export type BuildCommand =
   | { kind: 'demolish' }
   | { kind: 'lead'; post: 'panel' | 'builders' }
   | { kind: 'people' }
+  | { kind: 'laws' }
+  | { kind: 'sign'; id: LawId }
   | { kind: 'close' };
 
 export interface MenuItem {
@@ -81,6 +84,24 @@ export interface BuildModel {
   builderLead: { label: string; on: boolean } | null;
   /** The People panel's rows while it is open. */
   people: { named: NamedRow[]; town: TownRow[] } | null;
+  /** The Laws panel while it is open. */
+  laws: LawsModel | null;
+}
+
+/** One law in the Laws panel: `state` says whether it can be signed now. */
+export interface LawRow {
+  id: LawId;
+  name: string;
+  text: string;
+  state: 'signed' | 'ready' | 'locked' | 'wait';
+  /** Beside the name when it cannot be signed: when it was signed, what rules it out, or nothing. */
+  tag: string;
+}
+
+export interface LawsModel {
+  /** Whether a law can be signed today, or the next day one can. */
+  status: string;
+  rows: LawRow[];
 }
 
 const WHY: Record<string, string> = {
@@ -122,6 +143,7 @@ export function careNote(r: CareReport): string {
   if (r.left > 0) parts.push(`${count(r.left, 'person', 'people')} left in the night`);
   if (r.died > 0) parts.push(`${r.died} died of sickness`);
   if (r.killed > 0) parts.push(`${count(r.killed, 'person', 'people')} killed by zombies`);
+  if (r.turned > 0) parts.push(`${count(r.turned, 'Bitten person', 'Bitten people')} turned`);
   if (r.fellSick > 0) parts.push(`${r.fellSick} fell sick`);
   if (r.recovered > 0) parts.push(`${r.recovered} recovered`);
   if (r.medicine > 0) parts.push(`${count(r.medicine, 'medicine', 'medicines')} used`);
@@ -137,7 +159,8 @@ const GHOST_NO = 0xe0806a;
 const SITE_ALPHA = 0.45;
 
 interface Drawn {
-  type: string;
+  /** The art key drawn (a gate shut at night has its own, K6). */
+  key: string;
   img: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
 }
@@ -149,6 +172,8 @@ export class HutBuild {
   panel: string | null = null;
   /** The People panel is open. */
   people = false;
+  /** The Laws panel is open. */
+  laws = false;
   private readonly drawn = new Map<string, Drawn>();
   private readonly ghost: Phaser.GameObjects.Graphics;
   /** The marked tent site of the guided days (DESIGN §28 *Resources*): a stand-in outline and label. */
@@ -175,6 +200,7 @@ export class HutBuild {
     this.placing = this.placing === type ? null : type;
     this.panel = null;
     this.people = false;
+    this.laws = false;
   }
 
   /** Right-click or Esc: stop placing, then close the panel. Returns whether there was anything to cancel. */
@@ -183,9 +209,10 @@ export class HutBuild {
       this.placing = null;
       return true;
     }
-    if (this.panel || this.people) {
+    if (this.panel || this.people || this.laws) {
       this.panel = null;
       this.people = false;
+      this.laws = false;
       return true;
     }
     return false;
@@ -218,6 +245,7 @@ export class HutBuild {
     }
     this.panel = b.id;
     this.people = false;
+    this.laws = false;
     return true;
   }
 
@@ -248,11 +276,21 @@ export class HutBuild {
         return this.toggleLead(c.post === 'builders' ? BUILDERS : this.panel);
       case 'people':
         this.people = !this.people;
+        this.laws = false;
         this.panel = null;
+        return;
+      case 'laws':
+        this.laws = !this.laws;
+        this.people = false;
+        this.panel = null;
+        return;
+      case 'sign':
+        if (signLaw(s, c.id) === 'ok') this.toast(`Signed: ${LAW[c.id].name}`);
         return;
       case 'close':
         this.panel = null;
         this.people = false;
+        this.laws = false;
     }
   }
 
@@ -343,16 +381,16 @@ export class HutBuild {
   private drawBuilding(b: Building, n: number): void {
     const t = typeOf(b);
     // a finished trap is drawn by the scene's trap sprites; its site by the trap key
-    const key = t.trap ? (t.trap === 'spike' ? 'spike_armed' : 'noise_can') : `bld_${b.type}`;
+    const key = t.trap ? (t.trap === 'spike' ? 'spike_armed' : 'noise_can') : b.shut ? `bld_${b.type}_shut` : `bld_${b.type}`;
     let d = this.drawn.get(b.id);
-    if (d && d.type !== b.type) {
+    if (d && d.key !== key) {
       d.img.destroy();
       d.label.destroy();
       d = undefined;
     }
     if (!d) {
       const label = this.scene.add.text(0, 0, '', { fontFamily: GAME_FONT, fontSize: '14px', color: '#e8e6de', stroke: '#141614', strokeThickness: 3, align: 'center' }).setOrigin(0.5, 1);
-      d = { type: b.type, img: addSprite(this.scene, key, 0, 0), label };
+      d = { key, img: addSprite(this.scene, key, 0, 0), label };
       this.drawn.set(b.id, d);
     }
     const c = (t.size - 1) / 2;
@@ -385,7 +423,24 @@ export class HutBuild {
       panel: b ? this.panelOf(b) : null,
       builderLead: this.builderLead(),
       people: this.people ? { named: namedRows(s), town: townRows(s) } : null,
+      laws: this.laws ? this.lawsModel() : null,
     };
+  }
+
+  /** The Laws panel: every law with whether it can be signed now (stand-in wording, not yet approved). */
+  private lawsModel(): LawsModel {
+    const s = this.state();
+    const rows = LAWS.map((l): LawRow => {
+      const state = canSign(s, l.id);
+      const day = signedOn(s, l.id);
+      const rival = rivalOf(l.id);
+      const tag = state === 'signed' ? `Signed, day ${day}` : state === 'locked' ? `Ruled out by ${LAW[rival!].name}` : '';
+      return { id: l.id, name: l.name, text: l.text, state: state === 'ok' ? 'ready' : state, tag };
+    });
+    const ready = rows.some((r) => r.state === 'ready');
+    const left = rows.some((r) => r.state === 'ready' || r.state === 'wait');
+    const status = !left ? 'Every law the camp can have is signed.' : ready ? 'You can sign one law today. Laws are for good.' : `Next law: day ${nextSignDay(s)}.`;
+    return { status, rows };
   }
 
   private builderLead(): BuildModel['builderLead'] {

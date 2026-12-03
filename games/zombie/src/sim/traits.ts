@@ -27,7 +27,7 @@ export function trackedEnemies(s: Pick<MissionState, 'survivors' | 'enemies'>): 
 export function traitLine(name: string): string {
   if (name === 'Cass' && moveNoiseOf('fighter', 'run') === 0 && moveNoiseOf('fighter', 'walk') === 0) return 'Cass is silent: her movement makes no noise, and she is the fastest crouched and crawling.';
   if (name === 'Eli') return `Eli is the fastest runner: ${chars.scout.speed.run} tiles/s.`;
-  if (name === 'Ray') return `Ray is a Tracker: enemies within ${chars.hunter.tracker.radius} tiles of him always show, even behind walls.`;
+  if (name === 'Ray') return `Ray is a Tracker: enemies within ${chars.hunter.tracker.radius} tiles of him always show, even behind walls. His bow reaches ${chars.hunter.bowRange} tiles.`;
   if (name === 'June') return `June has a quick draw: her bow is ready again in ${chars.archer.quickDraw.bowCooldown} s.`;
   if (name === 'Theo') return `Theo rigs fast: he builds traps in half the time, and his spike pit costs ${chars.tinkerer.rig.spikeCost} scrap.`;
   return '';

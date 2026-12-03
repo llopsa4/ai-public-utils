@@ -4,6 +4,7 @@
 import data from '../data/guide.json';
 import { type Camp, buildingAt, footprint, typeOf } from './build';
 import { dayOf, nextWave } from './clock';
+import { FIRST_LAW_DAY, type Laws } from './laws';
 import type { Pt } from './path';
 
 export const TENT_SITE = data.tentSite;
@@ -22,22 +23,24 @@ export interface Guided {
   tick: number;
   camp: Camp;
   guide: number;
+  laws?: Laws;
 }
 
 const home = (camp: Camp): boolean => camp.buildings.some((b) => b.done && typeOf(b).houses);
 
-const MET: Record<string, (camp: Camp) => boolean> = {
-  builders: (c) => c.builders.length >= 2 || home(c),
-  tent: home,
-  woodcutters: (c) => c.buildings.some((b) => b.type === 'woodcutter' && b.done && b.workers.length > 0),
-  fire: (c) => c.buildings.some((b) => b.type === 'fire_pit' && b.done),
+const MET: Record<string, (s: Guided) => boolean> = {
+  builders: ({ camp: c }) => c.builders.length >= 2 || home(c),
+  tent: ({ camp }) => home(camp),
+  woodcutters: ({ camp: c }) => c.buildings.some((b) => b.type === 'woodcutter' && b.done && b.workers.length > 0),
+  fire: ({ camp: c }) => c.buildings.some((b) => b.type === 'fire_pit' && b.done),
+  law: (s) => (s.laws?.signed.length ?? 0) > 0,
 };
 
 /** The step the objective line is on, or `GUIDE_STEPS.length` once the guided days are over. */
 export function guideAt(s: Guided): number {
   if (dayOf(s.tick) > data.lastDay) return GUIDE_STEPS.length;
   let i = s.guide;
-  while (i < GUIDE_STEPS.length && MET[GUIDE_STEPS[i]!.id]!(s.camp)) i++;
+  while (i < GUIDE_STEPS.length && MET[GUIDE_STEPS[i]!.id]!(s)) i++;
   return i;
 }
 
@@ -53,7 +56,8 @@ export function guideLine(s: Guided): string {
     return wave ? data.goal.replace('{night}', String(wave.night)) : data.goalNoWave;
   }
   const standing = step.id === 'woodcutters' && s.camp.buildings.some((b) => b.type === 'woodcutter' && b.done);
-  return standing ? step.alt! : step.line;
+  const tooSoon = step.id === 'law' && dayOf(s.tick) < FIRST_LAW_DAY;
+  return standing || tooSoon ? step.alt! : step.line;
 }
 
 /** The current step's paragraph for Help *This scene*; none after the guided days. */

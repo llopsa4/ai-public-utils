@@ -1,0 +1,9 @@
+{
+  "_note": "All numbers are tune (DESIGN §3). Lengths are seconds of game time at 1x. One day plus its night is one 'day' of production and upkeep (resources.json rates per day). The dusk warning is the last part of the day; the screen darkens through it, stays dark all night and brightens over the last `dawnFade` seconds of the night. `speeds` are the multipliers behind the 1x / 2x / 3x buttons (pause is separate).",
+  "dayLength": 120,
+  "nightLength": 60,
+  "duskWarning": 15,
+  "dawnFade": 10,
+  "nights": 10,
+  "speeds": [1, 2, 3]
+}

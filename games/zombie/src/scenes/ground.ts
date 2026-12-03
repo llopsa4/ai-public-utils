@@ -25,27 +25,28 @@ interface Stamp {
  * `pick` gives the texture key of the tile at (x, y); the ground never changes, so it is drawn once.
  * `dressing` (patches and scatter) is drawn into the same textures, over all the tiles.
  * The tile art is 2x (128 x 64 source, shown at half), so one scaled stamp image draws every tile.
+ * `look` swaps a key for its season (`snowKey` once snow lies); the border trees keep theirs.
  * Around the map: moss fading into mist, with the border trees that stand behind the map (`addForestFront` adds the rest).
  */
-export function bakeGround(scene: Phaser.Scene, n: number, pick: (x: number, y: number) => string, dressing: readonly Dressing[] = []): Phaser.GameObjects.RenderTexture[] {
+export function bakeGround(scene: Phaser.Scene, n: number, pick: (x: number, y: number) => string, dressing: readonly Dressing[] = [], look: (key: string) => string = (k) => k): Phaser.GameObjects.RenderTexture[] {
   const stamps: Stamp[] = [];
   const at = (key: string, x: number, y: number, alpha = 1) => stamps.push({ key, x, y, alpha, box: boxOf(key, x, y) });
   for (let y = -BORDER; y < n + BORDER; y++) {
     for (let x = -BORDER; x < n + BORDER; x++) {
       if (x >= 0 && y >= 0 && x < n && y < n) continue;
       const p = tileToWorld(x, y, n);
-      at(GROUND_KEY, p.x, p.y);
+      at(look(GROUND_KEY), p.x, p.y);
     }
   }
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       const p = tileToWorld(x, y, n);
-      at(pick(x, y), p.x, p.y);
+      at(look(pick(x, y)), p.x, p.y);
     }
   }
   for (const d of dressing) {
     const p = tileToWorld(d.x, d.y, n);
-    at(d.key, p.x + d.dx, p.y + d.dy);
+    at(look(d.key), p.x + d.dx, p.y + d.dy);
   }
   const under = stamps.length; // the mist goes over these and under the border trees
   for (const b of forestBorder(n)) {

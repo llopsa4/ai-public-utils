@@ -139,14 +139,14 @@ test('barricades stay for the yard: refused on a window or door gap and on the s
 test('an open window lets a zombie in; a fixed one makes it chew, and only after ~7 s does it break', () => {
   const open = createBase({ calm: true });
   put(fighter(open), 26, 32);
-  addZombie(open, 24, 32);
+  addZombie(open, 24, 32, [1, 0]);
   run(open, 100);
   assert.ok(fighter(open).hp < 100, 'through the gap and biting');
 
   const s = createBase({ calm: true });
   sealAll(s);
   put(fighter(s), 26, 32);
-  const z = addZombie(s, 24, 32);
+  const z = addZombie(s, 24, 32, [1, 0]);
   const win = s.openings[1]!;
   run(s, 60);
   assert.equal(s.enemies.find((e) => e.id === z)!.ai.mode, 'chase');
@@ -165,7 +165,7 @@ test('a broken opening can be fixed again', () => {
   const win = s.openings[2]!;
   win.hp = 1;
   put(fighter(s), 37, 28);
-  addZombie(s, 39, 28);
+  addZombie(s, 39, 28, [-1, 0]);
   run(s, 30);
   assert.equal(win.fixed, false);
   s.enemies.length = 0;

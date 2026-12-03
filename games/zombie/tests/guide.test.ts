@@ -6,6 +6,7 @@ import { canPlace, complete, placeSite, setBuilders, setWorkers } from '../src/s
 import { DAY_TICKS } from '../src/sim/clock';
 import { GUIDE_STEPS, TENT_SITE, advanceGuide, guideAt, guideHelp, guideLine, tentMark } from '../src/sim/guide';
 import { helpTabs } from '../src/sim/help';
+import { signLaw } from '../src/sim/laws';
 import { type HutState, createHut, restoreHut, stepHut } from '../src/sim/hut';
 
 /** Places a `type` with its top corner on (x, y) and finishes it at once. */
@@ -25,9 +26,9 @@ test('the marked tent site is free ground a tent can go on, until a home is plac
   assert.equal(tentMark(s), null);
 });
 
-test('the objective line goes builders, tent, woodcutters, fire pit, then the goal and the next herd', () => {
+test('the objective line goes builders, tent, woodcutters, fire pit, a first law, then the goal and the next herd', () => {
   const s = createHut({ quiet: true });
-  assert.deepEqual(GUIDE_STEPS.map((g) => g.id), ['builders', 'tent', 'woodcutters', 'fire']);
+  assert.deepEqual(GUIDE_STEPS.map((g) => g.id), ['builders', 'tent', 'woodcutters', 'fire', 'law']);
   assert.equal(HUT.objective(s), GUIDE_STEPS[0]!.line);
   setBuilders(s, 1);
   assert.equal(HUT.objective(s), GUIDE_STEPS[0]!.line); // the line asks for two
@@ -40,6 +41,10 @@ test('the objective line goes builders, tent, woodcutters, fire pit, then the go
   setWorkers(s, cutters, 1);
   assert.equal(HUT.objective(s), GUIDE_STEPS[3]!.line);
   raise(s, 'fire_pit', 58, 70);
+  assert.equal(HUT.objective(s), GUIDE_STEPS[4]!.alt); // day 16: the law waits for tomorrow
+  s.tick = DAY_TICKS;
+  assert.equal(HUT.objective(s), GUIDE_STEPS[4]!.line);
+  signLaw(s, 'curfew');
   assert.match(HUT.objective(s), /radio mast.*night 19/);
 });
 

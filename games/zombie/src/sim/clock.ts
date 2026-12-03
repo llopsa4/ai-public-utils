@@ -6,6 +6,8 @@ import data from '../data/clock.json';
 import { TICK_HZ } from './time';
 
 export const FIRST_DAY = data.firstDay;
+/** The last night played in Milestone 1 (DESIGN §28 *Build order*): the dawn after it ends play for now. */
+export const LAST_NIGHT = data.lastNight;
 export const LAST_DAY = data.lastDay;
 export const DAY_TICKS = data.daySec * TICK_HZ;
 /** The tick of the day on which night falls. */
@@ -24,6 +26,14 @@ const ofDay = (tick: number): number => tick % DAY_TICKS;
 /** The day number. The campaign ends on night 30 (Milestone 4); until then the count stops there. */
 export function dayOf(tick: number): number {
   return Math.min(LAST_DAY, FIRST_DAY + Math.floor(tick / DAY_TICKS));
+}
+
+/** The first snow (user, 2026-12-01): from that day's dawn the camp's ground lies white (DESIGN §28 *Winter*). */
+export const FIRST_SNOW_DAY = data.firstSnowDay;
+
+/** True once the first snow has fallen. Looks only: it changes no rule. */
+export function snowLies(tick: number): boolean {
+  return dayOf(tick) >= FIRST_SNOW_DAY;
 }
 
 export function phaseOf(tick: number): Phase {
@@ -64,6 +74,11 @@ export function darkness(tick: number): number {
 export function temperatureAt(tick: number): number {
   const day = data.temperature[dayOf(tick) - FIRST_DAY]!;
   return ofDay(tick) < LIGHT_TICKS ? day.day : day.night;
+}
+
+/** The dawn that ends Milestone 1 play: the first tick of the day after `LAST_NIGHT`, and only that tick. */
+export function playEnds(tick: number): boolean {
+  return turnAt(tick) === 'dawn' && dayOf(tick) > LAST_NIGHT;
 }
 
 /** The next wave night, as in "night 19" (it ends day 19): how many days off, 0 on its own day and night. */

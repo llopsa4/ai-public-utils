@@ -7,6 +7,7 @@ import { CardScene } from './scenes/Card';
 import { Boot } from './scenes/Boot';
 import { DebriefScene } from './scenes/Debrief';
 import { DialogueScene } from './scenes/Dialogue';
+import { IncidentScene } from './scenes/Incident';
 import { AtmosScene } from './scenes/Atmos';
 import { FeelScene } from './scenes/Feel';
 import { IntroHudScene, IntroScene } from './scenes/Intro';
@@ -25,7 +26,7 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   disableContextMenu: true, // right-click only cancels a pending command
   audio: { noAudio: true }, // all sound is made in code by `audio/engine.ts`; Phaser's own sound manager stays off
-  scene: [Boot, MenuScene, MissionScene, IntroScene, BaseScene, AtmosScene, MissionHudScene, IntroHudScene, BaseHudScene, BuildMenuScene, ActionBarScene, SquadScene, FeelScene, DialogueScene, DebriefScene, PauseScene, CardScene], // the atmosphere sits over the worlds and under every HUD; overlays stay last; the card is the very top so they draw on top
+  scene: [Boot, MenuScene, MissionScene, IntroScene, BaseScene, AtmosScene, MissionHudScene, IntroHudScene, BaseHudScene, BuildMenuScene, ActionBarScene, SquadScene, FeelScene, DialogueScene, IncidentScene, DebriefScene, PauseScene, CardScene], // the atmosphere sits over the worlds and under every HUD; overlays stay last; the card is the very top so they draw on top
 });
 
 audio.arm(); // the sound starts on the first click or key press (a browser rule)

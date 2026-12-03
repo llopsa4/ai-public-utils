@@ -13,42 +13,43 @@
     "Base": "The house — day 12, evening",
     "Mission2": "Theo's house — day 13",
     "Base2": "Theo's house — days 13–14, evening",
-    "Hut": "Ray's hut — day 16"
+    "Hut": "Ray's hut — day 16",
+    "ToBeContinued": "To be continued"
   },
   "barks": {
     "Cass": {
       "lowHp": [
-        "Still standing. Keep moving.",
-        "I've had worse. Not much worse."
+        "I'm still standing, so keep moving.",
+        "I've had worse, though not much worse."
       ],
       "firstKill": [
-        "One. Count them.",
-        "Down. Don't get comfortable."
+        "That's one. Keep count.",
+        "It's down, but don't get comfortable."
       ],
       "zombieClose": [
-        "Contact. Close.",
-        "Eyes left. Now."
+        "Contact, and it's close.",
+        "Check your left, now."
       ],
       "outOfAmmo": [
-        "Dry. Knife.",
-        "That's the last round. Make it count."
+        "I'm dry, so it's the knife.",
+        "That's the last round, so make it count."
       ],
       "openingFixed": [
-        "Sealed. One less way in.",
-        "That'll hold. For a while."
+        "That's sealed, one less way in.",
+        "That'll hold for a while."
       ],
       "trapKill": [
-        "Good. Let the traps work.",
-        "Free kill. I'll take it."
+        "Good, let the traps do the work.",
+        "A free kill, and I'll take it."
       ],
       "herdBreach": [
-        "They're through. Fall back to the stove.",
-        "Breach. Hold the line."
+        "They're through, so fall back to the stove.",
+        "They've broken in, so hold the line."
       ],
       "idle": [
-        "Six of us went out hunting. ...Forget it.",
-        "Rounds, exits, people. Always the same count.",
-        "Quiet. I hate quiet."
+        "Six of us went out hunting. ...Forget I said that.",
+        "Rounds, exits, people. It's always the same count.",
+        "It's quiet, and I hate quiet."
       ]
     },
     "Eli": {
@@ -95,24 +96,24 @@
   },
   "dialogue": {
     "base1Why": [
-      { "speaker": "Cass", "mood": "neutral", "text": "I counted twice. Not enough rounds for another night like that. Nothing to eat." },
+      { "speaker": "Cass", "mood": "neutral", "text": "I counted twice. We don't have the rounds for another night like that, and there's nothing to eat." },
       { "speaker": "Eli", "mood": "afraid", "text": "So where do we go? Everything close is empty or full of them." },
       { "speaker": "Ray", "mood": "neutral", "text": "June's maths tutor, Theo. He talked about his house during the lessons. Out in the woods, stocked for something like this." },
       { "speaker": "June", "mood": "neutral", "text": "He showed me his shelves. All labelled. He has a spreadsheet for beans." },
       { "speaker": "Ray", "mood": "afraid", "text": "I've only met him on a screen. I don't know if he's there, or alive." },
-      { "speaker": "Cass", "mood": "determined", "text": "A prepper's house should have supplies. That's enough to go on." },
+      { "speaker": "Cass", "mood": "determined", "text": "A prepper's house should have supplies, and that's enough to go on." },
       { "speaker": "June", "mood": "determined", "text": "Fine. But if he's home, I'm not doing homework." },
-      { "speaker": "Cass", "mood": "determined", "text": "Pack light. We leave at first light." }
+      { "speaker": "Cass", "mood": "determined", "text": "Pack light, because we leave at first light." }
     ],
     "base2Leave": [
       { "speaker": "Theo", "mood": "afraid", "text": "Worst case, there's a fourth wave. Everyone for miles knows where my house is now." },
-      { "speaker": "Cass", "mood": "determined", "text": "Then we can't stay. Walls don't help if they keep coming." },
+      { "speaker": "Cass", "mood": "determined", "text": "Then we can't stay, because walls don't help if they keep coming." },
       { "speaker": "Eli", "mood": "afraid", "text": "Okay, but where? We're running out of houses." },
       { "speaker": "Ray", "mood": "neutral", "text": "I have a hunting shack. Built it myself, far from everything." },
       { "speaker": "June", "mood": "neutral", "text": "Dad. You're actually telling them?" },
       { "speaker": "Ray", "mood": "neutral", "text": "I didn't know them before. Now I do." },
       { "speaker": "Theo", "mood": "afraid", "text": "Does anyone else know it exists? No? That beats my cameras. Sorry, one second, the good case." },
-      { "speaker": "Cass", "mood": "determined", "text": "Take what you can carry. We move now." }
+      { "speaker": "Cass", "mood": "determined", "text": "Take what you can carry, because we're moving now." }
     ],
     "m02Power": [
       { "speaker": "Theo", "mood": "neutral", "text": "That was the last one. I think. Sorry, one second, I saved a backup cell for one door cycle." },
@@ -122,7 +123,7 @@
       { "speaker": "Ray", "mood": "neutral", "text": "Theo. Good to meet you off a screen." },
       { "speaker": "Theo", "mood": "neutral", "text": "Ray. Hi. And June. You're taller than on video." },
       { "speaker": "June", "mood": "determined", "text": "And you're skinnier. Did you do your homework, Theo?" },
-      { "speaker": "Cass", "mood": "neutral", "text": "You coming, or staying down there?" },
+      { "speaker": "Cass", "mood": "neutral", "text": "Are you coming, or are you staying down there?" },
       { "speaker": "Theo", "mood": "afraid", "text": "I'm out of food, so yes, I'm coming, sorry, one second, backpack." },
       { "speaker": "Theo", "mood": "neutral", "text": "The cache is yours: ammo and scrap. Not the good case. This isn't the real emergency yet." }
     ],
@@ -131,51 +132,51 @@
         {
           "speaker": "Cass",
           "mood": "neutral",
-          "text": "Sundown in two hours. Maybe less."
+          "text": "Sundown's in two hours, maybe less."
         },
         {
           "speaker": "Cass",
           "mood": "neutral",
-          "text": "Two ways out. The creek and the road. I've checked both twice."
+          "text": "There are two ways out, the creek and the road, and I've checked both twice."
         },
         {
           "speaker": "Cass",
           "mood": "neutral",
-          "text": "No food since yesterday. One knife. A pistol with nothing in it."
+          "text": "I haven't eaten since yesterday, and all I have is a knife and a pistol with nothing in it."
         },
         {
           "speaker": "Cass",
           "mood": "determined",
-          "text": "Eli said an hour. That was three ago."
+          "text": "Eli said he'd be an hour. That was three hours ago."
         },
         {
           "speaker": "Cass",
           "mood": "neutral",
-          "text": "I know how this goes when someone's late. I'm not doing that again."
+          "text": "I know how it goes when someone's late, and I'm not doing that again."
         },
         {
           "speaker": "Cass",
           "mood": "determined",
-          "text": "Move. Check the fire. Smoke draws them."
+          "text": "Time to move. Check the fire, because smoke draws them."
         }
       ],
       "afterMove": [
         {
           "speaker": "Cass",
           "mood": "neutral",
-          "text": "Embers. Nothing else. No Eli."
+          "text": "Just embers, and no sign of Eli."
         },
         {
           "speaker": "Cass",
           "mood": "determined",
-          "text": "Something at the edge of camp, dragging its feet. Knife. Quiet."
+          "text": "Something's dragging its feet at the edge of camp. I'll use the knife, quietly."
         }
       ],
       "afterKnife": [
         {
           "speaker": "Cass",
           "mood": "neutral",
-          "text": "Close and quiet. The only way we can afford it now."
+          "text": "Close and quiet is all we can afford now."
         },
         {
           "speaker": "Eli",
@@ -207,7 +208,7 @@
         {
           "speaker": "Cass",
           "mood": "neutral",
-          "text": "Empty?"
+          "text": "Is it empty?"
         },
         {
           "speaker": "Eli",
@@ -217,7 +218,7 @@
         {
           "speaker": "Cass",
           "mood": "determined",
-          "text": "Then we find out. First, something's moving in the trees. Plant yourself, face the woods, and let it walk right into you."
+          "text": "Then we'll find out. First, though, something's moving in the trees. Plant yourself, face the woods, and let it walk right into you."
         }
       ],
       "afterHold": [
@@ -229,7 +230,7 @@
         {
           "speaker": "Cass",
           "mood": "neutral",
-          "text": "A tent, a fire and nothing to eat. We're a dinner bell."
+          "text": "We've got a tent, a fire and nothing to eat. We're a dinner bell."
         },
         {
           "speaker": "Eli",
@@ -239,7 +240,7 @@
         {
           "speaker": "Cass",
           "mood": "determined",
-          "text": "Stay low, stay close. And next time you're late, send word."
+          "text": "Stay low and stay close. And when you say an hour, be back in an hour."
         }
       ]
     },
@@ -247,7 +248,7 @@
       {
         "speaker": "Cass",
         "mood": "determined",
-        "text": "Rounds are for emergencies. Everything else, quiet."
+        "text": "Rounds are for emergencies, so we keep everything else quiet."
       },
       {
         "speaker": "Eli",
@@ -257,7 +258,7 @@
       {
         "speaker": "Cass",
         "mood": "determined",
-        "text": "You draw them off. You run, they follow, I finish them from behind."
+        "text": "You draw them off: you run, they follow, and I finish them from behind."
       },
       {
         "speaker": "Eli",
@@ -267,7 +268,7 @@
       {
         "speaker": "Cass",
         "mood": "neutral",
-        "text": "You're fast. Once per place, though. After that you're too winded to run and too proud to say so."
+        "text": "You're fast, but only once per place. After that you're too winded to run and too proud to say so."
       },
       {
         "speaker": "Eli",
@@ -278,23 +279,23 @@
     "m01Ambush": [
       { "speaker": "Eli", "mood": "neutral", "text": "Clear. All of it. I keep waiting for one more to come out of the walls." },
       { "speaker": "Eli", "mood": "afraid", "text": "Cass... that's not one more. That's six." },
-      { "speaker": "Cass", "mood": "afraid", "text": "Back to the wall. We can't hold six." },
+      { "speaker": "Cass", "mood": "afraid", "text": "Get back to the wall. We can't hold six out here." },
       { "speaker": "Eli", "mood": "afraid", "text": "Where is that coming from?" }
     ],
     "m01Rescue": [
       { "speaker": "June", "mood": "determined", "text": "Four for me, two for you, Tahca Wanyaka. You're getting slow." },
       { "speaker": "Ray", "mood": "neutral", "text": "You shot from too close again, Wakpa Win." },
       { "speaker": "Ray", "mood": "neutral", "text": "Easy. We're not here to take anything. I'm Ray. This is my daughter, June." },
-      { "speaker": "Cass", "mood": "determined", "text": "Cass. That's Eli. You were watching us." },
+      { "speaker": "Cass", "mood": "determined", "text": "I'm Cass, and that's Eli. You were watching us." },
       { "speaker": "Ray", "mood": "neutral", "text": "Since morning. I wanted to know what kind of people you were." },
       { "speaker": "June", "mood": "neutral", "text": "He wanted to know. I wanted to come down hours ago." },
       { "speaker": "Eli", "mood": "neutral", "text": "Where did you even come from?" },
       { "speaker": "Ray", "mood": "neutral", "text": "The woods. Thirty days of them. We were hunting deer when it started." },
       { "speaker": "June", "mood": "determined", "text": "Now we hunt other stuff." },
       { "speaker": "Ray", "mood": "afraid", "text": "Clouds are building in the west. Rain tonight, a lot of it. Not a night to be outside." },
-      { "speaker": "Cass", "mood": "determined", "text": "The door's broken. The windows are gone." },
+      { "speaker": "Cass", "mood": "determined", "text": "The door's broken and the windows are gone." },
       { "speaker": "Ray", "mood": "neutral", "text": "Then we fix them together. Four hold a house better than two." },
-      { "speaker": "Cass", "mood": "determined", "text": "One night. Then we'll see." },
+      { "speaker": "Cass", "mood": "determined", "text": "One night, and then we'll see." },
       { "speaker": "June", "mood": "determined", "text": "Deal. I call the room with the bed." },
       { "speaker": "Cass", "mood": "determined", "text": "Fix the door first." }
     ],
@@ -307,7 +308,7 @@
       {
         "speaker": "Cass",
         "mood": "neutral",
-        "text": "Empty. Out there a shot meant company, so I kept it for a night I could afford to be loud."
+        "text": "It's empty. Out there a shot meant company, so I kept it for a night when I could afford the noise."
       },
       {
         "speaker": "Eli",
@@ -317,7 +318,7 @@
       {
         "speaker": "Cass",
         "mood": "determined",
-        "text": "Four walls, and a door we're about to fix. One pile of rounds, two guns. Don't waste mine either."
+        "text": "We have four walls, a door we're about to fix, and one pile of rounds for two guns. So don't waste them."
       }
     ],
     "herdWarning": {
@@ -345,7 +346,7 @@
         {
           "speaker": "Cass",
           "mood": "determined",
-          "text": "Two minutes. Maybe less. Seal whatever you can."
+          "text": "We've got two minutes, maybe less, so seal whatever you can."
         }
       ],
       "east": [
@@ -372,7 +373,7 @@
         {
           "speaker": "Cass",
           "mood": "determined",
-          "text": "Two minutes. Maybe less. Seal whatever you can."
+          "text": "We've got two minutes, maybe less, so seal whatever you can."
         }
       ],
       "south": [
@@ -399,7 +400,7 @@
         {
           "speaker": "Cass",
           "mood": "determined",
-          "text": "Two minutes. Maybe less. Seal whatever you can."
+          "text": "We've got two minutes, maybe less, so seal whatever you can."
         }
       ],
       "west": [
@@ -426,7 +427,7 @@
         {
           "speaker": "Cass",
           "mood": "determined",
-          "text": "Two minutes. Maybe less. Seal whatever you can."
+          "text": "We've got two minutes, maybe less, so seal whatever you can."
         }
       ]
     },
@@ -464,7 +465,7 @@
       {
         "speaker": "Cass",
         "mood": "neutral",
-        "text": "Normal. Sit down before you fall down."
+        "text": "That's normal. Sit down before you fall down."
       },
       {
         "speaker": "June",
@@ -474,7 +475,7 @@
       {
         "speaker": "Cass",
         "mood": "determined",
-        "text": "Sleep. All of you. I'll take the watch."
+        "text": "All of you, get some sleep. I'll take the watch."
       }
     ],
     "hunger": {
@@ -482,7 +483,7 @@
         {
           "speaker": "Cass",
           "mood": "neutral",
-          "text": "I'm not hungry. Eat yours first."
+          "text": "I'm not hungry, so eat yours first."
         },
         {
           "speaker": "Eli",

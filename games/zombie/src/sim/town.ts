@@ -63,6 +63,17 @@ export interface Townsperson {
   hp: number;
   /** A guard (on the walls or a watchtower, sim/defense.ts): never runs, and keeps the post through a wave night. */
   guard: boolean;
+  /** Bitten (sim/bitten.ts): turns into a zombie a day after `since` unless the infirmary finds it. Null: not bitten. */
+  bitten: Bite | null;
+  /** Bite check (sim/laws.ts): a newcomer kept apart until this tick, without work or meals. 0: not waiting. */
+  waitUntil: number;
+}
+
+/** A bite (DESIGN §28 *Sick and Bitten*): hidden until the infirmary finds it; a found bite never turns. */
+export interface Bite {
+  /** The tick of the bite (a newcomer's hidden bite: the tick they arrived). */
+  since: number;
+  found: boolean;
 }
 
 /** An illness (DESIGN §28 *Sick and Bitten*): counted in dawns. */
@@ -70,7 +81,7 @@ export interface Sickness {
   /** The tick they fell sick (the first sick get the first beds). */
   since: number;
   /** What made them sick, for the note. */
-  cause: 'cold' | 'hunger';
+  cause: 'cold' | 'hunger' | 'overwork' | 'event';
   /** Dawns spent in an infirmary bed. */
   bedDays: number;
   /** Dawns spent sick with no bed in a row: at `dieAfterDays` they die. */
@@ -111,50 +122,57 @@ function staggerOf(id: string): number {
   return (h >>> 0) % STAGGER;
 }
 
-/** The town on the morning it starts: everyone at home. */
-export function createTown(specs: readonly TownSpec[], shelters: readonly Pt[]): Town {
+/** One townsperson at home, well and unbitten: the town's first people and every newcomer (sim/bitten.ts). */
+export function newTownsperson(p: TownSpec): Townsperson {
   return {
-    shelters: shelters.map((p) => [p[0], p[1]]),
-    people: specs.map((p) => ({
-      id: p.id,
-      x: p.home[0],
-      y: p.home[1],
-      path: [],
-      facing: [0, 1],
-      home: [p.home[0], p.home[1]],
-      hutHome: [p.home[0], p.home[1]],
-      housedIn: null,
-      job: p.job ? [p.job[0], p.job[1]] : null,
-      post: null,
-      task: 'home',
-      goal: null,
-      tint: p.tint,
-      stagger: staggerOf(p.id),
-      lastFear: -1e9,
-      noRoute: -1e9,
-      missed: 0,
-      cold: false,
-      coldNights: 0,
-      sick: null,
-      bed: null,
-      hp: defense.townHp,
-      guard: false,
-    })),
+    id: p.id,
+    x: p.home[0],
+    y: p.home[1],
+    path: [],
+    facing: [0, 1],
+    home: [p.home[0], p.home[1]],
+    hutHome: [p.home[0], p.home[1]],
+    housedIn: null,
+    job: p.job ? [p.job[0], p.job[1]] : null,
+    post: null,
+    task: 'home',
+    goal: null,
+    tint: p.tint,
+    stagger: staggerOf(p.id),
+    lastFear: -1e9,
+    noRoute: -1e9,
+    missed: 0,
+    cold: false,
+    coldNights: 0,
+    sick: null,
+    bed: null,
+    hp: defense.townHp,
+    guard: false,
+    bitten: null,
+    waitUntil: 0,
   };
 }
 
-/** Where the clock wants this person at `tick`: at work by day once their stagger has passed, at home otherwise. */
-export function wantsWork(p: Townsperson, tick: number): boolean {
-  if (!p.job) return false;
+/** The town on the morning it starts: everyone at home. */
+export function createTown(specs: readonly TownSpec[], shelters: readonly Pt[]): Town {
+  return { shelters: shelters.map((p) => [p[0], p[1]]), people: specs.map(newTownsperson) };
+}
+
+/**
+ * Where the clock wants this person at `tick`: at work by day once their stagger has passed, at home otherwise.
+ * `early`: ticks the walk home starts sooner (Curfew). A newcomer waiting apart (Bite check) does not work.
+ */
+export function wantsWork(p: Townsperson, tick: number, early = 0): boolean {
+  if (!p.job || tick < p.waitUntil) return false;
   const t = tick % DAY_TICKS;
-  return t >= p.stagger && t < DUSK_AT + p.stagger;
+  return t >= p.stagger && t < DUSK_AT + p.stagger - early;
 }
 
 const at = (p: Townsperson, spot: Pt): boolean => Math.abs(p.x - spot[0]) < 1e-6 && Math.abs(p.y - spot[1]) < 1e-6;
 
-/** A living zombie this person sees within `fleeRadius`, or none. */
+/** A living zombie or raider (H20) this person sees within `fleeRadius`, or none. */
 function zombieNear(g: Grid, p: Townsperson, enemies: readonly Enemy[], radius: number, needSight: boolean): boolean {
-  return enemies.some((e) => e.side === 'zombie' && e.hp > 0 && dist(p.x, p.y, e.x, e.y) <= radius && (!needSight || lineOfSight(g, p.x, p.y, e.x, e.y)));
+  return enemies.some((e) => e.hp > 0 && dist(p.x, p.y, e.x, e.y) <= radius && (!needSight || lineOfSight(g, p.x, p.y, e.x, e.y)));
 }
 
 /** The nearest shelter tile no other fleeing or sheltering person is making for (the nearest at all when every one is). */
@@ -189,8 +207,11 @@ function headFor(g: Grid, p: Townsperson, spot: Pt, task: 'toWork' | 'toHome' | 
 /** Indoors: at home or in the shelter, out of the zombies' sight. */
 export const indoors = (p: Townsperson): boolean => p.task === 'home' || p.task === 'shelter';
 
-/** One sim tick for every townsperson. `watch`: a wave night, when the guards stay at their posts after dark. */
-export function stepTown(g: Grid, town: Town, enemies: readonly Enemy[], tick: number, watch = false): void {
+/**
+ * One sim tick for every townsperson. `watch`: a wave night, when the guards stay at their posts after dark; `early`:
+ * ticks the walk home starts sooner (Curfew).
+ */
+export function stepTown(g: Grid, town: Town, enemies: readonly Enemy[], tick: number, watch = false, early = 0): void {
   const look = tick % T.lookEveryTicks === 0;
   for (const p of town.people) {
     const onGuard = p.guard && !p.sick && p.job !== null;
@@ -203,7 +224,7 @@ export function stepTown(g: Grid, town: Town, enemies: readonly Enemy[], tick: n
       const keep = (p.task === 'flee' || p.task === 'shelter') && p.goal ? p.goal : shelterFor(town, p);
       headFor(g, p, keep, 'flee', tick);
     } else if (p.sick) headFor(g, p, p.bed ?? p.home, 'toHome', tick); // the sick rest, in a bed when there is one
-    else if (wantsWork(p, tick) || (onGuard && watch)) headFor(g, p, p.job!, 'toWork', tick);
+    else if (wantsWork(p, tick, early) || (onGuard && watch)) headFor(g, p, p.job!, 'toWork', tick);
     else headFor(g, p, p.home, 'toHome', tick);
     if (p.path.length === 0) continue;
     walkPath(g, p, p.task === 'flee' ? T.speed.run : T.speed.walk);
@@ -213,11 +234,11 @@ export function stepTown(g: Grid, town: Town, enemies: readonly Enemy[], tick: n
 
 /**
  * How fast this person works, building or producing: not at all while sick, slower while hungry (DESIGN §28 *Food*)
- * and slower again while the camp's morale is low (*Morale*).
+ * and slower again while the camp's morale is low (*Morale*); `law` is the signed laws' share (Long shifts, Rest days).
  */
-export function workRate(p: Townsperson, morale = 100): number {
+export function workRate(p: Townsperson, morale = 100, law = 1): number {
   if (p.sick) return 0;
-  return (p.missed > 0 ? upkeep.hungryWork : 1) * (morale < moraleData.low.below ? moraleData.low.work : 1);
+  return law * (p.missed > 0 ? upkeep.hungryWork : 1) * (morale < moraleData.low.below ? moraleData.low.work : 1);
 }
 
 /** Whether this person is standing at today's work spot, working. */

@@ -1,0 +1,22 @@
+{
+  "_note": "All numbers are tune (DESIGN §7). Night n uses nights[n-1]: `count` zombies enter over the first `spawnWindow` of the night from `edges` map edge(s) picked and announced at dusk; `mix` is the share of walker, shambler and runner (figures.json variants). Wanderers: day n uses perDay[n-1] (the last entry after that); they roam between random waypoints and join the night's attack at dusk.",
+  "spawnWindow": 0.7,
+  "nights": [
+    { "count": 12,  "edges": 1, "mix": [0.7, 0.3, 0.0] },
+    { "count": 20,  "edges": 1, "mix": [0.7, 0.3, 0.0] },
+    { "count": 30,  "edges": 1, "mix": [0.6, 0.3, 0.1] },
+    { "count": 45,  "edges": 2, "mix": [0.6, 0.3, 0.1] },
+    { "count": 65,  "edges": 1, "mix": [0.5, 0.3, 0.2] },
+    { "count": 90,  "edges": 2, "mix": [0.5, 0.3, 0.2] },
+    { "count": 120, "edges": 2, "mix": [0.5, 0.3, 0.2] },
+    { "count": 160, "edges": 2, "mix": [0.45, 0.3, 0.25] },
+    { "count": 210, "edges": 2, "mix": [0.45, 0.3, 0.25] },
+    { "count": 270, "edges": 2, "mix": [0.4, 0.3, 0.3] }
+  ],
+  "wanderers": {
+    "perDay": [2, 2, 3, 3, 4, 4, 5, 5, 6, 6],
+    "mix": [0.6, 0.4, 0.0],
+    "minHqDistance": 20,
+    "retargetSeconds": 30
+  }
+}

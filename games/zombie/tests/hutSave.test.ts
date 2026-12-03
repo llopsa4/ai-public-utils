@@ -8,6 +8,7 @@ import { complete, placeSite, setBuilders, setGuards, setWorkers } from '../src/
 import { type Campaign, type StorageLike, loadCampaign, newCampaign, saveCampaign, withCheckpoint, withResume } from '../src/sim/campaign';
 import { DAY_TICKS, LIGHT_TICKS } from '../src/sim/clock';
 import { waveSize } from '../src/sim/defense';
+import { EVENTS } from '../src/sim/events';
 import type { Difficulty } from '../src/sim/difficulty';
 import { type HutState, createHut, restoreHut, stepHut } from '../src/sim/hut';
 import { addMorale } from '../src/sim/morale';
@@ -58,8 +59,14 @@ test('the dawn save and save and quit round-trip through the slot and play on ex
   assert.equal(JSON.stringify(copy), JSON.stringify(s));
 });
 
+/** No event pauses these long runs (tests/events.test.ts). */
+const eventless = (s: HutState): HutState => {
+  s.incidents.seen = EVENTS.filter((e) => e.pool).map((e) => e.id);
+  return s;
+};
+
 test('a wave night saved mid-fight plays on the same', () => {
-  const s = createHut();
+  const s = eventless(createHut());
   s.food = 500;
   s.stock.wood = 500;
   s.arrows = 100;
@@ -99,7 +106,7 @@ test('a damaged hut save is dropped alone, and only the hut reads one', () => {
 test('wave nights are ×0.7, ×1 and ×1.3, taken when the herd arrives', () => {
   assert.deepEqual(LEVELS.map((d) => waveSize(19, d)), [21, 30, 39]);
   assert.equal(waveSize(30, 'normal'), data.wave.sizes['30']);
-  const s = createHut();
+  const s = eventless(createHut());
   s.food = 500;
   s.stock.wood = 500;
   run(s, 3 * DAY_TICKS + 100);

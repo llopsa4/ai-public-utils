@@ -3,12 +3,12 @@ import { GAME_FONT } from '../render/font';
 import { options } from '../sim/options';
 import { barH } from './ActionBar';
 import { KitButton, kitSlice, resizeSlice } from './kit';
-import { BUILD_EVENT, BUILD_MODEL, type BuildCommand, type BuildModel } from './hutBuild';
+import { BUILD_EVENT, BUILD_MODEL, type BuildCommand, type BuildModel, type LawsModel } from './hutBuild';
 import { ui } from './uiScale';
 
 // Ray's hut's build controls (DESIGN §28 *Screen*): bottom left the Build button, the builders' and guards' counts and, open, the
 // menu by category, with the builders' lead under it;
-// bottom right People and its list; on the right the panel of the building clicked. Drawn from the Base scene's BUILD_MODEL;
+// bottom right Laws and People with their lists; on the right the panel of the building clicked. Drawn from the Base scene's BUILD_MODEL;
 // commands go back as BUILD_EVENT. The world under these boxes ignores the pointer (`overBuild`).
 
 const FONT = GAME_FONT;
@@ -29,6 +29,8 @@ export function overBuild(r: Phaser.Data.DataManager, x: number, y: number): boo
 
 export class BuildMenuScene extends Phaser.Scene {
   private open = false;
+  /** The Laws panel was open at the last layout. */
+  private lawsShown = false;
   private category = 0;
   private signature = '';
   private parts: Phaser.GameObjects.GameObject[] = [];
@@ -40,6 +42,7 @@ export class BuildMenuScene extends Phaser.Scene {
 
   create(): void {
     this.open = false;
+    this.lawsShown = false;
     this.category = 0;
     this.signature = '';
     this.parts = [];
@@ -111,7 +114,14 @@ export class BuildMenuScene extends Phaser.Scene {
     const peopleW = ui(90);
     const peopleX = width - 16 - peopleW;
     this.button(peopleX, y0, peopleW, bh, 'People', () => this.send({ kind: 'people' }), true, m.people !== null);
-    rects.push({ x: peopleX, y: y0, w: peopleW, h: bh });
+    // Laws beside People (DESIGN §28 *Screen*); the map board joins them with Milestone 3
+    const lawsX = peopleX - pad - peopleW;
+    this.button(lawsX, y0, peopleW, bh, 'Laws', () => this.send({ kind: 'laws' }), true, m.laws !== null);
+    rects.push({ x: lawsX, y: y0, w: width - 16 - lawsX, h: bh });
+    // the wide Laws panel opens over the squad panel and the action bar (scenes above this one): brought to the top once
+    if (m.laws && !this.lawsShown) this.scene.bringToTop();
+    this.lawsShown = m.laws !== null;
+    if (m.laws) this.lawsList(m.laws, Math.min(y0, this.registry.get('m_bar') != null ? height - barH() : y0) - pad, rects);
     // the list ends above the action bar while that shows
     if (m.people) this.peopleList(m.people, Math.min(y0, this.registry.get('m_bar') != null ? height - barH() : y0) - pad, rects);
 
@@ -199,6 +209,51 @@ export class BuildMenuScene extends Phaser.Scene {
     }
     const close = ui(30);
     this.button(x + w - pad - close, top + pad, close, close, '×', () => this.send({ kind: 'close' }));
+    rects.push({ x, y: top, w, h });
+  }
+
+  /**
+   * The Laws panel, centred above the bottom row and ending at `bottom`: every law in two columns, its name with a Sign
+   * button while it can be signed (or when it was signed, or what rules it out), its effects below.
+   */
+  private lawsList(m: LawsModel, bottom: number, rects: Rect[]): void {
+    const pad = ui(10);
+    const gap = ui(6);
+    const w = Math.min(this.scale.width - 32, ui(720));
+    const colW = (w - 3 * pad) / 2;
+    const x = Math.round((this.scale.width - w) / 2);
+    const signW = ui(64);
+    const signH = ui(26);
+    const close = ui(30);
+    const title = this.text(0, 0, 'Laws', 18, '#f0dc8a').setDepth(1);
+    const status = this.text(0, 0, m.status, 15).setWordWrapWidth(w - 3 * pad - close).setDepth(1);
+    const cells = m.rows.map((r) => {
+      const color = r.state === 'signed' ? '#f0dc8a' : r.state === 'locked' ? '#8a877d' : '#e8e6de';
+      const name = this.text(0, 0, r.name, 15, color).setDepth(1);
+      const tag = r.tag ? this.text(0, 0, r.tag, 13, '#b9b6aa').setDepth(1).setWordWrapWidth(colW - name.width - 2 * pad) : null;
+      const text = this.text(0, 0, r.text, 13, r.state === 'locked' ? '#8a877d' : '#c9c6ba').setWordWrapWidth(colW).setDepth(1);
+      const head = Math.max(name.height, tag?.height ?? 0, r.state === 'ready' ? signH : 0);
+      return { r, name, tag, text, h: head + 2 + text.height, head };
+    });
+    const half = Math.ceil(cells.length / 2);
+    const colH = (from: number, to: number): number => cells.slice(from, to).reduce((n, c) => n + c.h + gap, 0) - gap;
+    const top0 = title.height + 4 + status.height + pad;
+    const h = top0 + Math.max(colH(0, half), colH(half, cells.length)) + 2 * pad;
+    const top = Math.max(8, bottom - h);
+    this.panelBox(x, top, w, h);
+    title.setPosition(x + pad, top + pad);
+    status.setPosition(x + pad, top + pad + title.height + 4);
+    this.button(x + w - pad - close, top + pad, close, close, '×', () => this.send({ kind: 'close' }));
+    cells.forEach((c, i) => {
+      const col = i < half ? 0 : 1;
+      const cx = x + pad + col * (colW + pad);
+      let cy = top + pad + top0;
+      for (const o of cells.slice(col === 0 ? 0 : half, i)) cy += o.h + gap;
+      c.name.setPosition(cx, cy + (c.head - c.name.height) / 2);
+      c.tag?.setPosition(cx + c.name.width + pad, cy + (c.head - c.tag.height) / 2);
+      if (c.r.state === 'ready') this.button(cx + colW - signW, cy, signW, signH, 'Sign', () => this.send({ kind: 'sign', id: c.r.id }));
+      c.text.setPosition(cx, cy + c.head + 2);
+    });
     rects.push({ x, y: top, w, h });
   }
 

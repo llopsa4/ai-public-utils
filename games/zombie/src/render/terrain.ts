@@ -8,6 +8,18 @@ export const GROUND_KEY = 'ground_moss';
 export const PATH_KEY = 'ground_path';
 /** Flat patch decals on the moss, larger than a tile (art/STYLE.md *Visual pass*). */
 export const PATCH_KEYS = ['patch_dirt_a', 'patch_dirt_b', 'patch_dirt_c', 'patch_leaves_a', 'patch_leaves_b', 'patch_leaves_c'] as const;
+/** The snowy ground from the first snow on (DESIGN §28 *Winter*, W1): plain snow, a trodden path, and drifts in place of the patches. */
+export const SNOW_GROUND_KEY = 'ground_snow';
+export const SNOW_PATH_KEY = 'ground_path_snow';
+export const SNOW_PATCH_KEYS = ['patch_snow_a', 'patch_snow_b', 'patch_snow_c'] as const;
+
+/** The key a ground tile or patch is drawn with once snow lies; walls, trees, scatter, floors and water stay as they are. */
+export function snowKey(key: string): string {
+  if (key === GROUND_KEY) return SNOW_GROUND_KEY;
+  if (key === PATH_KEY) return SNOW_PATH_KEY;
+  const i = (PATCH_KEYS as readonly string[]).indexOf(key);
+  return i < 0 ? key : SNOW_PATCH_KEYS[i % SNOW_PATCH_KEYS.length]!;
+}
 /** Small decorative pieces: they block nothing and hide no one. */
 export const SCATTER_KEYS = ['scatter_tuft_a', 'scatter_tuft_b', 'scatter_fern_a', 'scatter_fern_b', 'scatter_rocks', 'scatter_branch', 'scatter_mushrooms', 'scatter_stump'] as const;
 export const TREE_KEYS = ['tree_a', 'tree_b', 'tree_c'] as const;

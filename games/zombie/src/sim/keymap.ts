@@ -11,7 +11,7 @@ export type ActionId =
   | 'select1' | 'select2' | 'select3' | 'select4' | 'select5' | 'cycle' | 'freeze' | 'alert' | 'help'
   | 'speed1' | 'speed2' | 'speed3'
   | 'weapon1' | 'weapon2' | 'weapon3'
-  | 'crouch' | 'hold' | 'freefire' | 'takedown' | 'carry' | 'lure' | 'finish' | 'bond' | 'highlight'
+  | 'run' | 'crouch' | 'hold' | 'freefire' | 'takedown' | 'carry' | 'lure' | 'finish' | 'bond' | 'highlight'
   | 'fix' | 'cook' | 'eat' | 'give' | 'build' | 'trap';
 
 export interface KeyAction {
@@ -44,8 +44,8 @@ const FUNCTION_KEYS = ['F1', 'F2', 'F3', 'F4', 'F6', 'F7', 'F8', 'F9', 'F10']; /
 const DIGITS = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
 const LETTERS = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
 
-/** Every key a player may bind: letters, digits, F1-F4 and F6-F10, Tab and Space (minus the reserved ones). */
-export const BINDABLE: readonly string[] = [...LETTERS, ...DIGITS, ...FUNCTION_KEYS, 'TAB', 'SPACE'].filter((k) => !RESERVED.includes(k));
+/** Every key a player may bind: letters, digits, F1-F4 and F6-F10, Tab, Space and Ctrl (minus the reserved ones). */
+export const BINDABLE: readonly string[] = [...LETTERS, ...DIGITS, ...FUNCTION_KEYS, 'TAB', 'SPACE', 'CTRL'].filter((k) => !RESERVED.includes(k));
 
 /**
  * The key name for a `KeyboardEvent.keyCode` (the code Phaser itself uses, so it follows the player's
@@ -55,7 +55,7 @@ export function keyNameOf(keyCode: number): string | null {
   if (keyCode >= 65 && keyCode <= 90) return String.fromCharCode(keyCode);
   if (keyCode >= 48 && keyCode <= 57) return DIGITS[keyCode - 48]!;
   if (keyCode >= 112 && keyCode <= 123) return `F${keyCode - 111}`;
-  const named: Record<number, string> = { 9: 'TAB', 13: 'ENTER', 27: 'ESC', 32: 'SPACE', 37: 'LEFT', 38: 'UP', 39: 'RIGHT', 40: 'DOWN' };
+  const named: Record<number, string> = { 9: 'TAB', 17: 'CTRL', 13: 'ENTER', 27: 'ESC', 32: 'SPACE', 37: 'LEFT', 38: 'UP', 39: 'RIGHT', 40: 'DOWN' };
   return named[keyCode] ?? null;
 }
 
@@ -65,6 +65,7 @@ export function keyLabel(key: string): string {
   if (digit >= 0) return String(digit);
   if (key === 'TAB') return 'Tab';
   if (key === 'SPACE') return 'Space';
+  if (key === 'CTRL') return 'Ctrl';
   return key;
 }
 
@@ -137,6 +138,6 @@ export function buttonAction(id: string, slotKey: string): ActionId | null {
 export function refusal(r: Extract<BindResult, { ok: false }>, foodShown = FOOD_SHOWN): string {
   if (r.by && !shownActions(foodShown).some((a) => a.id === r.by)) return 'That key is kept for later and cannot be used.'; // never names a hidden action
   if (r.reason === 'reserved') return 'That key is kept for menus and cannot be used.';
-  if (r.reason === 'unusable') return 'That key cannot be bound. Use a letter, a digit, F1-F4, F6-F10, Tab or Space.';
+  if (r.reason === 'unusable') return 'That key cannot be bound. Use a letter, a digit, F1-F4, F6-F10, Tab, Space or Ctrl.';
   return `Already used by ${ACTIONS.find((a) => a.id === r.by)?.label ?? 'another action'}. Rebind that first.`;
 }

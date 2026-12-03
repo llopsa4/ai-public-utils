@@ -2,7 +2,7 @@
   "tabs": [
     { "id": "controls", "title": "Controls", "entries": [
       { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Left-click a survivor: select. Shift-click adds to the selection. Drag: box select." },
-      { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Left-click the ground: walk there. Double-click: run." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Left-click the ground: walk there. Hold {run} and click: run there. Any order can run." },
       { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Left-click an enemy: attack it with the chosen weapon. Right-click: cancel." },
       { "scenes": ["m01"], "text": "Left-click a crate: walk over and open it." },
       { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Pan: {panUp} {panLeft} {panDown} {panRight}, the arrow keys or the screen edge. Mouse wheel: zoom." },
@@ -19,8 +19,8 @@
       { "scenes": ["intro", "m01"], "who": "fighter", "text": "Knife. Takes enemies down unseen and carries bodies." },
       { "scenes": ["m02"], "who": "fighter", "text": "Knife and gun. Takes enemies down unseen and carries bodies." },
       { "scenes": ["base1", "base2", "hut"], "who": "fighter", "text": "Knife and gun." },
-      { "scenes": ["intro", "base1", "base2", "hut"], "who": "scout", "text": "Gun and club. Sees further than the others." },
-      { "scenes": ["m01", "m02"], "who": "scout", "text": "Gun and club. Sees further than the others and throws noise lures." },
+      { "scenes": ["intro", "base1", "base2", "hut"], "who": "scout", "text": "Gun and stick. Sees further than the others." },
+      { "scenes": ["m01", "m02"], "who": "scout", "text": "Gun and stick. Sees further than the others and throws noise lures." },
       { "scenes": ["base1", "m02", "base2", "hut"], "who": "hunter", "text": "Bow, gun and hatchet. The toughest of the group." },
       { "scenes": ["base1", "m02", "base2", "hut"], "who": "archer", "text": "Bow, gun and war club." },
       { "scenes": ["base2", "hut"], "who": "tinkerer", "text": "Gun and shovel. Fragile and slow." }
@@ -28,13 +28,13 @@
     { "id": "actions", "title": "Actions", "entries": [
       { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Knife (Cass): a silent close strike." },
       { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Gun: a loud shot. All survivors share the ammo." },
-      { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Club (Eli): a weak, silent close strike." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Stick (Eli): a weak, silent close strike." },
       { "scenes": ["base1", "m02", "base2", "hut"], "text": "Bow (Ray and June): a silent long shot. The number is the arrows left." },
       { "scenes": ["base1", "m02", "base2", "hut"], "text": "Hatchet (Ray) and war club (June): silent close strikes." },
       { "scenes": ["base2", "hut"], "text": "Shovel (Theo): a weak, silent close strike." },
       { "scenes": ["m01", "m02"], "text": "Takedown ({takedown}, then click an enemy): Cass walks up and kills it silently. It fails if the enemy sees her." },
       { "scenes": ["m01", "m02"], "text": "Carry ({carry}): Cass picks up the body beside her, or puts it down. She is slower while carrying." },
-      { "scenes": ["m01", "m02"], "text": "Lure ({lure}, then click within 8 tiles): Eli throws a noise that draws zombies. Ready again after 10 s." },
+      { "scenes": ["m01", "m02"], "text": "Lure ({lure}, then click within 8 tiles): Eli throws a noise that draws zombies. A new lure cancels the last." },
       { "scenes": ["m02", "base2"], "text": "Finish ({finish}, then click a body): stop a fallen human from rising as a zombie." },
       { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Hold ({hold}, then click to set the facing): wait there, watching that way, and attack what comes into the cone. Any new order ends it." },
       { "scenes": ["m01", "base1", "m02", "base2", "hut"], "text": "Free fire ({freefire}): lets Hold use the gun. Off at first." },
@@ -46,8 +46,8 @@
       { "scenes": ["hut"], "text": "Barricade ({build}) and trap ({trap}) place walls and traps from the Build menu: see Traps and building." }
     ] },
     { "id": "stealth", "title": "Stealth", "entries": [
-      { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Zombies see only close by, inside the grey circle around each one. They also come to any noise that reaches them." },
-      { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Rings show noise. Running is louder than walking, and a gunshot carries furthest. Knife, club and bow are silent." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Zombies see only close by, inside the grey cone in front of each one. They also come to any noise that reaches them." },
+      { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Rings show noise. Running is louder than walking, and a gunshot carries furthest. Knife, stick and bow are silent." },
       { "scenes": ["intro", "m01", "base1", "m02", "base2", "hut"], "text": "Cass makes no noise when she moves." },
       { "scenes": ["m01", "base1", "m02", "base2", "hut"], "text": "Crouching and crawling are silent and slower. A zombie must be closer to see a low survivor." },
       { "scenes": ["m01", "base1", "m02", "base2", "hut"], "text": "In bushes or behind low cover, a low survivor is hidden unless an enemy is right beside them." },

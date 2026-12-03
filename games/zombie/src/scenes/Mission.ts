@@ -2,9 +2,9 @@ import { GAME_FONT } from '../render/font';
 import Phaser from 'phaser';
 import m01 from '../data/missions/m01.json';
 import m02 from '../data/missions/m02.json';
-import { type P, circlePoints, conePolygon, ringLook, sightPolygon, survivorCone } from '../render/cones';
+import { type P, circlePoints, conePolygon, ringLook, survivorCone } from '../render/cones';
 import { NOISE_DASH, dashSegments } from '../render/cues';
-import { type ClickTarget, DoubleClick, cursorFor, finishCursor, resolveClick } from '../render/click';
+import { type ClickTarget, cursorFor, finishCursor, resolveClick } from '../render/click';
 import { tileToWorld, worldBounds, worldToTile, worldToTileF } from '../render/iso';
 import { Occlusion } from '../render/occlude';
 import { EnemyHighlight } from '../render/highlight';
@@ -146,7 +146,6 @@ export class MissionScene extends Phaser.Scene {
   private selected = new Set<string>();
   private squad!: { publish: () => void };
   private pending: Pending = null;
-  private readonly dbl = new DoubleClick();
   private paused = false;
   private acc = 0;
   private endedAt = 0;
@@ -692,7 +691,7 @@ export class MissionScene extends Phaser.Scene {
       if (e.kind === 'human') {
         this.fill(conePolygon(s.grid, v), 0xe0c040, 0.14, 0.4); // far half: sees standing survivors
         this.fill(conePolygon(s.grid, v, v.range / 2), 0xd04030, 0.22, 0.5); // near half: sees anyone
-      } else this.fill(sightPolygon(s.grid, x, y, v.range), 0x9a9a92, 0.1, 0.3); // zombie: faint grey sight circle
+      } else this.fill(conePolygon(s.grid, v), 0x9a9a92, 0.1, 0.3); // zombie: faint grey sight cone
     }
     const aim = this.aimPoint();
     for (const u of s.survivors) {
@@ -878,30 +877,28 @@ export class MissionScene extends Phaser.Scene {
     return { kind: t.x < 0 || t.y < 0 || t.x >= this.n || t.y >= this.n ? 'none' : 'ground' };
   }
 
-  /** Left click (DESIGN §1 *Mouse*): select a survivor, attack an enemy, open a crate, or walk (a quick second click runs). */
+  /** Left click (DESIGN §1 *Mouse*): select a survivor, attack an enemy, open a crate, or walk (the run key held makes any order run). */
   private leftClick(p: Phaser.Input.Pointer): void {
     const wp = this.worldOf(p);
     if (this.pending && this.canOrder) {
-      this.dbl.reset();
       return this.resolvePending(p, wp);
     }
     const who = this.chosen();
     const target = this.targetAt(wp);
     const action = resolveClick(target.kind, this.canOrder && who.length > 0);
-    if (action !== 'walk') this.dbl.reset();
     const ids = who.map((u) => u.id);
+    const run = this.view.runHeld();
     if (action === 'select') {
       this.selected = pressCard(this.state.survivors, this.selected, target.id!, p.event.shiftKey); // Shift adds
       this.sync(1);
     } else if (action === 'attack') {
-      orderAttack(this.state, ids, target.id!);
+      orderAttack(this.state, ids, target.id!, run);
     } else if (action === 'use') {
       const c = this.state.crates.find((c) => c.id === target.id)!;
       const nearest = [...who].sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0]!;
-      orderOpen(this.state, nearest.id, c.id);
+      orderOpen(this.state, nearest.id, c.id, run);
     } else if (action === 'walk') {
       const t = worldToTile(wp.x, wp.y, this.n);
-      const run = this.dbl.walkClick(p.x, p.y, p.downTime);
       if (orderMove(this.state, ids, [t.x, t.y], run).length === 0) return;
       const w = tileToWorld(t.x, t.y, this.n);
       this.ping.setPosition(w.x, w.y).setVisible(true).setAlpha(1);
@@ -914,22 +911,23 @@ export class MissionScene extends Phaser.Scene {
     const mode = this.pending;
     const who = this.chosen();
     const f = worldToTileF(wp.x, wp.y, this.n);
+    const run = this.view.runHeld();
     if (mode === 'hold') {
       for (const u of who) orderHold(this.state, u.id, [f.x, f.y]);
     } else if (mode === 'takedown') {
       const target = this.enemyAt(wp);
       if (!target) return this.toast('Click an enemy');
-      if (!who.some((u) => canTakedown(u) && orderTakedown(this.state, u.id, target))) return;
+      if (!who.some((u) => canTakedown(u) && orderTakedown(this.state, u.id, target, run))) return;
     } else if (mode === 'lure') {
       const t = this.tileOf(p);
       const scout = who.find(canLure);
       if (!scout) return;
-      if (!useLure(this.state, scout.id, [t.x, t.y])) return this.toast(scout.lureCd > 0 ? `Lure ready in ${Math.ceil(scout.lureCd / TICK_HZ)} s` : 'Out of throwing range');
+      if (!useLure(this.state, scout.id, [t.x, t.y])) return this.toast('Out of throwing range');
     } else if (mode === 'finish') {
       const body = this.riserAt(wp);
       if (!body) return this.toast('Only a fallen squatter about to turn can be finished');
       const u = finisherFor(this.state, who, body);
-      if (!u || !orderFinish(this.state, u.id, body)) return;
+      if (!u || !orderFinish(this.state, u.id, body, run)) return;
     } else if (mode === 'bond') {
       const why = bondAim(this.state, [f.x, f.y]).refusal;
       if (why !== null) return this.toast(BOND_REFUSAL_TEXT[why]);
@@ -979,7 +977,7 @@ export class MissionScene extends Phaser.Scene {
       if (u.order?.type === 'open') bits.push('opening crate');
       if (u.order?.type === 'finish') bits.push('finishing');
       if (u.carrying) bits.push('carrying a body');
-      if (canLure(u)) bits.push(u.lureCd > 0 ? `lure ${Math.ceil(u.lureCd / TICK_HZ)} s` : 'lure ready');
+      if (canLure(u)) bits.push('lure ready');
       return bits.join('  ·  ');
     });
     const opened = s.crates.filter((c) => c.opened).length;

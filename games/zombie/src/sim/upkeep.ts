@@ -7,6 +7,7 @@ import data from '../data/upkeep.json';
 import { type Builder, typeOf } from './build';
 import { temperatureAt } from './clock';
 import { type Difficulty, tuning } from './difficulty';
+import { lawFood } from './laws';
 import { amount, spend } from './stock';
 
 /** A named survivor's share of the upkeep (townsfolk keep theirs on the Townsperson). */
@@ -54,16 +55,16 @@ export function mealCost(k: number, cook: number, scale = 1): number {
   return Math.ceil(cooked * data.cookedCost * per - 1e-9) + Math.ceil((k - cooked) * per - 1e-9);
 }
 
-/** Everyone who eats, townsfolk first. */
-function eaters(s: Keeper): Upkept[] {
-  return [...s.town.people, ...s.survivors.map((u) => s.upkeep.named[u.id] ?? (s.upkeep.named[u.id] = { missed: 0, cold: false }))];
+/** Everyone who eats, townsfolk first; a newcomer waiting apart (Bite check) is not fed. */
+function eaters(s: Keeper, tick = -1): Upkept[] {
+  return [...s.town.people.filter((p) => tick < 0 || tick >= p.waitUntil), ...s.survivors.map((u) => s.upkeep.named[u.id] ?? (s.upkeep.named[u.id] = { missed: 0, cold: false }))];
 }
 
 /** A meal: feeds as many as the food allows, cooked first, and marks the rest hungry. */
 export function serveMeal(s: Keeper, kind: 'dawn' | 'dusk', tick: number): UpkeepReport {
-  const all = eaters(s);
+  const all = eaters(s, tick);
   const cook = cookFor(s);
-  const scale = tuning(s.difficulty).hut.food;
+  const scale = tuning(s.difficulty).hut.food * lawFood(s);
   let k = all.length;
   while (k > 0 && mealCost(k, cook, scale) > amount(s, 'food')) k--;
   const food = mealCost(k, cook, scale);

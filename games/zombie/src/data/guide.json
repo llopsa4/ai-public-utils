@@ -1,5 +1,5 @@
 {
-  "notes": "Ray's hut guided days (DESIGN §28 *Teaching*), read by src/sim/guide.ts: one objective line at a time, in order, with its Help *This scene* paragraph. A step once met never comes back; after `lastDay` the line is `goal` whatever is left. `alt` replaces the woodcutters' line once their camp stands with no worker. `{night}` is the next wave night. `tentSite` is the top corner of the marked tent footprint. Day 17's first law and map board join with Milestones 2 and 3.",
+  "notes": "Ray's hut guided days (DESIGN §28 *Teaching*), read by src/sim/guide.ts: one objective line at a time, in order, with its Help *This scene* paragraph. A step once met never comes back; after `lastDay` the line is `goal` whatever is left. `alt` replaces the woodcutters' line once their camp stands with no worker, and the law's line before day 17. `{night}` is the next wave night. `tentSite` is the top corner of the marked tent footprint. Day 17's map board joins with Milestone 3. The law step's lines are stand-ins for the user's approval (H17).",
   "lastDay": 17,
   "tentSite": { "x": 64, "y": 69 },
   "goal": "Goal: raise a radio mast and call for help. Next herd: night {night}.",
@@ -25,6 +25,12 @@
       "id": "fire",
       "line": "Build a fire pit for the cold nights: Build > Care.",
       "help": "Now: build a fire pit. It burns wood each night and lifts morale while lit. People left without heat get cold and can fall sick."
+    },
+    {
+      "id": "law",
+      "line": "Sign the camp's first law: Laws, bottom right.",
+      "alt": "From tomorrow, day 17, you can sign a first law: Laws, bottom right.",
+      "help": "Now: sign a law. Laws are for good: each helps the camp and costs it something. The first can be signed on day 17, then one every 3 days. Some come in pairs, and signing one rules out the other."
     }
   ]
 }

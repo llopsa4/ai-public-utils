@@ -110,7 +110,7 @@ test('the hut stage plays in the Base scene: its kind, its calm, its Help and it
 
 test('the ground is baked in pieces no larger than 1024 px that cover all the map shows (H2 finding)', () => {
   const water = (manifest.keys as Record<string, { status: string; size: number[] }>).ground_water!;
-  assert.deepEqual([water.status, ...water.size], ['placeholder', 128, 64]);
+  assert.deepEqual([water.status, ...water.size], ['final', 128, 64]);
   for (const n of [32, 64, 128]) {
     const pieces = groundPieces(n);
     const area = groundArea(n);

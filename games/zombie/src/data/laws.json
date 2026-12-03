@@ -1,0 +1,23 @@
+{
+  "notes": "Ray's hut laws (DESIGN §28 *Laws*), read by src/sim/laws.ts. Laws are permanent. The first can be signed on `firstDay`, then one every `everyDays` days after the last signing (a day missed is not lost: the next can be signed any day after). The two laws of a pair exclude each other. `name` and `text` are what the Laws panel shows (stand-in wording; Fireside stories' text waits for the user's approval and a careful pass for the Dakota characters). Effects: `work` multiplies every townsperson's work; `food` multiplies the food each person eats at a meal; `dawnMorale` is added each dawn; `overworkSick` is the chance each working townsperson falls sick from overwork at each dawn (the camp has no overwork sickness without Long shifts; this is the 'twice as often' rate, Claude's choice); `earlyHours` is how much earlier the walk home starts (the day is 24 hours of 10 minutes), and with Curfew no zombie bites a townsperson outside the buildable area from dusk to dawn (guards excepted); `woundDays` changes the dawns a badly wounded named survivor stays down while an infirmary is staffed, `sickDays` the dawns the sick stay in an infirmary bed; `deathMorale` is added to every death's morale cost, `deathScale` multiplies it; without Burn the dead, a townsperson with a hidden bite who dies rises as a zombie where they fell when night falls (`rise`: false stops it); `newcomerDays` brings a newcomer at dawn every that many days after signing, `bitten` of them hiddenly bitten; `waitDays` is how long Bite check holds newcomers out of work and meals (their bites are always found); `guardHit` is added to guards' hit chance and each guard eats `guardFood` more food at each dawn; `loot` and `missionMorale` wait for the map board (stored, not used yet); `pitMorale` is added at dusk for each lit fire pit, up to `pits`.",
+  "firstDay": 17,
+  "everyDays": 3,
+  "pairs": [
+    ["long_shifts", "rest_days"],
+    ["burn_dead", "burial_ground"]
+  ],
+  "laws": [
+    { "id": "rationing", "name": "Rationing", "text": "Everyone eats a quarter less. −1 morale each dawn.", "food": 0.75, "dawnMorale": -1 },
+    { "id": "long_shifts", "name": "Long shifts", "text": "Work +25 %. Workers fall sick from overwork twice as often.", "work": 1.25, "overworkSick": 0.04 },
+    { "id": "rest_days", "name": "Rest days", "text": "Work −15 %. +1 morale each dawn.", "work": 0.85, "dawnMorale": 1 },
+    { "id": "curfew", "name": "Curfew", "text": "Nobody outside the camp after dusk: no night bites out there. Work stops an hour early.", "earlyHours": 1 },
+    { "id": "triage", "name": "Triage", "text": "In the infirmary, wounds heal a dawn faster and the sick take a dawn longer.", "woundDays": -1, "sickDays": 1 },
+    { "id": "burn_dead", "name": "Burn the dead", "text": "The dead never rise. Each death costs 2 more morale.", "deathMorale": -2, "rise": false },
+    { "id": "burial_ground", "name": "Burial ground", "text": "A death costs half the morale, but a hidden Bitten who dies rises at night.", "deathScale": 0.5 },
+    { "id": "open_gate", "name": "Open gate", "text": "A newcomer every 2 days. One in 4 hides a bite.", "newcomerDays": 2, "bitten": 0.25 },
+    { "id": "bite_check", "name": "Bite check", "text": "Newcomers wait a day apart, without work or food. Every bite is found.", "waitDays": 1 },
+    { "id": "armed_watch", "name": "Armed watch", "text": "Guards hit 15 % more often. Each guard eats 1 more food a day.", "guardHit": 0.15, "guardFood": 1 },
+    { "id": "scavengers_share", "name": "Scavenger's share", "text": "Mission loot +25 %. −3 morale for each mission. (Missions come with the map board.)", "loot": 1.25, "missionMorale": -3 },
+    { "id": "fireside", "name": "Fireside stories", "text": "Stories round the fire in the evening. +1 morale at dusk for each lit fire pit.", "pitMorale": 1, "pits": 2 }
+  ]
+}

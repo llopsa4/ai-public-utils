@@ -163,7 +163,7 @@ export class Tooltip {
 
   constructor(scene: Phaser.Scene, fontFamily: string) {
     this.slice = kitSlice(scene, 'kit_tooltip', 0, 0, 40, 24).setVisible(false);
-    this.text = scene.add.text(0, 0, '', { fontFamily, fontSize: '14px', color: '#e8e6de' }).setOrigin(0.5).setVisible(false);
+    this.text = scene.add.text(0, 0, '', { fontFamily, fontSize: '14px', color: '#e8e6de', align: 'center' }).setOrigin(0.5).setVisible(false);
   }
 
   /** Shows `text` over (or, near the top of the screen, under) a button's box. `f` scales the font and padding. */

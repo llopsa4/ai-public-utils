@@ -52,29 +52,30 @@ function buildable(s: BaseState, x: number, y: number): boolean {
   return getTile(s.grid, x, y) === FLOOR && !s.openings.some((o) => o.x === x && o.y === y) && !trapAt(s, x, y);
 }
 
-const send = (u: Survivor, job: 'trap' | 'rearm', target: string): void => {
+const send = (u: Survivor, job: 'trap' | 'rearm', target: string, run: boolean): void => {
   u.order = { type: 'work', job, target, left: -1 };
   u.running = false;
+  u.run = run;
   u.path = [];
 };
 
 /** T, a type, then click a tile: the survivor walks up, works, and the scrap is paid when the trap stands. */
-export function orderTrap(s: BaseState, id: string, kind: TrapKind, x: number, y: number): TrapResult {
+export function orderTrap(s: BaseState, id: string, kind: TrapKind, x: number, y: number, run = false): TrapResult {
   const u = alive(s, id);
   if (!u) return 'invalid';
   if (!buildable(s, x, y)) return 'blocked';
   if (s.scrap < trapCost(kind, u.kind)) return 'scrap';
-  send(u, 'trap', `${kind}:${x},${y}`);
+  send(u, 'trap', `${kind}:${x},${y}`, run);
   return 'ok';
 }
 
 /** Click a spent spike pit: work 1 s, then 1 scrap arms it again. */
-export function orderRearm(s: BaseState, id: string, trapId: string): TrapResult {
+export function orderRearm(s: BaseState, id: string, trapId: string, run = false): TrapResult {
   const u = alive(s, id);
   const t = s.traps.find((t) => t.id === trapId);
   if (!u || !t || t.kind !== 'spike' || t.armed) return 'invalid';
   if (s.scrap < T.spike.rearmCost) return 'scrap';
-  send(u, 'rearm', t.id);
+  send(u, 'rearm', t.id, run);
   return 'ok';
 }
 
@@ -90,7 +91,7 @@ export function stepTrapWork(s: BaseState, u: Survivor, w: Work): void {
   const spot = spec ?? t;
   if (!spot || (w.job === 'trap' && !buildable(s, spot.x, spot.y)) || (t && t.armed)) return stop(u);
   if (dist(u.x, u.y, spot.x, spot.y) > ADJACENT) {
-    u.running = false;
+    u.running = !!u.run;
     if (u.path.length === 0 || s.tick % REPATH === 0) u.path = route(s.grid, u, [spot.x, spot.y]);
     if (u.path.length === 0) stop(u); // no way there
     return;

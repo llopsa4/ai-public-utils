@@ -1,3 +1,4 @@
+import counters from '../data/counters.json';
 import { barIconKey, hudIconKey } from './ui';
 
 /**
@@ -71,6 +72,24 @@ export interface Counter {
   /** The `icon_hud_*` item name, or null when the counter has no icon (the text stands alone). */
   icon: string | null;
   text: string;
+  /** What hovering the counter shows (Z141): its name, a line and, in the hut, the stock; see `counterTip`. */
+  tip?: string;
+}
+
+export type CounterId = Exclude<keyof typeof counters, '_notes'>;
+
+/**
+ * The tooltip of a top-bar counter: its name, then its line, then (the hut) `detail`, such as "18 of 80 · +3 since
+ * this morning". The wording is in `data/counters.json`.
+ */
+export function counterTip(id: CounterId, detail?: string): string {
+  const t = counters[id];
+  return [t.name, t.line, ...(detail ? [detail] : [])].join('\n');
+}
+
+/** "18 of 80 · +3 since this morning" (the change is left out at zero). */
+export function stockDetail(amount: number, cap: number, trend: number): string {
+  return `${amount} of ${cap}${trend === 0 ? '' : `  ·  ${trend > 0 ? '+' : '−'}${Math.abs(trend)} since this morning`}`;
 }
 
 export interface LootNumbers {
@@ -88,13 +107,13 @@ export interface LootNumbers {
 
 /** The counters a HUD shows, in a fixed order (ammo, food, scrap, crates, zombies, squatters, herd); missing ones are left out. */
 export function lootCounters(n: LootNumbers): Counter[] {
-  const out: Counter[] = [{ icon: hudIconKey('ammo'), text: String(n.ammo) }];
-  if (n.food !== undefined) out.push({ icon: hudIconKey('food'), text: String(n.food) });
-  if (n.scrap !== undefined) out.push({ icon: hudIconKey('scrap'), text: String(n.scrap) });
-  if (n.crates) out.push({ icon: hudIconKey('crate'), text: `${n.crates.opened}/${n.crates.total}` });
-  if (n.zombies !== undefined) out.push({ icon: hudIconKey('zombie'), text: String(n.zombies) });
-  if (n.squatters !== undefined) out.push({ icon: hudIconKey('squatter'), text: String(n.squatters) });
-  if (n.herd) out.push({ icon: hudIconKey('herd'), text: n.herd });
+  const out: Counter[] = [{ icon: hudIconKey('ammo'), text: String(n.ammo), tip: counterTip('ammo') }];
+  if (n.food !== undefined) out.push({ icon: hudIconKey('food'), text: String(n.food), tip: counterTip('food') });
+  if (n.scrap !== undefined) out.push({ icon: hudIconKey('scrap'), text: String(n.scrap), tip: counterTip('scrap') });
+  if (n.crates) out.push({ icon: hudIconKey('crate'), text: `${n.crates.opened}/${n.crates.total}`, tip: counterTip('crates') });
+  if (n.zombies !== undefined) out.push({ icon: hudIconKey('zombie'), text: String(n.zombies), tip: counterTip('zombies') });
+  if (n.squatters !== undefined) out.push({ icon: hudIconKey('squatter'), text: String(n.squatters), tip: counterTip('squatters') });
+  if (n.herd) out.push({ icon: hudIconKey('herd'), text: n.herd, tip: counterTip('herd') });
   return out;
 }
 

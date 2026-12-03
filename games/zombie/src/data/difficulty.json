@@ -3,7 +3,7 @@
     "ammoBonus": 2,
     "herd": 12,
     "hungerSeconds": 600,
-    "zombieSight": { "radius": 2, "crouchRadius": 1 },
+    "zombieSight": { "radius": 2, "crouchRadius": 1, "angle": 60 },
     "hut": { "wave": 0.7, "food": 0.8, "wood": 0.7, "moraleLoss": 0.7, "woundDays": -1 }
   },
   "normal": {},

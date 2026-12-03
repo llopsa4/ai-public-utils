@@ -2,6 +2,8 @@
   "firstDay": 16,
   "lastDay": 30,
   "waveNights": [19, 23, 27, 30],
+  "lastNight": 23,
+  "firstSnowDay": 23,
   "daySec": 600,
   "lightSec": 420,
   "duskFadeSec": 60,

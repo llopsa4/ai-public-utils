@@ -20,10 +20,15 @@ export interface Weapon {
 /** The cue each weapon id plays (art spec: knife stab, pistol shot, club swing, hatchet swing, shovel swing, bow shot; the war club plays the club swing). */
 const WEAPON_ACT: Record<string, ActKind> = { knife: 'stab', pistol: 'shot', club: 'club', hatchet: 'hatchet', warclub: 'club', shovel: 'shovel', bow: 'bow_shot' };
 
-export function weapon(id: string): Weapon {
+/**
+ * The weapon's stats. With a survivor `kind`, a bow takes that kind's own `bowRange` (Ray 10, June 8, DESIGN §29
+ * *Ray's bow*); the shared bow entry is the fallback.
+ */
+export function weapon(id: string, kind?: string): Weapon {
   const w = (chars.weapons as Record<string, Omit<Weapon, 'id'>>)[id];
   if (!w) throw new Error(`unknown weapon ${id}`);
-  return { ...w, id, act: WEAPON_ACT[id] };
+  const own = id === 'bow' && kind ? (chars as unknown as Record<string, { bowRange?: number } | undefined>)[kind]?.bowRange : undefined;
+  return { ...w, ...(own !== undefined ? { range: own } : {}), id, act: WEAPON_ACT[id] };
 }
 
 /** Whether `u` can use the weapon now: a gun needs shared ammo left, a bow needs one of `u`'s own arrows. */
@@ -96,6 +101,7 @@ export function discharge(s: MissionState, a: Unit, w: Weapon, x: number, y: num
   }
   emitNoise(s, a.x, a.y, w.noise, 'shot', a.id);
   a.cooldown = Math.round(cooldownOf(a, w) * TICK_HZ);
+  a.cooldownMax = a.cooldown;
   if (w.act) a.act = w.arrows ? { kind: w.act, tick: s.tick, at: [x, y] } : { kind: w.act, tick: s.tick };
 }
 

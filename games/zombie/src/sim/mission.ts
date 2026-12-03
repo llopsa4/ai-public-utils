@@ -58,6 +58,7 @@ interface UnitBase {
   facing: [number, number]; // unit vector
   path: Pt[];
   cooldown: number; // ticks until the weapon is ready
+  cooldownMax?: number; // the length `cooldown` started at, for the bar's recovery sweep (Z140)
   act: Act | null; // the latest action cue, for the renderer
   killedBy?: string; // what took the last hit point: the attacker's kind ('zombie', 'human') or 'hunger'; unset while alive
 }
@@ -67,11 +68,11 @@ export interface Survivor extends UnitBase {
   kind: SurvivorKind;
   stance: Stance;
   running: boolean;
+  run?: boolean; // the current order was given with the run key held: it approaches at a run (Z144)
   order: Order | null;
   weapon: string; // the chosen weapon (action bar); falls back to melee when the ammo is out
   weapons: string[]; // the weapons this survivor can use; starts as the character's list, Cass gains the pistol at Base 1 (DESIGN §5)
   carrying: string | null; // body id
-  lureCd: number; // ticks until the lure is ready
   speedMul?: number; // walking speed factor (Base 1 hunger slows a starving survivor); default 1
   freeFire?: boolean; // Hold may fire the gun (DESIGN §13); off by default, so Hold is melee-only
   arrows?: number; // arrows in the quiver, for a survivor with a bow (Ray, June; DESIGN §5); absent otherwise
@@ -117,6 +118,7 @@ export interface Zone {
 }
 
 export interface MissionState extends NoiseHolder {
+  lure?: [number, number]; // where the latest lure landed; a new lure cancels the walk to it (DESIGN §29)
   tick: number;
   rng: RngState;
   grid: Grid;
@@ -199,7 +201,6 @@ export function newSurvivor(id: string, kind: SurvivorKind, x: number, y: number
     weapon: chars[kind].primary,
     weapons: [...chars[kind].weapons],
     carrying: null,
-    lureCd: 0,
     ...(chars[kind].weapons.includes('bow') ? { arrows: chars.quiver } : {}),
   };
 }
@@ -303,7 +304,7 @@ function living(s: MissionState, id: string): Survivor | undefined {
 
 // ---- Orders. Any order replaces the current one, so it ends a hold (DESIGN §13). ----
 
-/** Left-click move (a double-click runs). Each survivor gets its own free tile near the target. */
+/** Left-click move (with the run key held it runs). Each survivor gets its own free tile near the target. */
 export function orderMove(s: MissionState, ids: readonly string[], target: Pt, run = false): string[] {
   const taken = new Set<number>();
   const moved: string[] = [];
@@ -315,6 +316,7 @@ export function orderMove(s: MissionState, ids: readonly string[], target: Pt, r
     taken.add(dest[1] * s.grid.size + dest[0]);
     u.order = { type: 'move' };
     u.running = run;
+    u.run = run;
     u.path = route(s.grid, u, dest);
     moved.push(id);
   }
@@ -332,11 +334,12 @@ export function orderHold(s: MissionState, id: string, toward: readonly [number,
   u.facing = [...u.order.facing];
   u.path = [];
   u.running = false;
+  u.run = false;
   return true;
 }
 
 /** Left-click an enemy: close in and attack with the primary weapon (the chosen weapon). */
-export function orderAttack(s: MissionState, ids: readonly string[], target: string): string[] {
+export function orderAttack(s: MissionState, ids: readonly string[], target: string, run = false): string[] {
   const t = s.enemies.find((e) => e.id === target && e.hp > 0);
   if (!t) return [];
   const out: string[] = [];
@@ -345,6 +348,7 @@ export function orderAttack(s: MissionState, ids: readonly string[], target: str
     if (!u) continue;
     u.order = { type: 'attack', target };
     u.running = false;
+    u.run = run;
     u.path = [];
     out.push(id);
   }
@@ -385,7 +389,7 @@ function hold(s: MissionState, u: Survivor, facing: [number, number]): void {
     }
   }
   if (!best) return;
-  const list = u.weapons.map(weapon);
+  const list = u.weapons.map((id) => weapon(id, u.kind));
   const bow = list.find((w) => w.arrows && hasAmmo(s, w, u));
   if (bow && fire(s, u, bow, best)) return;
   const melee = list.find((w) => w.range <= chars.adjacent);
@@ -401,17 +405,19 @@ function attack(s: MissionState, u: Survivor, target: string): void {
     u.path = [];
     return;
   }
-  const w = weapon(activeWeapon(s, u));
+  const w = weapon(activeWeapon(s, u), u.kind);
   if (inReach(s, u, t, w)) {
     u.path = [];
     face(u, t.x, t.y);
     fire(s, u, w, t);
-  } else if (u.path.length === 0 || s.tick % REPATH === 0) u.path = route(s.grid, u, [t.x, t.y]);
+  } else {
+    u.running = !!u.run;
+    if (u.path.length === 0 || s.tick % REPATH === 0) u.path = route(s.grid, u, [t.x, t.y]);
+  }
 }
 
 function stepSurvivor(s: MissionState, u: Survivor): void {
   if (u.cooldown > 0) u.cooldown--;
-  if (u.lureCd > 0) u.lureCd--;
   const o = u.order;
   if (o?.type === 'hold') hold(s, u, o.facing);
   else if (o?.type === 'attack') attack(s, u, o.target);

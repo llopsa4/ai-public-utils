@@ -59,14 +59,14 @@ test('reach: a zombie walking to a lure is near within 2 tiles of it, not at 3; 
   assert.equal(nearTarget({ ...chaser, ai: { ...z.ai, mode: 'wander' } }, [[0, 3]]), false);
 });
 
-test('zombie senses: 360° at 3 tiles, 2 if crouched; no cone beyond', () => {
+test('zombie senses: a 60° cone ahead, 3 tiles (2 if crouched); nothing beside or behind it (Z142)', () => {
   const s = mission({
     survivors: [{ id: 'f', kind: 'fighter', x: 10, y: 12 }],
-    enemies: [{ id: 'z', kind: 'zombie', x: 13, y: 12, facing: [1, 0] }], // facing away from the survivor
+    enemies: [{ id: 'z', kind: 'zombie', x: 13, y: 12, facing: [-1, 0] }], // looking at the survivor
   });
   const f = s.survivors[0]!;
   const z = enemy(s, 'z');
-  assert.ok(enemySees(s, z, f)); // exactly 3 tiles, behind its back
+  assert.ok(enemySees(s, z, f)); // exactly 3 tiles, in front
   f.x = 9.9;
   assert.ok(!enemySees(s, z, f)); // just past 3
   f.x = 10.5;
@@ -79,6 +79,43 @@ test('zombie senses: 360° at 3 tiles, 2 if crouched; no cone beyond', () => {
   f.y = 12;
   stepMission(s);
   assert.equal(z.ai.mode, 'chase');
+});
+
+test('zombie senses: Cass crouched one tile behind a zombie is unseen, in front of it she is seen; the sides are blind too', () => {
+  const s = mission({
+    survivors: [{ id: 'cass', kind: 'scout', x: 10, y: 12 }],
+    enemies: [{ id: 'z', kind: 'zombie', x: 12, y: 12, facing: [1, 0] }], // facing away from her
+  });
+  const c = s.survivors[0]!;
+  const z = enemy(s, 'z');
+  for (const stance of ['walk', 'crouch'] as const) {
+    c.stance = stance;
+    c.x = 11; // 1 tile behind
+    c.y = 12;
+    assert.ok(!enemySees(s, z, c), `${stance}: behind at 1 tile`);
+    c.x = 12; // 1 tile beside
+    c.y = 13;
+    assert.ok(!enemySees(s, z, c), `${stance}: beside at 1 tile`);
+    c.x = 13; // 1 tile in front
+    c.y = 12;
+    assert.ok(enemySees(s, z, c), `${stance}: in front at 1 tile`);
+  }
+  c.stance = 'walk';
+  c.x = 11;
+  c.y = 12;
+  run(s, 3);
+  assert.notEqual(z.ai.mode, 'chase', 'a zombie with Cass at its back does not chase');
+  const off = (deg: number): void => {
+    c.x = 14.5; // 2.5 tiles ahead of the zombie; the cone is 60° wide, so 30° either side
+    c.y = 12 + 2.5 * Math.tan((deg * Math.PI) / 180);
+    z.x = 12;
+    z.y = 12;
+    z.facing = [1, 0];
+  };
+  off(20);
+  assert.ok(enemySees(s, z, c), '20° off its line');
+  off(40);
+  assert.ok(!enemySees(s, z, c), '40° off its line');
 });
 
 test('zombie senses: a wall blocks, and a bush hides a crouched survivor unless adjacent', () => {
@@ -175,19 +212,19 @@ test('hold: melee strikes an adjacent enemy; the gun fires only with Free fire; 
   assert.ok(orderHold(s, 'fighter', [10, 2]));
   // Free fire is off by default: the scout holds fire at the zombie 5 tiles away
   stepMission(s);
-  assert.equal(enemy(s, 'ahead').hp, 60);
+  assert.equal(enemy(s, 'ahead').hp, 50);
   assert.ok(!s.noises.some((n) => n.kind === 'shot'));
-  assert.equal(enemy(s, 'next').hp, 20); // knife 40, silent
+  assert.equal(enemy(s, 'next').hp, 10); // knife 40, silent
   s.survivors.find((u) => u.id === 'scout')!.freeFire = true;
   stepMission(s);
-  assert.equal(enemy(s, 'ahead').hp, 35); // gun 25
-  assert.equal(enemy(s, 'behind').hp, 60);
+  assert.equal(enemy(s, 'ahead').hp, 25); // gun 25
+  assert.equal(enemy(s, 'behind').hp, 50);
   assert.ok(!s.noises.some((n) => n.kind === 'shot' && n.from === 'fighter'));
 
   orderMove(s, ['scout'], [3, 12]);
   assert.equal(s.survivors[0]!.order?.type, 'move');
   run(s, 20);
-  assert.equal(enemy(s, 'ahead').hp, 35);
+  assert.equal(enemy(s, 'ahead').hp, 25);
 });
 
 test('a survivor death fails the mission and freezes it', () => {

@@ -54,8 +54,8 @@ test('Ray swings the hatchet and June the war club: damage, silence and the anim
   for (let i = 0; i < 4; i++) stepMission(s);
   const z1 = s.enemies.find((e) => e.id === 'z1')!;
   const z2 = s.enemies.find((e) => e.id === 'z2')!;
-  assert.equal(z1.hp, 60 - 30);
-  assert.equal(z2.hp, 60 - 25);
+  assert.equal(z1.hp, 50 - 30);
+  assert.equal(z2.hp, 50 - 25);
   assert.equal(s.survivors[0]!.act?.kind, 'hatchet');
   assert.equal(s.survivors[1]!.act?.kind, 'club');
   assert.ok(!s.noises.some((n) => n.kind === 'shot' && n.radius > 0), 'both are silent');

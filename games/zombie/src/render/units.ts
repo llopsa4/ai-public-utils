@@ -41,6 +41,14 @@ export class UnitSprite {
   private diedTick: number | null = null;
   private shown = '';
 
+  /** Removes the figure, its ring, shadow and cue (a raider who left the map, H20). */
+  destroy(): void {
+    this.body.destroy();
+    this.ring?.destroy();
+    this.shadow.destroy();
+    this.cue.destroy();
+  }
+
   constructor(scene: Phaser.Scene, u: Survivor | Enemy, ring?: Phaser.GameObjects.Image) {
     this.ring = ring;
     this.legacy = legacyKeyOf(u);

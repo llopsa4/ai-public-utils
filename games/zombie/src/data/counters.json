@@ -1,0 +1,15 @@
+{
+  "_notes": "Top bar hover text (DESIGN §29 Top bar hover, PLAN Z141): each counter's name and one line. Wording approved by the user 2026-12-02. In the hut the tooltip adds a third line with the stock, its cap and today's change (render/uiview.ts counterTip).",
+  "ammo": { "name": "Ammo", "line": "Rounds for the guns. Each shot uses one." },
+  "food": { "name": "Food", "line": "Eaten at dawn and dusk. The hungry work slower." },
+  "wood": { "name": "Wood", "line": "For building, fires at night and arrows." },
+  "scrap": { "name": "Scrap", "line": "For repairs, barricades, traps and buildings." },
+  "medicine": { "name": "Medicine", "line": "Each one shortens a recovery by a day." },
+  "crates": { "name": "Crates", "line": "Crates opened out of all in this house." },
+  "zombies": { "name": "Zombies", "line": "Zombies still standing here." },
+  "squatters": { "name": "Squatters", "line": "Squatters still alive. Put every one down." },
+  "herd": { "name": "Herd", "line": "A big herd of zombies is on its way." },
+  "morale": { "name": "Morale", "line": "How the camp feels. Low morale slows work; at 0 the camp breaks apart." },
+  "clock": { "name": "Day and weather", "line": "The day, the time of day, the cold outside and the game speed." },
+  "wave": { "name": "Wave night", "line": "The next night a big herd comes to the camp." }
+}

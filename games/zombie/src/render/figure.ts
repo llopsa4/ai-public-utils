@@ -18,7 +18,7 @@ const ANIMS = animsData.anims as Record<string, AnimDef>;
 
 /** Frame counts per anim for one figure key, from the manifest (`fighter`, `scout`, `zombie_fresh_a`, ...). */
 export type Counts = Readonly<Record<string, number>>;
-export const FIGURES = manifest.figures.keys as unknown as Record<string, { atlas: string; legacyKey: string; status: string; anims: Counts }>;
+export const FIGURES = manifest.figures.keys as unknown as Record<string, { atlas: string; legacyKey: string; status: string; layer?: string; anims: Counts }>;
 
 /** The resolution of an atlas group (manifest `atlases.<group>.scale`): 1 draws cells as they are, 2 draws 128 px cells at half size. */
 export function atlasScale(group: string, atlases: Record<string, { scale?: number }> = manifest.atlases): number {
@@ -169,4 +169,31 @@ export function pickFrame(u: Subject, counts: Counts, tick: number, frac: number
   const n = counts[s.anim] ?? 1;
   const frame = s.moving ? animFrame(s.anim, n, now / TICK_HZ + phase, s.fast) : 0;
   return { anim: s.anim, frame, finished: false };
+}
+
+/** Muted cloth tints over the townsfolk's grey cloth layer, by `Townsperson.tint` (H21). Only the cloth layer takes one. */
+export const TOWN_TINTS = [0xe4d2b4, 0xb9c9d4, 0xc8d4b0, 0xd8bcc0, 0xd0c8e0, 0xe0e0d4] as const;
+
+/** The tint of a townsperson's cloth layer; the figure layer under it (skin, hair) is never tinted. */
+export const townTint = (tint: number): number => TOWN_TINTS[((tint % TOWN_TINTS.length) + TOWN_TINTS.length) % TOWN_TINTS.length]!;
+
+/** What a townsperson's figure needs from the sim (a structural subset of `Townsperson`). */
+export interface TownSubject {
+  task: string;
+  path: readonly unknown[];
+  x: number;
+  y: number;
+  job: readonly [number, number] | null;
+}
+
+/**
+ * The anim a townsperson plays (H21): `run` while fleeing, `walk` on any other walk, `work` while standing at the job
+ * spot, `idle` otherwise (home, sheltering, a sick person who stays put). One frame number serves both layers.
+ */
+export function townPick(p: TownSubject, counts: Counts, tick: number, frac: number, phase: number): { anim: string; frame: number } {
+  const moving = p.path.length > 0;
+  const atWork = p.task === 'work' && p.job !== null && p.x === p.job[0] && p.y === p.job[1];
+  const anim = moving ? (p.task === 'flee' ? 'run' : 'walk') : atWork ? 'work' : 'idle';
+  const n = counts[anim] ?? 1;
+  return { anim, frame: moving || atWork ? animFrame(anim, n, (tick + frac) / TICK_HZ + phase) : 0 };
 }

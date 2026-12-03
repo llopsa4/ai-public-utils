@@ -4,7 +4,7 @@ import { FOREST_FOG } from '../render/terrain';
 import { type Bounds, clampCenter, edgeDirection, panVector, pointerInside, snapZoom, stepZoom, wheelSteps, zoomAtCursor } from '../render/camera';
 import { uiImageUrl } from '../render/atlas';
 import { cursorCss } from '../render/ui';
-import { keysOf } from '../sim/keymap';
+import { type ActionId, keysOf } from '../sim/keymap';
 import { liveKeys, options } from '../sim/options';
 
 const CAM = view.camera;
@@ -64,6 +64,20 @@ export class ViewInput {
     });
   }
 
+  /** True while any key of the action is held (polled, so a rebind needs no setup). */
+  private held(action: ActionId): boolean {
+    return keysOf(liveKeys(), action).some((n) => {
+      let key = this.pan.get(n);
+      if (!key) this.pan.set(n, (key = this.scene.input.keyboard!.addKey(n)));
+      return key.isDown;
+    });
+  }
+
+  /** The run key is held: an order given now is carried out at a run (DESIGN §29 *Run*). */
+  runHeld(): boolean {
+    return this.held('run');
+  }
+
   /** Sets the canvas's CSS cursor (a scene calls it once a frame with what a left click would do, `render/click.ts`). */
   setCursor(css: string): void {
     const canvas = this.scene.game.canvas;
@@ -115,13 +129,7 @@ export class ViewInput {
   /** Pans by keys or the screen edge and draws the drag box. Call at the start of the scene's `update`. */
   update(dt: number): void {
     const cam = this.scene.cameras.main;
-    const bound = liveKeys();
-    const down = (action: 'panUp' | 'panDown' | 'panLeft' | 'panRight'): boolean =>
-      keysOf(bound, action).some((n) => {
-        let key = this.pan.get(n);
-        if (!key) this.pan.set(n, (key = this.scene.input.keyboard!.addKey(n)));
-        return key.isDown;
-      });
+    const down = (action: 'panUp' | 'panDown' | 'panLeft' | 'panRight'): boolean => this.held(action);
     let dx = (down('panRight') ? 1 : 0) - (down('panLeft') ? 1 : 0);
     let dy = (down('panDown') ? 1 : 0) - (down('panUp') ? 1 : 0);
     const p = this.scene.input.activePointer;

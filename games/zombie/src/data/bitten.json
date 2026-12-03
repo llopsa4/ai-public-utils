@@ -1,0 +1,5 @@
+{
+  "notes": "Bitten townsfolk at Ray's hut (DESIGN §28 *Sick and Bitten*, *People*), read by src/sim/bitten.ts. A zombie's bite that a townsperson survives (a roamer's or the herd's) makes them Bitten `chance` of the time (Claude's choice, the user judges). A Bitten who is not found turns into a zombie where they stand `turnAfterDays` days after the bite, costing morale as a death (morale.json `death`). The infirmary finds the bite in anyone it gives a bed (a staffed infirmary, sim/morale.ts); a found bite never turns. Named survivors are never bitten. Newcomers (events and laws, H17-H19) join through one helper, some with a hidden bite; they sleep in a free housing bed or in Ray's hut.",
+  "chance": 0.3,
+  "turnAfterDays": 1
+}

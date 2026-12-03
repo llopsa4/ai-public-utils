@@ -1,22 +1,28 @@
 // Ray's hut, the main camp from day 16 (DESIGN §28): the five named survivors and the townsfolk on the 128 x 128 camp
 // map, with no enemies yet, what they build (sim/build.ts), make (sim/produce.ts), eat and burn (sim/upkeep.ts), and
 // the morale, cold and sickness that follow (sim/morale.ts), and the roamers, wave nights, guards and wounds
-// (sim/defense.ts), with the guided first days (sim/guide.ts).
+// (sim/defense.ts) and the raiders events bring (sim/raid.ts), the Bitten and newcomers (sim/bitten.ts), the signed laws (sim/laws.ts, sim/lawDays.ts), with the
+// guided first days (sim/guide.ts) and the daily events (sim/events.ts), which hold the camp still until answered.
 // Pure TypeScript, no Phaser.
 import buildings from '../data/buildings.json';
 import hut from '../data/hut.json';
 import { unlockGun } from './abilities';
 import { type BaseState, cloneBase, hungerTicks, stepBase } from './base';
+import { stepBitten } from './bitten';
 import { type Camp, TYPES, createCamp, stepBuild } from './build';
-import { turnAt } from './clock';
+import { playEnds, turnAt } from './clock';
 import { type Defense, createDefense, dawnDefense, onWatch, stepDefense } from './defense';
 import { type Difficulty, isDifficulty } from './difficulty';
 import { WATER } from './grid';
 import { GUIDE_STEPS, advanceGuide } from './guide';
+import { dawnLaws, duskLaws } from './lawDays';
+import { type Laws, createLaws, lawEarly, restoreLaws } from './laws';
+import { type Incidents, createIncidents, restoreIncidents, stepIncidents } from './events';
 import { type MissionSpec, createMission } from './mission';
 import type { Pt } from './path';
 import { type Care, afterMeal, atDawn, createCare, stepCare } from './morale';
 import { stepProduce } from './produce';
+import { stepRaid } from './raid';
 import { type Amounts, type Stock, startDay } from './stock';
 import { type Town, type TownSpec, createTown, stepTown } from './town';
 import { type Keeper, createUpkeep, upkeepAt } from './upkeep';
@@ -36,7 +42,7 @@ export const HUT_SPEC = hut as unknown as MissionSpec & {
  * The hut's state: a Base state with the hut's stores, the morale meter and its dawn reports (`care`), the townsfolk,
  * the camp, the pooled arrows the workshop makes and the meals and heat (`upkeep`).
  */
-export type HutState = BaseState & { stock: Stock; morale: number; care: Care; town: Town; camp: Camp; arrows: number; upkeep: Keeper['upkeep']; defense: Defense; guide: number };
+export type HutState = BaseState & { stock: Stock; morale: number; care: Care; town: Town; camp: Camp; arrows: number; upkeep: Keeper['upkeep']; defense: Defense; guide: number; laws: Laws; incidents: Incidents };
 
 export const isHut = (s: BaseState): s is HutState => 'stock' in s;
 
@@ -60,6 +66,8 @@ export function createHut(from?: { food?: number; scrap?: number; ammo?: number;
     camp: createCamp(campArea(), [HUT_SPEC.roof]),
     arrows: 0,
     guide: 0,
+    laws: createLaws(),
+    incidents: createIncidents(),
     upkeep: createUpkeep(mission.survivors.map((u) => u.id)),
     defense: createDefense(from?.quiet ?? false),
     downOk: true, // no named survivor ever dies here: at 0 HP they are badly wounded (DESIGN §28 *Wounds and death*)
@@ -97,6 +105,16 @@ function sameShape(r: unknown, t: unknown): boolean {
  */
 export function restoreHut(raw: unknown): HutState | null {
   if (!isObject(raw)) return null;
+  const town = isObject(raw.town) && Array.isArray(raw.town.people) ? raw.town.people : [];
+  for (const p of town) if (isObject(p) && p.bitten === undefined) p.bitten = null; // a save from before bites (H16)
+  for (const p of town) if (isObject(p) && p.waitUntil === undefined) p.waitUntil = 0; // from before Bite check (H17)
+  if (isObject(raw.defense) && raw.defense.raid === undefined) Object.assign(raw.defense, { raid: null, raids: 0 }); // from before raids (H20)
+  const laws = restoreLaws(raw.laws);
+  if (!laws) return null;
+  raw.laws = laws;
+  const incidents = restoreIncidents(raw.incidents);
+  if (!incidents) return null;
+  raw.incidents = incidents;
   const t = createHut() as unknown as Record<string, unknown>;
   if (!sameShape(raw, t)) return null;
   if (!['stock', 'care', 'town', 'camp', 'upkeep', 'defense', 'herd', 'rng', 'grid'].every((k) => sameShape(raw[k], t[k]))) return null;
@@ -126,21 +144,28 @@ function campArea(): Camp['area'] {
  * Morale follows each of these; at 0, or with everyone down at once, the hut is lost.
  */
 export function stepHut(s: BaseState): void {
+  if (isHut(s) && s.incidents.open) return; // an event waits for a choice: the camp stands still (DESIGN §28 *Events*)
   const was = s.tick;
   stepBase(s);
   if (!isHut(s) || s.tick === was) return;
   stepBuild(s);
   stepCare(s);
   stepProduce(s, HUT_SPEC.caps);
-  stepTown(s.grid, s.town, s.enemies, s.tick, onWatch(s));
+  stepTown(s.grid, s.town, s.enemies, s.tick, onWatch(s), lawEarly(s));
   stepDefense(s);
+  stepRaid(s);
+  stepBitten(s);
   advanceGuide(s);
+  stepIncidents(s);
   const turn = turnAt(s.tick);
+  if (playEnds(s.tick)) s.events.push({ tick: s.tick, kind: 'hutEnd' });
   if (turn === 'dawn') {
     startDay(s);
     dawnDefense(s);
     atDawn(s, s.tick);
+    if (s.status === 'playing') dawnLaws(s);
     s.care.morning = s.morale;
   }
   if (turn && s.status === 'playing') afterMeal(s, upkeepAt(s, turn, s.tick));
+  if (turn === 'dusk' && s.status === 'playing') duskLaws(s);
 }

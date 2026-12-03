@@ -2,6 +2,7 @@ import { GAME_FONT } from '../render/font';
 import Phaser from 'phaser';
 import { hungerLabel, barMetrics, uiFactor, type BarMetrics } from '../render/cues';
 import { ammoCount, barIcon, tooltipText } from '../render/uiview';
+import { sweepPolygon } from '../render/sweep';
 import type { BarButton } from '../sim/abilities';
 import { buttonAction } from '../sim/keymap';
 import { options } from '../sim/options';
@@ -65,6 +66,7 @@ export class ActionBarScene extends Phaser.Scene {
   private hungerWord!: Phaser.GameObjects.Text;
   private m!: BarMetrics;
   private meter!: Phaser.GameObjects.Graphics;
+  private sweep!: Phaser.GameObjects.Graphics; // the dark recovery wedges over the buttons (Z140)
   private meterX = 0;
   private meterW = 0;
   private group!: Phaser.GameObjects.Container;
@@ -85,8 +87,9 @@ export class ActionBarScene extends Phaser.Scene {
     this.caption = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '14px', color: '#e8e6de', align: 'right' }).setOrigin(1, 0);
     this.hungerWord = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '14px', color: '#e8c46a', align: 'right' }).setOrigin(1, 0.5);
     this.meter = this.add.graphics();
+    this.sweep = this.add.graphics();
     this.tip = new Tooltip(this, FONT);
-    this.group.add([this.panel, this.caption, this.hungerWord, this.meter, ...this.tip.parts()]);
+    this.group.add([this.panel, this.caption, this.hungerWord, this.meter, this.sweep, ...this.tip.parts()]);
     this.group.setVisible(false); // Z101: `update` shows the bar once it has a model; a dialogue pauses this scene before its first update, which left the grey portrait square at the top-left corner
   }
 
@@ -140,6 +143,11 @@ export class ActionBarScene extends Phaser.Scene {
       this.group.add([...btn.parts(), ...(icon ? [icon] : []), key, ammo]);
       this.slots.push({ id: b.id, btn, icon, key, ammo });
     });
+    this.group.bringToTop(this.sweep); // over the icons, under the key and ammo numbers
+    for (const s of this.slots) {
+      this.group.bringToTop(s.key);
+      this.group.bringToTop(s.ammo);
+    }
     for (const o of this.tip.parts()) this.group.bringToTop(o); // the tooltip draws over the buttons
   }
 
@@ -196,7 +204,21 @@ export class ActionBarScene extends Phaser.Scene {
       s.key.setAlpha(a);
       s.ammo.setAlpha(a);
     });
+    this.drawSweeps(model);
     this.drawTooltip(model);
+  }
+
+  /** A dark wedge over each button still recovering: the share of the wait left, shrinking clockwise (Z140). */
+  private drawSweeps(model: BarModel): void {
+    const g = this.sweep.clear();
+    model.buttons.forEach((b, i) => {
+      const s = this.slots[i];
+      if (!s || !b.recover) return;
+      const pts = sweepPolygon(this.m.btnW, this.m.btnH, b.recover);
+      if (pts.length < 3) return;
+      const sl = s.btn.slice;
+      g.fillStyle(0x0c0e0c, 0.62).fillPoints(pts.map(([x, y]) => new Phaser.Geom.Point(sl.x + x, sl.y + y)), true);
+    });
   }
 
   /** The key a button shows: the bound one, not the default the sim lists (Z37). */

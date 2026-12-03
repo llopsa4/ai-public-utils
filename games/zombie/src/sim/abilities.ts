@@ -21,7 +21,7 @@ function end(u: Survivor): void {
 
 /** Walk toward a point, recomputing the route now and then (targets move). */
 function approach(s: MissionState, u: Survivor, tx: number, ty: number): void {
-  u.running = false;
+  u.running = !!u.run;
   if (u.path.length === 0 || s.tick % REPATH === 0) u.path = route(s.grid, u, [tx, ty]);
 }
 
@@ -31,11 +31,12 @@ export const canLure = (u: Survivor): boolean => 'lure' in chars[u.kind];
 
 // ---- Takedown (F, click an enemy): walk up, then 1 s of silent kill if the enemy does not see him. ----
 
-export function orderTakedown(s: MissionState, id: string, target: string): boolean {
+export function orderTakedown(s: MissionState, id: string, target: string, run = false): boolean {
   const u = living(s, id);
   if (!u || !canTakedown(u) || !s.enemies.some((e) => e.id === target && e.hp > 0)) return false;
   u.order = { type: 'takedown', target, left: -1 };
   u.running = false;
+  u.run = run;
   u.path = [];
   return true;
 }
@@ -106,9 +107,20 @@ export function useLure(s: MissionState, id: string, at: readonly [number, numbe
   const u = living(s, id);
   if (!u) return false;
   const c = chars[u.kind];
-  if (!('lure' in c) || u.lureCd > 0 || dist(u.x, u.y, at[0], at[1]) > c.lure.range) return false;
+  if (!('lure' in c) || dist(u.x, u.y, at[0], at[1]) > c.lure.range) return false;
+  // No cooldown, one lure at a time: zombies still walking to the last lure stop; the new noise pulls those in its radius.
+  if (s.lure) {
+    const [lx, ly] = [Math.round(s.lure[0]), Math.round(s.lure[1])];
+    for (const e of s.enemies) {
+      if (e.side !== 'zombie' || e.ai.mode !== 'investigate' || !e.ai.goal) continue;
+      if (e.ai.goal[0] !== lx || e.ai.goal[1] !== ly) continue;
+      e.ai.mode = 'wander';
+      e.ai.goal = null;
+      e.path = [];
+    }
+  }
+  s.lure = [at[0], at[1]];
   emitNoise(s, at[0], at[1], c.lure.radius, 'lure', u.id);
-  u.lureCd = Math.round(c.lure.cooldown * TICK_HZ);
   u.act = { kind: 'throw', tick: s.tick };
   face(u, at[0], at[1]);
   return true;
@@ -116,11 +128,12 @@ export function useLure(s: MissionState, id: string, at: readonly [number, numbe
 
 // ---- Crates (left-click a crate): walk up, then open it; the loot is added to the mission loot. ----
 
-export function orderOpen(s: MissionState, id: string, crate: string): boolean {
+export function orderOpen(s: MissionState, id: string, crate: string, run = false): boolean {
   const u = living(s, id);
   if (!u || !s.crates.some((c) => c.id === crate && !c.opened)) return false;
   u.order = { type: 'open', crate, left: -1 };
   u.running = false;
+  u.run = run;
   u.path = [];
   return true;
 }
@@ -161,11 +174,12 @@ export function finisherFor(s: MissionState, who: readonly Survivor[], body: str
   return who.filter((u) => u.hp > 0).sort((p, q) => Number(finishesByArrow(q)) - Number(finishesByArrow(p)) || far(p) - far(q))[0];
 }
 
-export function orderFinish(s: MissionState, id: string, body: string): boolean {
+export function orderFinish(s: MissionState, id: string, body: string, run = false): boolean {
   const u = living(s, id);
   if (!u || !finishTarget(s, body)) return false;
   u.order = { type: 'finish', target: body, left: -1 };
   u.running = false;
+  u.run = run;
   u.path = [];
   return true;
 }
@@ -175,7 +189,7 @@ export function stepFinish(s: MissionState, u: Survivor, o: Extract<Order, { typ
   if (!b) return end(u); // already finished, or it rose first
   if (finishesByArrow(u)) {
     o.left = -1;
-    const bow = weapon('bow');
+    const bow = weapon('bow', u.kind);
     if (dist(u.x, u.y, b.x, b.y) > bow.range || !lineOfSight(s.grid, u.x, u.y, b.x, b.y)) return approach(s, u, b.x, b.y);
     u.path = [];
     face(u, b.x, b.y);
@@ -197,7 +211,7 @@ export function stepFinish(s: MissionState, u: Survivor, o: Extract<Order, { typ
 
 // ---- Weapons (action bar buttons, keys 1 to 3): choose the weapon a left-click attack uses. ----
 
-export const WEAPON_LABEL: Record<string, string> = { knife: 'Knife', pistol: 'Gun', club: 'Club', hatchet: 'Hatchet', warclub: 'War club', shovel: 'Shovel', bow: 'Bow' };
+export const WEAPON_LABEL: Record<string, string> = { knife: 'Knife', pistol: 'Gun', club: 'Stick', hatchet: 'Hatchet', warclub: 'War club', shovel: 'Shovel', bow: 'Bow' };
 
 /** Chooses one of the survivor's own weapons. A weapon that needs ammo cannot be chosen with none left. */
 export function selectWeapon(s: MissionState, id: string, weaponId: string): boolean {
@@ -238,20 +252,28 @@ export interface BarButton {
   key: string;
   enabled: boolean; // greyed when false
   active: boolean; // the chosen weapon, a held position, a crouched stance
+  recover?: number; // 0–1, the share of the wait still left; set only while the button is recovering (Z140)
+}
+
+/** The share of a survivor's weapon wait still left, 0 when ready. One wait covers every weapon they carry. */
+export function recoverFraction(u: { cooldown: number; cooldownMax?: number }): number {
+  if (u.cooldown <= 0 || !u.cooldownMax || u.cooldownMax <= 0) return 0;
+  return Math.min(1, u.cooldown / u.cooldownMax);
 }
 
 export function barButtons(s: MissionState, u: Survivor): BarButton[] {
   const out: BarButton[] = [];
   const using = activeWeapon(s, u);
+  const recover = recoverFraction(u);
   u.weapons.forEach((id, i) => {
     const w = weapon(id);
     const label = WEAPON_LABEL[id] ?? id;
     const count = w.arrows ? ` ${u.arrows ?? 0}` : w.ammo ? ` ${s.ammo}` : '';
-    out.push({ id: `weapon:${id}`, label: label + count, key: String(i + 1), enabled: hasAmmo(s, w, u), active: using === id });
+    out.push({ id: `weapon:${id}`, label: label + count, key: String(i + 1), enabled: hasAmmo(s, w, u), active: using === id, ...(recover > 0 ? { recover } : {}) });
   });
   if (canTakedown(u)) out.push({ id: 'takedown', label: 'Takedown', key: 'F', enabled: true, active: u.order?.type === 'takedown' });
   if (canCarry(u)) out.push({ id: 'carry', label: 'Carry', key: 'G', enabled: true, active: u.carrying !== null });
-  if (canLure(u)) out.push({ id: 'lure', label: 'Lure', key: 'L', enabled: u.lureCd <= 0, active: false });
+  if (canLure(u)) out.push({ id: 'lure', label: 'Lure', key: 'L', enabled: true, active: false });
   if (finishAvailable(s)) out.push({ id: 'finish', label: 'Finish', key: 'N', enabled: true, active: u.order?.type === 'finish' });
   out.push({ id: 'hold', label: 'Hold', key: 'V', enabled: true, active: u.order?.type === 'hold' });
   if (canFreeFire(u)) out.push({ id: 'freefire', label: 'Free fire', key: 'Z', enabled: true, active: u.freeFire === true });

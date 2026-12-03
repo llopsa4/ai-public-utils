@@ -82,7 +82,7 @@ test('nothing to carry when no body is adjacent', () => {
   assert.equal(toggleCarry(s, 'f'), false);
 });
 
-test('a lure makes a noise at the target, needs range and a 10 s cooldown, and pulls zombies', () => {
+test('a lure makes a noise at the target, needs range, has no cooldown, and pulls zombies', () => {
   const s = mission({
     survivors: [{ id: 's', kind: 'scout', x: 2, y: 20 }],
     enemies: [{ id: 'z', kind: 'zombie', x: 9, y: 12, facing: [0, -1] }],
@@ -90,11 +90,29 @@ test('a lure makes a noise at the target, needs range and a 10 s cooldown, and p
   assert.equal(useLure(s, 's', [2, 8]), false); // 12 tiles: out of the 8 range
   assert.ok(useLure(s, 's', [6, 14]));
   assert.ok(s.noises.some((n) => n.kind === 'lure' && n.x === 6 && n.y === 14 && n.radius === 6));
-  assert.equal(useLure(s, 's', [6, 14]), false); // cooling down
   stepMission(s);
   assert.equal(enemy(s, 'z').ai.mode, 'investigate');
-  run(s, 99);
-  assert.ok(useLure(s, 's', [6, 14]));
+  assert.ok(useLure(s, 's', [6, 14])); // no cooldown
+});
+
+test('two lures in a row: only the second pulls; zombies on the first walk off it', () => {
+  const s = mission({
+    survivors: [{ id: 's', kind: 'scout', x: 11, y: 19 }],
+    enemies: [
+      { id: 'a', kind: 'zombie', x: 5, y: 10, facing: [0, -1] }, // hears the first lure only
+      { id: 'b', kind: 'zombie', x: 17, y: 10, facing: [0, -1] }, // hears the second lure only
+    ],
+  });
+  assert.ok(useLure(s, 's', [5, 14]));
+  stepMission(s);
+  assert.equal(enemy(s, 'a').ai.mode, 'investigate');
+  assert.equal(enemy(s, 'b').ai.mode, 'wander');
+  assert.ok(useLure(s, 's', [17, 14]));
+  assert.notEqual(enemy(s, 'a').ai.mode, 'investigate'); // the first lure is cancelled
+  stepMission(s);
+  assert.deepEqual(enemy(s, 'b').ai.goal, [17, 14]);
+  assert.equal(enemy(s, 'b').ai.mode, 'investigate');
+  assert.notEqual(enemy(s, 'a').ai.mode, 'investigate'); // only the second pulls
 });
 
 test('a crate takes 2 s to open and adds its loot; success needs one opened', () => {
@@ -145,7 +163,7 @@ test('a new mission has 3 ammo; each gun shot uses 1; the Gun greys out at 0', (
   orderAttack(s, ['s'], 'z');
   run(s, 1);
   assert.equal(s.ammo, 2);
-  assert.equal(enemy(s, 'z').hp, 35);
+  assert.equal(enemy(s, 'z').hp, 25);
   s.ammo = 0;
   const gun = barButtons(s, unitOf(s, 's')).find((b) => b.id === 'weapon:pistol')!;
   assert.equal(gun.enabled, false);
@@ -199,7 +217,7 @@ test('choosing the club makes a left-click attack use it even with ammo', () => 
   assert.equal(unitOf(s, 's').weapon, 'club');
   orderAttack(s, ['s'], 'z');
   run(s, 1);
-  assert.equal(enemy(s, 'z').hp, 45);
+  assert.equal(enemy(s, 'z').hp, 35);
   assert.equal(s.ammo, 3);
   const club = barButtons(s, unitOf(s, 's')).find((b) => b.id === 'weapon:club')!;
   assert.equal(club.active, true);
@@ -213,7 +231,7 @@ test('crates can hold ammo: opening one adds it to the shared ammo and the loot'
   assert.equal(s.loot.ammo, 4);
 });
 
-test('bar buttons: crouch and hold show as active, the lure greys while it recharges', () => {
+test('bar buttons: crouch and hold show as active, the lure never greys', () => {
   const s = mission({ survivors: [scout], enemies: [] });
   const u = unitOf(s, 's');
   const find = (id: string) => barButtons(s, u).find((b) => b.id === id)!;
@@ -222,7 +240,7 @@ test('bar buttons: crouch and hold show as active, the lure greys while it recha
   assert.equal(find('crouch').active, true);
   assert.equal(find('lure').enabled, true);
   useLure(s, 's', [12, 12]);
-  assert.equal(find('lure').enabled, false);
+  assert.equal(find('lure').enabled, true);
   assert.deepEqual(barButtons(s, unitOf(s, 's')).map((b) => b.key), ['1', '2', 'L', 'V', 'Z', 'C']);
 });
 
@@ -240,4 +258,19 @@ test('free fire: a survivor with a gun gets the toggle; one without a gun does n
   assert.ok(unlockGun(s, 'f'));
   assert.equal(find('f', 'freefire')?.active, false);
   assert.ok(setFreeFire(s, 'f', true));
+});
+
+test('after a shot the weapon buttons show the share of the wait left; ready shows none (Z140)', () => {
+  const s = mission({ survivors: [scout], enemies: [zombieAt(14)] });
+  const weapons = () => barButtons(s, unitOf(s, 's')).filter((b) => b.id.startsWith('weapon:'));
+  assert.ok(weapons().every((b) => b.recover === undefined));
+  orderAttack(s, ['s'], 'z');
+  run(s, 1);
+  const full = weapons();
+  assert.ok(full.length >= 2 && full.every((b) => b.recover !== undefined && b.recover > 0.8 && b.recover <= 1));
+  run(s, 5);
+  const half = weapons()[0]!.recover!;
+  assert.ok(half < full[0]!.recover! && half > 0);
+  run(s, 20);
+  assert.ok(weapons().every((b) => b.recover === undefined));
 });

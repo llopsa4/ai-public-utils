@@ -20,6 +20,7 @@
     { "id": "weapon1", "label": "Weapon 1", "key": "ONE" },
     { "id": "weapon2", "label": "Weapon 2", "key": "TWO" },
     { "id": "weapon3", "label": "Weapon 3", "key": "THREE" },
+    { "id": "run", "label": "Run (hold, then click)", "key": "CTRL" },
     { "id": "crouch", "label": "Stance", "key": "C" },
     { "id": "hold", "label": "Hold", "key": "V" },
     { "id": "freefire", "label": "Free fire", "key": "Z" },

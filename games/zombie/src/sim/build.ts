@@ -5,6 +5,8 @@
 // barricades); guards, gates shutting and repairs are in sim/defense.ts. Pure TypeScript, no Phaser.
 import data from '../data/buildings.json';
 import { BUSH, COVER, FLOOR, type Grid, WALL, getTile, inBounds, isBlocked, setTile } from './grid';
+import type { Incidents } from './events';
+import { type Laws, lawWork } from './laws';
 import { BUILDERS, leadBonus, removeLead } from './leads';
 import type { SurvivorKind } from './mission';
 import { type Pt, nearestFree } from './path';
@@ -113,6 +115,10 @@ export interface Builder extends Stocked {
   barricades?: { x: number; y: number; hp: number }[];
   /** The camp's morale (sim/morale.ts): low morale slows the work. */
   morale?: number;
+  /** The signed laws (sim/laws.ts); a bare camp in tests has none. */
+  laws?: Laws;
+  /** The hut's events (sim/events.ts): a choice may slow a building type for some days. */
+  incidents?: Incidents;
 }
 
 export type PlaceCheck = 'ok' | 'outside' | 'blocked' | 'wood' | 'scrap';
@@ -392,7 +398,7 @@ export function stepBuild(s: Builder): void {
   let at = 0;
   for (const id of s.camp.builders) {
     const p = s.town.people.find((q) => q.id === id);
-    if (p && atWork(p)) at += workRate(p, s.morale);
+    if (p && atWork(p)) at += workRate(p, s.morale, lawWork(s));
   }
   if (at === 0) return;
   job.progress += at * (leadBonus(s, BUILDERS)?.work ?? 1);

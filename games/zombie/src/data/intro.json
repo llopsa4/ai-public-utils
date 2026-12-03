@@ -17,7 +17,7 @@
       "order": "move",
       "at": { "x": 33, "y": 32 },
       "radius": 2.5,
-      "hint": "Click Cass, then left-click near the fire to walk there (double-click to run).",
+      "hint": "Click Cass, then left-click near the fire to walk there (hold {run} and click to run).",
       "after": "afterMove"
     },
     {

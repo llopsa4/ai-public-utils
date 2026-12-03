@@ -3,8 +3,8 @@ import Phaser from 'phaser';
 import base from '../data/base1.json';
 import story from '../data/story.json';
 import m02 from '../data/missions/m02.json';
-import { type P, circlePoints, conePolygon, ringLook, sightPolygon, survivorCone } from '../render/cones';
-import { type ClickTarget, DoubleClick, cursorFor, finishCursor, resolveClick } from '../render/click';
+import { type P, circlePoints, conePolygon, ringLook, survivorCone } from '../render/cones';
+import { type ClickTarget, cursorFor, finishCursor, resolveClick } from '../render/click';
 import { NOISE_DASH, dashSegments, hungerLabel } from '../render/cues';
 import { tileToWorld, worldBounds, worldToTile, worldToTileF } from '../render/iso';
 import { type Fadable, Occlusion } from '../render/occlude';
@@ -12,7 +12,7 @@ import { type Offset, easeOffsets, spreadOffsets } from '../render/spread';
 import { EnemyHighlight } from '../render/highlight';
 import { Ghosts, HoverOutline } from '../render/outline';
 import { addSprite, anchorOf, boxOf, isFinalKey } from '../render/placeholders';
-import { BORDER, PROP_KEY, type WallRun, bloodKey, bushKey, groundKey, openingKey, pathTiles, fenceRun, wallRun, wallVariantKey, mapTreeKey, estateWallKey, outbuildingDoors } from '../render/terrain';
+import { BORDER, PROP_KEY, type WallRun, bloodKey, snowKey, bushKey, groundKey, openingKey, pathTiles, fenceRun, wallRun, wallVariantKey, mapTreeKey, estateWallKey, outbuildingDoors } from '../render/terrain';
 import { addForestFront, addHousePieces, bakeGround } from './ground';
 import { clearingOf, concreteAt, houseDressing, housePieces } from '../render/dressing';
 import { changeScene } from './Card';
@@ -69,11 +69,14 @@ import { ACTION_EVENT, type BarModel, HINT_WRAP, SKIP_AFTER_MS, barH, overBar, p
 import { pressCard } from '../render/squad';
 import { duskLevel, rainLevel } from '../render/atmos';
 import { publishAtmos, startAtmos } from './Atmos';
-import { darkness, frameTicks, turnAt } from '../sim/clock';
+import { darkness, frameTicks, snowLies, turnAt } from '../sim/clock';
 import { Feel } from './feelFx';
 import { BowView } from './bowView';
 import { ViewInput } from './input';
 import { DIALOGUE_SCENE, openDialogue } from './Dialogue';
+import { INCIDENT_SCENE, openIncident } from './Incident';
+import { chooseIncident, incidentView } from '../sim/events';
+import { raidNote } from '../sim/raid';
 import { openDebrief } from './Debrief';
 import { recordRun } from '../sim/records';
 import { baseResult, observeStats } from '../sim/stats';
@@ -138,7 +141,7 @@ const clock = (sec: number): string => `${Math.floor(sec / 60)}:${String(sec % 6
 
 /**
  * Base 1 scene (DESIGN §12, §13, §17): the house from Mission 1 as a home. Left-click selects a survivor,
- * attacks a zombie, cooks at the stove, fixes a broken opening or walks (double-click runs), drag
+ * attacks a zombie, cooks at the stove, fixes a broken opening or walks (the run key held makes any order run), drag
  * box-selects, right-click only cancels, V hold, B barricade, X fix a
  * broken window or door; with food on also K cook, E eat, Q give. All rules live in `src/sim/base.ts`.
  * It also plays Base 2 (DESIGN §25), Theo's house against three raider waves (`src/sim/base2.ts`). What differs
@@ -164,6 +167,10 @@ export class BaseScene extends Phaser.Scene {
   private trapSprites = new Map<string, Phaser.GameObjects.Image>();
   private stoveSprite: Phaser.GameObjects.Image | null = null; // drawn only with food on
   private occlusion!: Occlusion<Fadable>;
+  /** The baked ground, and whether it shows snow (the hut, from the first snow on: DESIGN §28 *Winter*). */
+  private groundTex: Phaser.GameObjects.RenderTexture[] = [];
+  private snowy = false;
+  private bakeWorldGround: (snowy: boolean) => void = () => {};
   /** Felled trees already taken off the map, and the tick of the last meal note (the hut). */
   private felledCount = 0;
   private noteTick = -1;
@@ -183,7 +190,6 @@ export class BaseScene extends Phaser.Scene {
   private spread = new Map<string, Offset>(); // raiders drawn apart (DESIGN §25): looks and picking only
   private selected = new Set<string>();
   private squad!: { publish: () => void };
-  private readonly dbl = new DoubleClick();
   private pending: Pending = null;
   private paused = false;
   private acc = 0;
@@ -457,7 +463,14 @@ export class BaseScene extends Phaser.Scene {
     const concrete = (x: number, y: number) => concreteAt(map, x, y);
     const clearing = clearingOf(map);
     const ground = (x: number, y: number) => (s.grid.tiles[y * n + x] === WATER ? 'ground_water' : concrete(x, y) ? 'floor_concrete' : floor(x, y) ? 'floor_wood' : groundKey(x, y, n, path));
-    bakeGround(this, n, ground, houseDressing(s.grid, undefined, map));
+    const dressing = houseDressing(s.grid, undefined, map);
+    this.groundTex = []; // a restarted scene's old textures went with it
+    this.bakeWorldGround = (snowy) => {
+      for (const rt of this.groundTex) rt.destroy();
+      this.groundTex = bakeGround(this, n, ground, dressing, snowy ? snowKey : undefined);
+      this.snowy = snowy;
+    };
+    this.bakeWorldGround(this.kind.clock && snowLies(s.tick));
     this.occlusion = new Occlusion(n, BORDER);
     addForestFront(this, n, this.occlusion);
     for (let y = 0; y < n; y++) {
@@ -571,13 +584,14 @@ export class BaseScene extends Phaser.Scene {
       this.syncRiseLabel(b, shown, w.x, w.y);
     }
     this.dropGoneBodies();
+    this.dropGoneUnits();
     for (; this.decalCount < s.decals.length; this.decalCount++) {
       const d = s.decals[this.decalCount]!;
       const w = tileToWorld(d.x, d.y, n);
       addSprite(this, bloodKey(d.x, d.y), w.x, w.y, 0.2);
     }
     if (isHut(s)) {
-      this.town.sync(s.town, frac, n);
+      this.town.sync(s.town, frac, n, s.tick);
       this.syncHut(s);
     }
     this.build?.sync();
@@ -611,6 +625,18 @@ export class BaseScene extends Phaser.Scene {
       this.bodySprites.delete(id);
       this.riseLabels.get(id)?.destroy();
       this.riseLabels.delete(id);
+    }
+  }
+
+  /** A unit that left the map (a raider gone with its load, H20) loses its sprite. */
+  private dropGoneUnits(): void {
+    const s = this.state;
+    if (this.units.size === s.survivors.length + s.enemies.length) return;
+    const ids = new Set([...s.survivors, ...s.enemies].map((u) => u.id));
+    for (const [id, sp] of this.units) {
+      if (ids.has(id)) continue;
+      sp.destroy();
+      this.units.delete(id);
     }
   }
 
@@ -806,7 +832,7 @@ export class BaseScene extends Phaser.Scene {
       if (e.kind === 'human') {
         this.fill(conePolygon(s.grid, v), 0xe0c040, 0.14, 0.4); // far half: sees standing survivors
         this.fill(conePolygon(s.grid, v, v.range / 2), 0xd04030, 0.22, 0.5); // near half: sees anyone
-      } else this.fill(sightPolygon(s.grid, x, y, v.range), 0x9a9a92, 0.1, 0.3); // zombie: faint grey sight circle
+      } else this.fill(conePolygon(s.grid, v), 0x9a9a92, 0.1, 0.3); // zombie: faint grey sight cone
     }
     const aim = this.aimPoint();
     for (const u of s.survivors) {
@@ -926,6 +952,28 @@ export class BaseScene extends Phaser.Scene {
       const care = s.care.last?.tick === last.tick ? careNote(s.care.last) : '';
       this.toast([upkeepNote(last), care].filter(Boolean).join(' · '), 5000);
     }
+  }
+
+  /**
+   * The hut's event waiting for a choice (DESIGN §28 *Events*): the panel opens over everything (also after a reload
+   * mid-event), never over a dialogue; a choice's risks that happened show as a note.
+   */
+  private showIncident(): void {
+    const s = this.state;
+    if (!isHut(s) || !s.incidents.open || s.status !== 'playing') return;
+    if (this.scene.isActive(INCIDENT_SCENE) || this.scene.isActive(DIALOGUE_SCENE)) return;
+    const view = incidentView(s);
+    if (!view) return;
+    this.pending = null;
+    openIncident(this, {
+      ...view,
+      choose: (i) => {
+        const notes = chooseIncident(s, i);
+        if (notes === null) return false;
+        if (notes.length > 0) this.toast(notes.join(' '), 5000);
+        return true;
+      },
+    });
   }
 
   /** The pointer is over the action bar or a squad card: the world below ignores it. */
@@ -1049,44 +1097,40 @@ export class BaseScene extends Phaser.Scene {
     return { kind: t.x < 0 || t.y < 0 || t.x >= this.n || t.y >= this.n ? 'none' : 'ground' };
   }
 
-  /** Left click (DESIGN §1 *Mouse*): select a survivor, attack a zombie, cook at the stove or fix an opening, or walk (a quick second click runs). */
+  /** Left click (DESIGN §1 *Mouse*): select a survivor, attack a zombie, cook at the stove or fix an opening, or walk (the run key held makes any order run). */
   private leftClick(p: Phaser.Input.Pointer): void {
     const wp = this.worldOf(p);
     if (this.build?.placing && this.canOrder) {
-      this.dbl.reset();
       this.build.click(worldToTile(wp.x, wp.y, this.n));
       return;
     }
     if (this.pending && this.canOrder) {
-      this.dbl.reset();
       return this.resolvePending(p, wp);
     }
     const who = this.chosen();
     const target = this.targetAt(wp);
     // a building or site at the hut opens its panel; a unit standing in front of it still takes the click
     if (this.build && target.kind !== 'survivor' && target.kind !== 'enemy' && this.build.click(worldToTile(wp.x, wp.y, this.n))) {
-      this.dbl.reset();
       return;
     }
     const action = resolveClick(target.kind, this.canOrder && who.length > 0);
-    if (action !== 'walk') this.dbl.reset();
     const ids = who.map((u) => u.id);
+    const run = this.view.runHeld();
     if (action === 'select') {
       this.selected = pressCard(this.state.survivors, this.selected, target.id!, p.event.shiftKey); // Shift adds
       this.sync(1);
     } else if (action === 'attack') {
-      orderAttack(this.state, ids, target.id!);
+      orderAttack(this.state, ids, target.id!, run);
     } else if (action === 'use') {
       if (target.id === 'stove') {
         const st = this.state.stove;
-        this.report(orderCook(this.state, this.nearest(who, st.x, st.y)!.id));
+        this.report(orderCook(this.state, this.nearest(who, st.x, st.y)!.id, run));
       } else {
         const o = this.state.openings.find((o) => o.id === target.id)!;
-        this.report(orderFix(this.state, this.nearest(who, o.x, o.y)!.id, o.id));
+        this.report(orderFix(this.state, this.nearest(who, o.x, o.y)!.id, o.id, run));
       }
     } else if (action === 'walk') {
       const t = worldToTile(wp.x, wp.y, this.n);
-      const run = this.dbl.walkClick(p.x, p.y, p.downTime);
       if (orderMove(this.state, ids, [t.x, t.y], run).length === 0) return;
       const w = tileToWorld(t.x, t.y, this.n);
       this.ping.setPosition(w.x, w.y).setVisible(true).setAlpha(1);
@@ -1098,11 +1142,12 @@ export class BaseScene extends Phaser.Scene {
   /** Hold and Fix end after their click; build stays armed so a fence can be laid segment by segment. */
   private resolvePending(p: Phaser.Input.Pointer, wp: { x: number; y: number }): void {
     const s = this.state;
+    const run = this.view.runHeld();
     if (this.pending === 'finish') {
       const body = this.riserAt(wp);
       if (!body) return this.toast('Only a fallen raider about to turn can be finished');
       const u = finisherFor(s, this.chosen(), body);
-      if (u && orderFinish(s, u.id, body)) this.pending = null;
+      if (u && orderFinish(s, u.id, body, run)) this.pending = null;
     } else if (this.pending === 'hold') {
       const f = worldToTileF(wp.x, wp.y, this.n);
       for (const u of this.chosen()) orderHold(s, u.id, [f.x, f.y]);
@@ -1125,7 +1170,7 @@ export class BaseScene extends Phaser.Scene {
       if (!o) return this.toast('Click a broken window or door');
       const worker = this.nearest(this.chosen(), o.x, o.y);
       if (!worker) return;
-      const r = orderFix(s, worker.id, o.id);
+      const r = orderFix(s, worker.id, o.id, run);
       this.report(r);
       if (r === 'ok') this.pending = null;
     } else if (this.pending === 'spike' || this.pending === 'can') {
@@ -1133,7 +1178,7 @@ export class BaseScene extends Phaser.Scene {
       const worker = this.nearest(this.chosen(), t.x, t.y);
       if (!worker) return;
       const spent = trapAt(s, t.x, t.y);
-      const r = spent && spent.kind === 'spike' && !spent.armed ? orderRearm(s, worker.id, spent.id) : orderTrap(s, worker.id, this.pending, t.x, t.y);
+      const r = spent && spent.kind === 'spike' && !spent.armed ? orderRearm(s, worker.id, spent.id, run) : orderTrap(s, worker.id, this.pending, t.x, t.y, run);
       if (r !== 'ok') this.toast(TRAP_REFUSED[r]);
       else this.pending = null;
     }
@@ -1247,6 +1292,29 @@ export class BaseScene extends Phaser.Scene {
 
   /** The hut's wave night (DESIGN §28): its direction told, the herd arriving, the herd beaten (stand-in wording until H13). */
   private hutEvent(s: HutState, kind: BaseState['events'][number]['kind']): void {
+    if (kind === 'hutEnd') return this.moveOn('Menu', {}, 'ToBeContinued'); // the dawn after night 23 (DESIGN §28 *Build order*)
+    // stand-in lines (H16, H17), for the user's approval
+    const said: Partial<Record<typeof kind, string>> = {
+      turned: 'Someone hid a bite. They have turned inside the camp!',
+      newcomer: 'A newcomer came through the open gate.',
+      risen: 'A Bitten body has risen in the camp!',
+    };
+    if (kind === 'raidArrives' || kind === 'raidOver') {
+      const raid = s.defense.raid;
+      if (kind === 'raidArrives' && raid) {
+        const [px, py] = edgePoint(raid.from, this.n, 14);
+        this.feel.herdArrives(px, py);
+      }
+      this.toastText = raidNote(s, kind); // stand-in lines (H20), for the user's approval
+      this.toastUntil = this.time.now + BARK_MS;
+      return;
+    }
+    const line = said[kind];
+    if (line) {
+      this.toastText = line;
+      this.toastUntil = this.time.now + BARK_MS;
+      return;
+    }
     const w = s.defense.wave;
     if (!w) return;
     if (kind === 'herdWarning') this.toastText = `A herd comes from the ${w.from} tonight. Put guards on the walls.`;
@@ -1326,6 +1394,7 @@ export class BaseScene extends Phaser.Scene {
     this.sync(frac);
     this.bow.sync(this.state, (u) => this.drawnAt(u, frac));
     followBond(this.view, this.state, this.n);
+    if (this.kind.clock && snowLies(this.state.tick) !== this.snowy) this.bakeWorldGround(!this.snowy); // the first snow, or a retry back before it
     const rain = !this.kind.weather ? 0 : rainLevel(this.state.tick, HERD_WARN_TICK, HERD_ARRIVE_TICK, this.state.herd.spawned, herdCount(this.state));
     this.feel.frame(this.state, rain);
     const sw = tileToWorld(this.state.stove.x, this.state.stove.y, this.n);
@@ -1335,6 +1404,7 @@ export class BaseScene extends Phaser.Scene {
     this.drawFx(frac);
     this.barks();
     this.storyEvents();
+    this.showIncident();
 
     if (this.state.status === 'failed') {
       this.endedAt += dt;

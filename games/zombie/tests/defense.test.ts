@@ -7,6 +7,7 @@ import { addZombie } from '../src/sim/base';
 import { complete, placeSite, setGuards, setWorkers } from '../src/sim/build';
 import { DAY_TICKS, LIGHT_TICKS, WORK_TICKS } from '../src/sim/clock';
 import { arrivalTick, guardSpots, herdComing, roamerCap, warningTick } from '../src/sim/defense';
+import { EVENTS } from '../src/sim/events';
 import { COVER, FLOOR, getTile } from '../src/sim/grid';
 import { type HutState, createHut, stepHut } from '../src/sim/hut';
 import { TICK_HZ } from '../src/sim/time';
@@ -21,6 +22,7 @@ const nightFalls = (night: number): number => (night - 16) * DAY_TICKS + LIGHT_T
 /** A quiet hut (no roamers, no waves) with wood and scrap to build with. */
 function hut(quiet = true): HutState {
   const s = createHut({ quiet });
+  s.incidents.seen = EVENTS.filter((e) => e.pool).map((e) => e.id); // no event pauses these runs (tests/events.test.ts)
   s.stock.wood = 200;
   s.scrap = 40;
   return s;
@@ -74,12 +76,12 @@ test('a guard with no arrows strikes a zombie beside them instead', () => {
   atPost(s, g.id);
   addZombie(s, g.x + 6, g.y, [-1, 0], 'far');
   run(s, 5);
-  assert.equal(s.enemies.find((e) => e.id === 'far')!.hp, 60, 'out of reach: untouched');
+  assert.equal(s.enemies.find((e) => e.id === 'far')!.hp, 50, 'out of reach: untouched');
   const z = s.enemies.find((e) => e.id === 'far')!;
   [z.x, z.y] = [g.x + 1, g.y];
   z.path = [];
   run(s, 2);
-  assert.ok(z.hp < 60, 'struck in melee');
+  assert.ok(z.hp < 50, 'struck in melee');
   assert.equal(s.defense.spent, 0);
 });
 
@@ -156,6 +158,10 @@ test('a zombie bites a townsperson outdoors to death; indoors they are not seen'
     [p.x, p.y] = spot; // pinned outdoors: they would run
     p.path = [];
     p.task = 'work';
+    z.facing = [-1, 0]; // it must look at them (Z142: a zombie sees only ahead)
+    z.ai.mode = 'investigate'; // and not wander off before it looks
+    z.ai.goal = [Math.round(p.x), Math.round(p.y)];
+    z.path = [];
     stepHut(s);
   }
   assert.equal(s.town.people.length, 0, 'killed');

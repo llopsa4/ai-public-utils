@@ -84,9 +84,9 @@ reviews; **Claude never draws** (DESIGN §9). The art spec for batch 1 is below 
     `reach` keeps the `shamble` legs frame for frame; only arms and head change. Feet rest on the
     anchor row (soles, or knees, belly or back when kneeling, prone or dead), so swaps do not jitter.
   - *Held items:* the knife is a short combat knife (dark matte blade, at most one edge pixel, dark
-    grip); the club is a short plain wooden club about 14 px long, no spikes, nails or blood; no
+    grip); Eli's stick (the `club` id) is a rough knobbly branch about 14 px long, bark-brown, no spikes, nails or blood (a baseball bat is a later idea); no
     shine streaks or motion blur (show speed by pose). Handedness: knife and club sit in the figure's
-    right hand, and the knife's thigh sheath is then empty. The club is never stowed on the body (it
+    right hand, and the knife's thigh sheath is then empty. The stick is never stowed on the body (it
     would break the mirror rule). A holstered pistol stays holstered in every frame except the shot.
     The lure is only a 2-3 px `#818d91` cluster in the hand and in flight.
   - *Takedown and carry:* draw only the survivor; the victim is its own sprite. In `takedown` the
@@ -275,7 +275,7 @@ resolutions, set **per atlas** by `atlases.<group>.scale` (Z49, 2026-11-24): `1`
 0.5 scale, so a figure keeps its world size. Every shipped figure sheet is `2`; a new sheet starts at
 `1` with grey stand-ins, and whoever installs its 2× art sets `scale: 2` in the same change. The
 sizes quoted below (64 × 64, feet (32, 56)) are the 1× values; double them on a 2× sheet. For the
-current pipeline's technical behaviour, the manifest wins. Applies to survivors and zombies only;
+current pipeline's technical behaviour, the manifest wins. Applies to survivors, zombies, squatters and the townsfolk;
 props, tiles and decals keep their one-image `keys` entries.
 
 - **Figure keys:** `fighter`, `scout`, and nine zombie keys `zombie_<decay>_<body>`: decay `fresh`,
@@ -296,6 +296,8 @@ props, tiles and decals keep their one-image `keys` entries.
   | each `zombie_<decay>_<body>` | `idle` 1, `shamble` 6 (limping walk, wander and investigate; the game plays it faster to investigate), `reach` 6 (shamble with both arms forward, near the target), `lurch` 6 (limping chase), `bite` 3, `death` 4 |
   | `squatter` (human enemy: squatters and raiders) | `idle` 1, `walk` 4 (patrol, search, a raider's advance), `run` 4 (alert), `shot` 3 (pistol), `club` 3 (breaking a barricade or door in), `death` 4 |
   | `squatter_turned` (the same person risen) | as a zombie key |
+  | `townsfolk` (the hut's unnamed people, H21) | `idle` 1, `walk` 4 (to work or home), `run` 4 (fleeing a zombie), `work` 2, `death` 4 |
+  | `townsfolk_cloth` | the same anims and frame counts as `townsfolk`: a **cloth layer** drawn over the figure in the same cell, same frame, same anchor, in **light greys only** (it is tinted by `TOWN_TINTS` in the game, one tint per person), so skin, hair, boots and anything that must keep its colour belong to `townsfolk` and are never tinted; no children; the sick are paled by code on both layers |
 
   That is 35 frames per facing for `fighter`, 33 for `scout`, 33 each for `hunter` and `archer`, 26 for each zombie key (a decay + body). The last
   `death` frame matches the `body` sprite.
@@ -311,7 +313,7 @@ props, tiles and decals keep their one-image `keys` entries.
   file named), copies it into `art/frames/<key>/` under the same file names (replacing any frame of
   the same name, stand-ins included), then rebuilds the atlases from `art/frames/`.
 - **Atlases:** Phaser JSON-hash, `art/atlas/<group>.png` + `art/atlas/<group>.json`, one group per
-  approval unit: `fighter`, `scout`, `zombies_fresh`, `zombies_decayed`, `zombies_rotting` (three bodies each). The texture key is the group
+  approval unit: `fighter`, `scout`, `zombies_fresh`, `zombies_decayed`, `zombies_rotting` (three bodies each), `townsfolk` (the figure and its cloth layer, one atlas so both layers share frame names). The texture key is the group
   name; frame names are the names above. Frames are not trimmed, so the JSON `frame` rectangles are
   all 64 × 64 (128 × 128 on a 2× sheet). Re-running `npm run art:standins` or packing after a sheet's `scale` changes redraws its leftover stand-ins at the new size; a frame of the wrong size fails the pack with the file named.
 - **Status:** a figure's manifest `status` stays `placeholder` while any of its frames is a grey

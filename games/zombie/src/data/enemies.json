@@ -1,7 +1,7 @@
 {
   "zombie": {
-    "hp": 60,
-    "sight": { "radius": 3, "crouchRadius": 2 },
+    "hp": 50,
+    "sight": { "radius": 3, "crouchRadius": 2, "angle": 60 },
     "speed": { "wander": 0.8, "investigate": 1.2, "chase": 2.2 },
     "bite": { "damage": 15, "cooldown": 1 },
     "loseTrack": 5,

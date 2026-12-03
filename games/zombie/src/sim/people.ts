@@ -1,4 +1,5 @@
-// The People panel's rows (DESIGN §28 *Screen*): everyone, with their job, health and wounds. The named one each; the
+// The People panel's rows (DESIGN §28 *Screen*): everyone, with their job, health and wounds (a bite only once the
+// infirmary has found it). The named one each; the
 // unnamed townsfolk counted by job and health. Pure TypeScript, no Phaser.
 import { typeOf } from './build';
 import { woundLeft } from './defense';
@@ -42,6 +43,7 @@ function namedHealth(s: HutState, u: Survivor): string {
 export const namedRows = (s: HutState): NamedRow[] => s.survivors.map((u) => ({ name: SURVIVOR_NAME[u.kind], job: namedJob(s, u), health: namedHealth(s, u) }));
 
 function townJob(s: HutState, p: Townsperson): string {
+  if (s.tick < p.waitUntil) return 'Waiting apart (bite check)';
   if (p.post === BUILDERS || p.post === 'builder') return 'Builder';
   if (p.post === 'guard') return 'Guard, walls';
   const b = s.camp.buildings.find((x) => x.id === p.post);
@@ -50,7 +52,7 @@ function townJob(s: HutState, p: Townsperson): string {
 
 function townHealth(p: Townsperson): string {
   const body = p.sick ? (p.bed ? 'Sick, in bed' : 'Sick, no bed') : p.hp < defense.townHp ? 'Wounded' : 'Well';
-  return join(body, p.missed > 0 && 'hungry', p.cold && 'cold');
+  return join(body, p.missed > 0 && 'hungry', p.cold && 'cold', !!p.bitten?.found && 'bite found');
 }
 
 /** The townsfolk counted by job and health: builders first, then each workplace, then the idle. */

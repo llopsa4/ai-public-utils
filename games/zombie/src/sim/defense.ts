@@ -9,14 +9,17 @@
 import data from '../data/defense.json';
 import enemies from '../data/enemies.json';
 import { REPATH, reachableTiles, route } from './ai';
+import { afterBite } from './bitten';
 import { type BaseEvent, HERD_EDGES, type HerdEdge, addZombie } from './base';
-import { type Building, typeOf } from './build';
+import { type Building, inArea, typeOf } from './build';
 import { DAY_TICKS, FIRST_DAY, LIGHT_TICKS, WORK_TICKS, dayOf, nextWave, phaseOf } from './clock';
 import { damage, face } from './combat';
 import { type Difficulty, tuning } from './difficulty';
 import { COVER, FLOOR, type Grid, inBounds, isBlocked, setTile } from './grid';
 import type { HutState } from './hut';
+import { curfew, lawGuardHit, lawWoundDays } from './laws';
 import { leadBonus } from './leads';
+import type { Raid } from './raid';
 import type { Enemy } from './mission';
 import { addMorale, openInfirmaries, personKilled } from './morale';
 import { type Pt, nearestFree } from './path';
@@ -24,7 +27,7 @@ import { rngInt, rngNext } from './rng';
 import { spend } from './stock';
 import { TICK_HZ } from './time';
 import { type Townsperson, indoors } from './town';
-import { ADJACENT, dist, lineOfSight } from './vision';
+import { ADJACENT, dist, lineOfSight, seesPoint } from './vision';
 
 const R = data.roamers;
 const W = data.wave;
@@ -74,12 +77,16 @@ export interface Defense {
   wounds: Record<string, Wound>;
   /** Lost: every townsperson dead and every named survivor down. */
   fallen: boolean;
+  /** Raiders brought by an event (sim/raid.ts): the scouts or the raid; kept once over, for its note. */
+  raid: Raid | null;
+  /** Raids and scouts so far (their raiders' ids). */
+  raids: number;
 }
 
-export const createDefense = (quiet = false): Defense => ({ quiet, roamers: 0, wave: null, ready: {}, spent: 0, gathered: 0, shots: [], wounds: {}, fallen: false });
+export const createDefense = (quiet = false): Defense => ({ quiet, roamers: 0, wave: null, ready: {}, spent: 0, gathered: 0, shots: [], wounds: {}, fallen: false, raid: null, raids: 0 });
 
 const live = (e: Enemy): boolean => e.side === 'zombie' && e.hp > 0;
-const INWARD: Readonly<Record<HerdEdge, Pt>> = { north: [0, 1], south: [0, -1], west: [1, 0], east: [-1, 0] };
+export const INWARD: Readonly<Record<HerdEdge, Pt>> = { north: [0, 1], south: [0, -1], west: [1, 0], east: [-1, 0] };
 const OUTWARD_ANGLE: Readonly<Record<HerdEdge, number>> = { north: -Math.PI / 2, south: Math.PI / 2, west: Math.PI, east: 0 };
 
 // ---- Walls and gates ----
@@ -131,7 +138,7 @@ function stepWalls(s: HutState): void {
  * The tiles joined to the camp's middle by open ground, with walls and gates counted as open (they are chewed through):
  * a zombie entered there can reach the camp. Forest pockets the trees close off are left out.
  */
-function campReach(s: HutState): Uint8Array {
+export function campReach(s: HutState): Uint8Array {
   const g: Grid = { size: s.grid.size, tiles: s.grid.tiles.map((k) => (k === COVER ? FLOOR : k)) };
   const start = nearestFree(g, [Math.round(s.camp.area.x), Math.round(s.camp.area.y)], new Set());
   const has = new Uint8Array(g.size * g.size);
@@ -140,7 +147,7 @@ function campReach(s: HutState): Uint8Array {
 }
 
 /** A free tile on an edge's inset line near `along` (or a little deeper in) that reaches the camp, or null. */
-function edgeTile(s: HutState, reach: Uint8Array, side: HerdEdge, along: number, taken: Set<number>): Pt | null {
+export function edgeTile(s: HutState, reach: Uint8Array, side: HerdEdge, along: number, taken: Set<number>): Pt | null {
   const n = s.grid.size;
   for (let depth = R.inset; depth < R.inset + 10; depth++) {
     for (let i = 0; i < 16; i++) {
@@ -154,7 +161,7 @@ function edgeTile(s: HutState, reach: Uint8Array, side: HerdEdge, along: number,
   return null;
 }
 
-const takenTiles = (s: HutState): Set<number> => new Set(s.enemies.filter((e) => e.hp > 0).map((e) => Math.round(e.y) * s.grid.size + Math.round(e.x)));
+export const takenTiles = (s: HutState): Set<number> => new Set(s.enemies.filter((e) => e.hp > 0).map((e) => Math.round(e.y) * s.grid.size + Math.round(e.x)));
 
 // ---- Roamers ----
 
@@ -166,6 +173,11 @@ function stepRoamers(s: HutState): void {
   const t = s.tick - secs(R.firstSec);
   if (t < 0 || t % secs(R.everySec) !== 0) return;
   if (s.enemies.filter((e) => live(e) && e.id.startsWith('r')).length >= roamerCap(s.tick)) return;
+  addRoamer(s);
+}
+
+/** One roamer from a random edge, cap or not (an event can bring them too); none if the edge has no free tile. */
+export function addRoamer(s: HutState): void {
   const side = HERD_EDGES[rngInt(s.rng, 0, HERD_EDGES.length - 1)]!;
   const n = s.grid.size;
   const at = edgeTile(s, campReach(s), side, rngInt(s.rng, R.inset, n - 1 - R.inset), takenTiles(s));
@@ -270,19 +282,22 @@ export const herdSecondsAt = (s: HutState): number => (s.defense.wave ? Math.max
 
 /**
  * A zombie that is not chasing one of the named goes for the nearest townsperson outdoors it senses (its sight
- * radius, a clear line), and bites when beside them. Indoors (at home or in the shelter) nobody is seen.
+ * cone, a clear line), and bites when beside them. Indoors (at home or in the shelter) nobody is seen; under Curfew
+ * nobody but a guard is out beyond the camp after dusk, so nobody is bitten there.
  */
 function huntTownsfolk(s: HutState): void {
-  const sight = tuning(s.difficulty).zombieSight.radius;
+  const sight = tuning(s.difficulty).zombieSight;
   const bite = enemies.zombie.bite;
+  const kept = curfew(s) && phaseOf(s.tick) !== 'day';
   for (const e of s.enemies) {
     if (!live(e) || e.ai.mode === 'chase') continue;
     let prey: Townsperson | null = null;
     let bd = Infinity;
     for (const p of s.town.people) {
-      if (indoors(p)) continue;
+      if (indoors(p) || (kept && !p.guard && !inArea(s.camp, Math.round(p.x), Math.round(p.y)))) continue;
       const d = dist(e.x, e.y, p.x, p.y);
-      if (d <= sight && d < bd && lineOfSight(s.grid, e.x, e.y, p.x, p.y)) [prey, bd] = [p, d];
+      const v = { x: e.x, y: e.y, facing: e.facing, range: sight.radius, angle: sight.angle };
+      if (d < bd && seesPoint(s.grid, v, p.x, p.y)) [prey, bd] = [p, d];
     }
     if (!prey) continue;
     prey.lastFear = s.tick;
@@ -293,7 +308,10 @@ function huntTownsfolk(s: HutState): void {
       e.cooldown = secs(bite.cooldown);
       e.act = { kind: 'bite', tick: s.tick };
       prey.hp -= bite.damage;
-      if (prey.hp > 0) addMorale(s, data.woundMorale, s.tick);
+      if (prey.hp > 0) {
+        addMorale(s, data.woundMorale, s.tick);
+        afterBite(s, prey);
+      }
       else {
         s.decals.push({ x: Math.round(prey.x), y: Math.round(prey.y) });
         personKilled(s, prey.id, s.tick);
@@ -376,12 +394,12 @@ function postGuards(s: HutState): void {
 /** Cass leading a watchtower (in camp, not down) steadies every guard's aim. */
 const captainAim = (s: HutState): number => (towers(s).captain ? G.captainHit : 0);
 
-/** The nearest living zombie within `range` of a guard and in clear sight of them. */
+/** The nearest living zombie or raider within `range` of a guard and in clear sight of them. */
 function targetOf(s: HutState, p: Townsperson, range: number): Enemy | null {
   let best: Enemy | null = null;
   let bd = Infinity;
   for (const e of s.enemies) {
-    if (!live(e)) continue;
+    if (e.hp <= 0) continue;
     const d = dist(p.x, p.y, e.x, e.y);
     if (d <= range && d < bd && lineOfSight(s.grid, p.x, p.y, e.x, e.y)) [best, bd] = [e, d];
   }
@@ -389,11 +407,11 @@ function targetOf(s: HutState, p: Townsperson, range: number): Enemy | null {
 }
 
 /**
- * Each guard at their post fires a pooled arrow at the nearest zombie in range (a watchtower reaches further); with
- * none left they strike a zombie beside them.
+ * Each guard at their post fires a pooled arrow at the nearest zombie or raider in range (a watchtower reaches
+ * further); with none left they strike one beside them.
  */
 function stepGuards(s: HutState, tower: Set<string>): void {
-  const hit = G.hit + captainAim(s);
+  const hit = G.hit + captainAim(s) + lawGuardHit(s);
   for (const p of s.town.people) {
     if (!p.guard || p.sick || p.task !== 'work' || s.tick < (s.defense.ready[p.id] ?? 0)) continue;
     if (s.arrows > 0) {
@@ -430,7 +448,8 @@ function stepWounds(s: HutState): void {
 
 /** Dawns a named survivor stays down from now: shorter in a staffed infirmary, a day less with a medicine. */
 function woundDays(s: HutState): number {
-  const days = (openInfirmaries(s).length > 0 ? data.wound.bedDays : data.wound.noBedDays) + tuning(s.difficulty).hut.woundDays;
+  const bed = openInfirmaries(s).length > 0;
+  const days = (bed ? data.wound.bedDays + lawWoundDays(s) : data.wound.noBedDays) + tuning(s.difficulty).hut.woundDays;
   return Math.max(1, days - (spend(s, 'medicine', 1) ? data.wound.medicineDays : 0));
 }
 

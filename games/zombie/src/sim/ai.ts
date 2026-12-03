@@ -30,6 +30,11 @@ export interface AiState {
   shutOut?: number;
   /** Raider only: shut out long enough, it is on its way to break something down (sim/base.ts). */
   breaking?: boolean;
+  /**
+   * Raider only, at Ray's hut (sim/raid.ts): the spot it makes for instead of the nearest survivor (the stores, its
+   * post at the camp's edge, its way out). It only shoots a survivor in gun range and does not chase one.
+   */
+  aim?: Pt;
   /** Zombie only: its last sighting was a squatter, not a survivor (DESIGN §26); the music ignores such a chase. */
   prey?: 'human';
 }
@@ -111,15 +116,15 @@ export function route(g: Grid, u: { x: number; y: number }, to: readonly [number
 }
 
 /**
- * What an enemy looks with. A human has a cone. A zombie has no cone (DESIGN §7): it senses all
- * round within `sight.radius` tiles, or `sight.crouchRadius` when the target is crouched or crawling, on the
- * scene's difficulty.
+ * What an enemy looks with. A human has a long cone. A zombie has a short, narrow one (DESIGN §7, §29): it sees
+ * only ahead, within `sight.radius` tiles, or `sight.crouchRadius` when the target is crouched or crawling, on the
+ * scene's difficulty; nothing beside it or behind it is seen.
  */
 export function enemyViewer(e: Enemy, target?: Mode, difficulty?: Difficulty): Viewer {
   if (e.side === 'zombie') {
     const sight = tuning(difficulty).zombieSight; // the level's zombie sight (DESIGN §21)
     const range = target !== undefined && isLow(target) ? sight.crouchRadius : sight.radius;
-    return { x: e.x, y: e.y, facing: e.facing, range, angle: 360 };
+    return { x: e.x, y: e.y, facing: e.facing, range, angle: sight.angle };
   }
   return { x: e.x, y: e.y, facing: e.facing, range: H.vision.range, angle: H.vision.angle };
 }
@@ -469,29 +474,30 @@ function stepAssault(s: MissionState, e: Enemy): void {
     fire(s, e, GUN, z);
     return;
   }
-  const t = seen ?? nearestSurvivor(s, e);
-  if (!t) {
+  const t = ai.aim ? undefined : (seen ?? nearestSurvivor(s, e));
+  const goal: Pt | undefined = t ? [t.x, t.y] : ai.aim;
+  if (!goal) {
     e.path = [];
     return;
   }
-  ai.target = t.id;
+  if (t) ai.target = t.id;
   // shut out, it re-plans on the clock only: a failed search covers the whole map
   if (s.tick % REPATH === 0 || (e.path.length === 0 && ai.shutOut === undefined)) {
-    const p = route(s.grid, e, [t.x, t.y]);
+    const p = route(s.grid, e, goal);
     const here: Pt = [Math.round(e.x), Math.round(e.y)];
-    if (p.length > 0 || sameTile(here, [Math.round(t.x), Math.round(t.y)])) {
+    if (p.length > 0 || sameTile(here, [Math.round(goal[0]), Math.round(goal[1])])) {
       e.path = p;
       delete ai.shutOut;
       delete ai.breaking;
     } else {
       ai.shutOut ??= s.tick;
       if (!ai.breaking) {
-        const stand = nearestReachable(s.grid, here, [t.x, t.y]);
+        const stand = nearestReachable(s.grid, here, goal);
         e.path = stand && !sameTile(here, stand) ? (findPath(s.grid, here, stand) ?? []) : [];
       }
     }
   }
-  if (walkPath(s.grid, e, H.speed.assault) === 0 && !ai.breaking) face(e, t.x, t.y);
+  if (walkPath(s.grid, e, H.speed.assault) === 0 && !ai.breaking) face(e, goal[0], goal[1]);
 }
 
 function patrol(s: MissionState, e: Enemy): void {

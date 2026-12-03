@@ -8,7 +8,7 @@ import { activeWeapon, cooldownOf, weapon } from '../src/sim/combat';
 import { buttonAction } from '../src/sim/keymap';
 import { type MissionSpec, type Survivor, createMission, orderAttack, orderHold, orderMove, stepMission } from '../src/sim/mission';
 import { TICK_HZ } from '../src/sim/time';
-import { trackedEnemies } from '../src/sim/traits';
+import { trackedEnemies, traitLine } from '../src/sim/traits';
 
 // Z80: Ray's and June's bow (DESIGN §5 *Bow*), arrows on the map, Hold bow-first (§13), Quick draw and Tracker.
 
@@ -42,23 +42,60 @@ test('a bow shot hits at range 7, makes no noise, spends an arrow and leaves it 
   orderAttack(s, ['r'], 'z');
   stepMission(s);
   const z = s.enemies[0]!;
-  assert.equal(z.hp, 60 - 30);
+  assert.equal(z.hp, 50 - 30);
   assert.equal(ray(s).arrows, 7);
   assert.deepEqual(s.looseArrows.map((a) => [a.x, a.y, a.owner]), [[12, 10, 'r']]);
   assert.equal(ray(s).act?.kind, 'bow_shot');
   assert.deepEqual(ray(s).act?.at, [12, 10]);
   assert.ok(!s.noises.some((n) => n.kind === 'shot' && n.radius > 0), 'silent');
   for (let i = 0; i < 20; i++) stepMission(s);
-  assert.equal(z.hp, 0, 'two hits kill a 60 HP zombie');
+  assert.equal(z.hp, 0, 'two hits kill a 50 HP zombie');
   assert.equal(ray(s).arrows, 6);
 });
 
-test('out of range (9 tiles) the archer walks closer before shooting', () => {
-  const s = mission({ enemies: [{ id: 'z', kind: 'zombie', x: 14, y: 10 }] });
+test('out of range (11 tiles) the archer walks closer before shooting', () => {
+  const s = mission({ enemies: [{ id: 'z', kind: 'zombie', x: 16, y: 10 }] });
   orderAttack(s, ['r'], 'z');
   stepMission(s);
-  assert.equal(s.enemies[0]!.hp, 60);
+  assert.equal(s.enemies[0]!.hp, 50);
   assert.equal(ray(s).arrows, 8);
+});
+
+test('Z138: Ray\'s bow reaches 10 tiles, June\'s 8; Ray sees 9, June 7', () => {
+  assert.equal(weapon('bow', 'hunter').range, 10);
+  assert.equal(weapon('bow', 'archer').range, 8);
+  assert.equal(weapon('bow').range, 8, 'the shared entry is unchanged');
+  assert.equal(weapon('pistol', 'hunter').range, 6, 'only the bow is per survivor');
+  assert.equal(chars.hunter.vision.range, 9);
+  assert.equal(chars.archer.vision.range, 7);
+  const spec = (kind: 'hunter' | 'archer') => ({ survivors: [{ id: 'r', kind, x: 5, y: 10 }], enemies: [{ id: 'z', kind: 'zombie' as const, x: 15, y: 10 }] });
+  const a = mission(spec('hunter'));
+  orderAttack(a, ['r'], 'z');
+  stepMission(a);
+  assert.equal(a.enemies[0]!.hp, 20, 'Ray hits at 10');
+  const b = mission(spec('archer'));
+  orderAttack(b, ['r'], 'z');
+  stepMission(b);
+  assert.equal(b.enemies[0]!.hp, 50, 'June does not');
+  const c = mission({ survivors: [{ id: 'r', kind: 'archer', x: 5, y: 10 }], enemies: [{ id: 'z', kind: 'zombie', x: 13, y: 10 }] });
+  orderAttack(c, ['r'], 'z');
+  stepMission(c);
+  assert.equal(c.enemies[0]!.hp, 50 - 30, 'June hits at 8');
+});
+
+test('Z138: Ray\'s Hold fires at an enemy 9 tiles off, June\'s Hold does not see one at 8', () => {
+  const ray9 = mission({ enemies: [{ id: 'z', kind: 'zombie', x: 14, y: 10 }] });
+  orderHold(ray9, 'r', [14, 10]);
+  stepMission(ray9);
+  assert.equal(ray9.enemies[0]!.hp, 20, 'Ray holds and shoots at 9');
+  const june8 = mission({ survivors: [{ id: 'r', kind: 'archer', x: 5, y: 10 }], enemies: [{ id: 'z', kind: 'zombie', x: 13, y: 10 }] });
+  orderHold(june8, 'r', [13, 10]);
+  stepMission(june8);
+  assert.equal(june8.enemies[0]!.hp, 50, 'June sees only 7');
+});
+
+test('Z138: Ray\'s trait line names his bow reach', () => {
+  assert.match(traitLine('Ray'), /bow reaches 10 tiles/);
 });
 
 test('walking over an arrow puts it back in its owner\'s quiver; anyone can pick it up', () => {
@@ -99,7 +136,7 @@ test('Hold shoots the bow at an enemy in the cone, silently, without Free fire',
   const s = mission();
   orderHold(s, 'r', [12, 10]);
   stepMission(s);
-  assert.equal(s.enemies[0]!.hp, 30);
+  assert.equal(s.enemies[0]!.hp, 20);
   assert.equal(ray(s).act?.kind, 'bow_shot');
   assert.ok(!s.noises.some((n) => n.kind === 'shot' && n.radius > 0));
 });
@@ -110,10 +147,10 @@ test('Hold with no arrows: melee when adjacent, the pistol only with Free fire',
   r.arrows = 0;
   orderHold(s, 'r', [9, 10]);
   stepMission(s);
-  assert.equal(s.enemies[0]!.hp, 60, 'not adjacent, no Free fire: waits');
+  assert.equal(s.enemies[0]!.hp, 50, 'not adjacent, no Free fire: waits');
   r.freeFire = true;
   stepMission(s);
-  assert.equal(s.enemies[0]!.hp, 60 - 25, 'Free fire: the pistol');
+  assert.equal(s.enemies[0]!.hp, 50 - 25, 'Free fire: the pistol');
   assert.equal(r.act?.kind, 'shot');
 });
 

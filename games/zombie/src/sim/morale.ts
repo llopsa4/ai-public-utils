@@ -3,10 +3,12 @@
 // and deaths and people leaving cost it; low morale slows the work and makes townsfolk leave in the night, and 0 loses
 // the game. Townsfolk fall sick from two days without food or a cold night; the sick cannot work and rest in a staffed
 // infirmary's beds (faster with a medicine) or at home, where they can die. The named feel hunger and cold through
-// morale only for now, and bites wait for Milestone 2. Pure TypeScript, no Phaser. Numbers in `data/morale.json`.
+// morale only for now; bites are in sim/bitten.ts. Signed laws (sim/laws.ts) change what a death costs, whether the
+// hidden Bitten dead rise and how long the sick stay in bed. Pure TypeScript, no Phaser. Numbers in `data/morale.json`.
 import data from '../data/morale.json';
 import { type Building, standAt, typeOf } from './build';
 import { tuning } from './difficulty';
+import { deadRise, lawDeath, lawSickDays } from './laws';
 import { amount, spend } from './stock';
 import type { Townsperson } from './town';
 import type { Keeper, UpkeepReport } from './upkeep';
@@ -21,6 +23,8 @@ export interface CareReport {
   died: number;
   /** Townsfolk killed by zombies (sim/defense.ts). */
   killed: number;
+  /** Bitten townsfolk who turned into zombies (sim/bitten.ts). */
+  turned: number;
   left: number;
   /** Medicines used. */
   medicine: number;
@@ -46,7 +50,7 @@ export const createCare = (morale: number): Care => ({ last: null, morning: mora
 
 /** This tick's report, started fresh unless one was already begun on the same tick. */
 function reportAt(s: Carer, tick: number): CareReport {
-  if (s.care.last?.tick !== tick) s.care.last = { tick, delta: 0, fellSick: 0, recovered: 0, died: 0, killed: 0, left: 0, medicine: 0 };
+  if (s.care.last?.tick !== tick) s.care.last = { tick, delta: 0, fellSick: 0, recovered: 0, died: 0, killed: 0, turned: 0, left: 0, medicine: 0 };
   return s.care.last;
 }
 
@@ -82,14 +86,35 @@ export function removePerson(s: Keeper, id: string): void {
   for (const b of s.camp.buildings) b.workers = b.workers.filter((x) => x !== id);
 }
 
-/** A townsperson killed (sim/defense.ts): gone, and morale pays for it. */
-export function personKilled(s: Carer, id: string, tick: number): void {
+/** What a death costs in morale, after the laws (Burn the dead, Burial ground). */
+export const deathCost = (s: Carer): number => lawDeath(s, data.death);
+
+/**
+ * A townsperson died (killed or of sickness): gone, morale pays, and one with a hidden bite leaves a grave that rises
+ * when night falls (sim/lawDays.ts) unless the dead are burnt.
+ */
+function personDied(s: Carer, id: string, tick: number): void {
+  const p = s.town.people.find((q) => q.id === id);
+  if (p?.bitten && !p.bitten.found && s.laws && deadRise(s)) s.laws.graves.push([Math.round(p.x), Math.round(p.y)]);
   removePerson(s, id);
-  reportAt(s, tick).killed++;
-  addMorale(s, data.death, tick);
+  addMorale(s, deathCost(s), tick);
 }
 
-function fallSick(s: Carer, p: Townsperson, cause: 'cold' | 'hunger', tick: number): void {
+/** A townsperson killed (sim/defense.ts): gone, and morale pays for it. */
+export function personKilled(s: Carer, id: string, tick: number): void {
+  reportAt(s, tick).killed++;
+  personDied(s, id, tick);
+}
+
+/** A Bitten townsperson turned into a zombie (sim/bitten.ts): gone, and morale pays for it as for a death. */
+export function personTurned(s: Carer, id: string, tick: number): void {
+  removePerson(s, id);
+  reportAt(s, tick).turned++;
+  addMorale(s, deathCost(s), tick);
+}
+
+/** A townsperson falls sick (cold, hunger, overwork under Long shifts, or an event's choice). */
+export function fallSick(s: Carer, p: Townsperson, cause: NonNullable<Townsperson['sick']>['cause'], tick: number): void {
   p.sick = { since: tick, cause, bedDays: 0, untreated: 0, medicine: false };
   reportAt(s, tick).fellSick++;
 }
@@ -145,15 +170,14 @@ export function atDawn(s: Carer, tick: number): CareReport {
         ill.medicine = true;
         r.medicine++;
       }
-      if (ill.bedDays >= (ill.medicine ? data.sick.medicineDays : data.sick.bedDays)) {
+      if (ill.bedDays >= (ill.medicine ? data.sick.medicineDays : data.sick.bedDays) + lawSickDays(s)) {
         p.sick = null;
         p.bed = null;
         r.recovered++;
       }
     } else if (++ill.untreated >= data.sick.dieAfterDays) {
-      removePerson(s, p.id);
       r.died++;
-      addMorale(s, data.death, tick);
+      personDied(s, p.id, tick);
     }
   }
   for (const p of s.town.people) p.coldNights = p.cold ? p.coldNights + 1 : 0;

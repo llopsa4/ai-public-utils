@@ -174,3 +174,25 @@ test('the hut saves at dawn; save and quit resumes once, exactly; a loss retries
   expect(await tick()).toBeGreaterThanOrEqual(6000);
   expect(errors).toEqual([]);
 });
+
+test('the hut runs to the dawn after night 23, saves it, and ends on "To be continued" back at the menu', async ({ page }) => {
+  test.setTimeout(600_000);
+  const errors = watchErrors(page);
+  await continueFrom(page, { ...base, stage: 'hut', scrap: 21, ammo: 13 });
+  await page.waitForTimeout(3500); // the card and the fade-in
+  const dawnAfterNight23 = 8 * 6000; // day 16 starts at tick 0; day 24 starts 8 days in (DESIGN §28 *Build order*)
+  // a debug jump to late on night 23 (PLAN H15): an unattended camp would not live eight days
+  // the jump lands past day 23's event time: that day's event is marked as done so it does not open (H18)
+  await page.evaluate((t) => {
+    window.dw!.state.tick = t;
+    Object.assign((window.dw!.state as unknown as { incidents: object }).incidents, { day: 23, fired: true });
+  }, dawnAfterNight23 - 600);
+  await page.evaluate(() => window.dw!.step(599));
+  expect(await page.evaluate(() => (window.dw!.state as { status?: string }).status)).toBe('playing');
+  expect(await page.evaluate(() => window.dw!.state.tick)).toBe(dawnAfterNight23 - 1);
+  expect(await active(page, 'Base')).toBe(true);
+  await page.evaluate(() => window.dw!.step(1));
+  await page.waitForFunction(() => (window as unknown as { dwGame: Game }).dwGame.scene.isActive('Menu'), null, { timeout: 30_000 });
+  expect(await saved(page)).toMatchObject({ stage: 'hut', checkpoint: { tick: dawnAfterNight23 } }); // the dawn after night 23 is kept
+  expect(errors).toEqual([]);
+});

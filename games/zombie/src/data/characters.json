@@ -30,12 +30,13 @@
     "speed": { "run": 6.5, "walk": 3, "crouch": 2.2, "crawl": 0.8 },
     "primary": "pistol",
     "weapons": ["pistol", "club"],
-    "lure": { "range": 8, "radius": 6, "cooldown": 10 }
+    "lure": { "range": 8, "radius": 6 }
   },
   "hunter": {
     "hp": 110,
-    "vision": { "range": 7, "angle": 90 },
+    "vision": { "range": 9, "angle": 90 },
     "speed": { "run": 5, "walk": 3, "crouch": 1.5, "crawl": 0.8 },
+    "bowRange": 10,
     "primary": "bow",
     "weapons": ["bow", "pistol", "hatchet"],
     "tracker": { "radius": 6 }
@@ -44,6 +45,7 @@
     "hp": 90,
     "vision": { "range": 7, "angle": 90 },
     "speed": { "run": 5.5, "walk": 3, "crouch": 2, "crawl": 0.8 },
+    "bowRange": 8,
     "primary": "bow",
     "weapons": ["bow", "pistol", "warclub"],
     "quickDraw": { "bowCooldown": 0.75 }

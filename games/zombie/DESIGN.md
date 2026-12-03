@@ -11,9 +11,8 @@ pan, wheel zoom). Static files on GitHub Pages.
 **Mouse** (2026-11-23, replaces right-click orders): left-click both selects and orders. With a
 survivor selected, left-click on a survivor selects them instead, on a zombie or enemy attacks, on
 an object (stove, crate, broken door or window) uses it, and on the ground walks. A drag
-box-selects. A **double left-click** on the ground runs (§14): the first click orders a walk at
-once and a second click within ~300 ms near the same spot upgrades it to a run, so walking has no
-delay. Double-clicking a survivor only selects them. **Right-click** gives no orders; it only
+box-selects. Holding **Ctrl** (the rebindable `run` action) while clicking makes the order run (§29
+*Run*); the double-click no longer runs, so a double-click on the ground only walks. **Right-click** gives no orders; it only
 cancels a pending command or targeting mode (V, L, B, T, X). The cursor shows what a click will do
 (select, attack, use, move): browser CSS cursors first, cursor art from Codex later.
 
@@ -133,11 +132,11 @@ down hard ("too loud").
 
 ## §7 Enemies
 - **Humans:** long vision cones, patrol routes, notice bodies, raise alarms that call other humans.
-- **Zombies** (revised 2026-11-23): **no vision cone.** They wander and walk to any noise that
-  reaches them (shots, running, lures, traps); noise draws more zombies. They see a survivor only
-  close by: 3 tiles in every direction (2 if the survivor is crouched or crawling), with clear line
-  of sight; a survivor in a bush is hidden unless adjacent. Seen → chase; lose track after 5 s.
-  A faint grey circle shows each zombie's sight radius. **Reach** (2026-11-24, looks only): a walking
+- **Zombies** (revised 2026-12-02, §29): a **short, narrow cone** straight ahead: **3 tiles, 60° wide**
+  (2 tiles if the survivor is crouched or crawling; Easy 2 / 1), with clear line of sight; beside and behind a
+  zombie nothing is seen. They wander and walk to any noise that
+  reaches them (shots, running, lures, traps); noise draws more zombies. A survivor in a bush is hidden unless
+  adjacent. Seen → chase; lose track after 5 s. A faint grey cone shows what each zombie sees. **Reach** (2026-11-24, looks only): a walking
   zombie that is not chasing raises both arms forward within 2 tiles of what it goes for (a survivor,
   its noise spot, or a barricade or fixed opening it heads in to chew); a chaser lurches arms-out
   anyway; a standing one keeps its arms down. Decay level (fresh, decayed, rotting) is looks only.
@@ -237,7 +236,7 @@ Hold cone stays visible for as long as the Hold lasts. Zombie cones are unchange
 crouched figure aiming a pistol, with a pale cone fanning out in front (Codex, UI-kit style).
 
 ## §14 Movement states
-Four separate states, each with its own animation (art/STYLE.md): **run** (double left-click, §1;
+Four separate states, each with its own animation (art/STYLE.md): **run** (hold Ctrl and click, §29;
 in every scene, Intro and Base 1 included, 2026-11-23; Shift-click no longer runs), **walk**
 (default), **crouch walk** (`C` toggles) and **crawl** (`C` cycles walk → crouch → crawl → walk).
 Starting values, tuned in the playtest:
@@ -601,7 +600,8 @@ resources and allies. Numbers below are starting values tuned by playing (no bal
   and Give are not used at the hut (the code stays, unused).
 - **Winter:** late autumn into winter; nights get colder (drizzle to sleet to snow, §20). Each
   occupied home and the fire pit burn wood at night; without it people get cold, fall sick and
-  lose morale. Night 30 is the coldest. No heat zones.
+  lose morale. Night 30 is the coldest. No heat zones. **First snow on day 23** (user, 2026-12-01): from
+  then on the camp's ground shows snow (art keys from W1).
 - **Morale:** one meter. Hunger, cold, sickness, deaths and decisions move it. Low morale slows work
   and makes people leave at night; **0 loses the game**.
 - **Sick and Bitten:** **sick** people (cold, hunger, overwork) cannot work and recover in an
@@ -699,3 +699,76 @@ resources and allies. Numbers below are starting values tuned by playing (no bal
   night 23, then a "To be continued" card); Milestone 3 (map board, downed and carrying,
   the first 2 locations); Milestone 4+ (days 20–30, story missions, the radio mast, the endings,
   the rest of the events and locations).
+
+## §29 Playtest changes (user, grilled 2026-12-02)
+
+From the user's Intro → Base 1 playtest. Where an earlier section disagrees, this one wins
+(§5, §12, §13, §14, §17, §19, §23 and §27 are affected). Rows Z135–Z151, K7, A26, T8.
+
+- **Intro freeze:** a frozen step shows every figure still (no flicker between two walk frames).
+- **Zombie senses:** zombies see only inside their cone; the close all-round sight (3 tiles, 2 low;
+  Easy 2 / 1) is gone for everyone. The cone is **60° wide** with the same range (user, 2026-12-02);
+  townsfolk are seen only inside it too. Cass's edge is silent movement (§5).
+- **Gun:** a zombie has **50 HP** (was 60), so two gunshots or two arrows kill one. The Intro gun-step
+  zombie keeps its 25.
+- **Run:** hold **Ctrl** and click to run, for every order (move, attack, takedown, open, lure, finish,
+  fix, cook, traps). The double-click is gone. `run` is a rebindable action (Keys page, Help).
+- **Hold and Free fire:** Free fire is removed (action, Z key, button, Help). Hold uses a ranged weapon
+  (gun or bow) by default, and melee only when out of rounds or arrows, or when the player picked a
+  melee weapon or the group Melee action. The Intro's hold step is Eli's, with the gun.
+- **Group bar:** with one survivor selected the bar is as before. With several, it shows group
+  actions: **Melee** and **Ranged** (arm one, then click an enemy or Hold; each survivor uses their
+  own weapon of that kind), Hold, stance, and any ability every selected survivor has (for example
+  Fix and the traps). New icons `icon_bar_melee`, `icon_bar_ranged`.
+- **Cooldowns:** a weapon still recovering shows a dark sweep clock over its button, shrinking
+  clockwise until it is ready; any later timed ability uses the same sweep. Bond keeps its "used" look.
+- **Lure:** no cooldown; one lure at a time (a new lure cancels the last).
+- **Eli's Stick:** the club becomes a **Stick**, a rough knobbly branch (same damage and speed).
+  A baseball bat is a weapon idea for later.
+- **Ray's bow:** bow range is per archer: Ray 10, June 8; Ray's vision 9 (June 7).
+- **Ray and June's Bond, "Covering fire":** Base 1 only, once per scene (key J, the Bond icon): for
+  10 s both archers shoot at double speed and never miss what they can see. Its line needs approval.
+- **Top bar hover:** each counter shows its name and one line on what it is for; in the hut also its
+  cap and today's change. The user approves the lines.
+- **Show usable things:** while **Z** is held (rebindable), or the mouse is held on a HUD button
+  beside Help, every usable object in view gets the hover outline: crates, openings to fix, the
+  stove, the bunker door and intercom, bodies to Finish, hut buildings and sites. Nothing under fog.
+  New icon `icon_hud_interact`.
+- **Minimap:** in every playable scene (Intro, Mission 1, Mission 2, Base 1, Base 2, the hut), bottom
+  right, about 160 px: terrain, walls and buildings, survivors as coloured dots, only the enemies a
+  survivor sees now, and a white frame for the camera. Left click or drag moves the camera; right
+  click walks the selected survivors there (Ctrl runs). The minimap **and the action bar** hide during
+  cutscenes and dialogue. Its frame is a grey stand-in until Codex draws it.
+- **Doors:** a fixed door is a real door: survivors walk through it (it stays shut while a zombie is
+  next to it), and zombies must chew it. Windows and barricades stay solid. The same goes for Base 2's
+  doors and the hut's gates.
+- **Base 1 prep, no timer:** the objective line walks five steps: fix the door, fix both windows,
+  build a barricade, set a trap, everyone inside the house. When the fifth is met, the herd warning
+  plays and the herd arrives 60 s later. Roamers come as before. The user approves the lines.
+- **Voice:** Cass speaks short but natural (whole sentences, contractions, a joining word now and
+  then, not chains of fragments); Ray keeps his clipped, measured way. Every Cass line is rewritten
+  and approved, including the Intro's "send word" line (Cass and Eli are alone there).
+
+## §30 Debug panel (user, grilled 2026-12-02)
+
+A friendly panel for testing, opened with `,` and only present with `?debug` in the URL. It ships in
+the live build behind that flag (its code is a separate chunk, loaded only then). It is a dev tool: it
+never writes the player's save.
+
+- **Stages:** stage 1 is a testing shortcut (below). A fuller sandbox (god mode, invisibility, editing
+  enemies and survivors live, win or lose now) is a later stage and is not planned yet.
+- **Drawn in HTML,** on top of the canvas, in its own module. This is a deliberate exception to
+  "everything is Phaser-drawn", because a dev tool needs number boxes and dropdowns. Typing in a field
+  fires no game key. `,` opens and closes it.
+- **Pause while open:** a checkbox, on by default. The play scenes pause while the panel is open.
+- **Scene jump:** Intro, Mission 1, Base 1, Mission 2, Base 2 and the hut. Each starts from a fresh
+  default state for that stage, held in memory only. A jump never calls `saveCampaign` and never
+  writes the real localStorage save.
+- **Skip dialogs:** a toggle. It skips story dialogue, mission `say` lines and the tutorial and guide
+  prompts. Incidents auto-resolve with their first choice. Debrief and Pause stay.
+- **Zombies:** buttons to spawn N zombies near the squad and to kill all zombies, and a difficulty
+  selector (the level the sim reads live). No per-scene herd, roamer or wave number settings.
+- **Other actions:** resources (food, scrap, ammo, wood, medicine, morale), a time jump (set the day
+  and hour, or step N ticks), survivors (heal all, revive the dead, add one by id).
+- **Memory:** the panel's settings live in `sessionStorage` under their own key, so they survive scene
+  jumps and reloads and reset when the tab closes.

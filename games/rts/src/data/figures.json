@@ -1,0 +1,39 @@
+{
+  "lod": {
+    "fullZoom": 0.9,
+    "midZoom": 0.55,
+    "cullMargin": 24
+  },
+  "variants": [
+    {
+      "name": "walker",
+      "size": { "head": 5, "shoulderW": 17, "shoulderD": 8, "armLen": 11, "armW": 3.5, "footLen": 6.5, "footW": 3.5, "footSpread": 3.5 },
+      "tone": { "skin": "#9a9d98", "body": "#6f726e", "feet": "#4a4c4a" },
+      "gait": {
+        "walkSpeed": 22, "runRatio": 2.2, "stride": 22, "runStride": 1.5,
+        "footSwing": 4.5, "armSwing": 1.5, "armReach": 0.8, "armInward": 0.12,
+        "sway": 1.2, "twist": 0.12, "headForward": 2.5, "irregularity": 0.15, "idleRate": 1.2
+      }
+    },
+    {
+      "name": "shambler",
+      "size": { "head": 5.5, "shoulderW": 19, "shoulderD": 9, "armLen": 11.5, "armW": 4, "footLen": 7, "footW": 4, "footSpread": 4 },
+      "tone": { "skin": "#8c8f8a", "body": "#5e615d", "feet": "#3f413f" },
+      "gait": {
+        "walkSpeed": 13, "runRatio": 1.6, "stride": 18, "runStride": 1.3,
+        "footSwing": 3.5, "armSwing": 1, "armReach": 0.4, "armInward": 0.05,
+        "sway": 1.8, "twist": 0.18, "headForward": 3.5, "irregularity": 0.55, "idleRate": 0.8
+      }
+    },
+    {
+      "name": "runner",
+      "size": { "head": 4.5, "shoulderW": 15, "shoulderD": 7, "armLen": 10.5, "armW": 3, "footLen": 6, "footW": 3, "footSpread": 3 },
+      "tone": { "skin": "#a6a9a4", "body": "#7c7f7b", "feet": "#525452" },
+      "gait": {
+        "walkSpeed": 38, "runRatio": 1.8, "stride": 30, "runStride": 1.6,
+        "footSwing": 5.5, "armSwing": 2, "armReach": 0.9, "armInward": 0.18,
+        "sway": 0.8, "twist": 0.1, "headForward": 2, "irregularity": 0.05, "idleRate": 1.6
+      }
+    }
+  ]
+}

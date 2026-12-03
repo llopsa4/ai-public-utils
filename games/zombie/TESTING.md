@@ -25,6 +25,11 @@
   Base 1 resumes at the checkpoint, no dialogue, no console errors. Roamers (`r…`) are removed between
   step chunks so the idle survivors live to the herd; the live frame loop also ticks, so ticks are checked
   with `>=` and small windows, never exact values.
+- **Hut events** (H18): from day 18 an event opens each day and the hut's sim stands still until it is answered. A unit
+  test or e2e that runs the hut past day 18 for other rules marks the pool met (`s.incidents.seen` = every pool id) or
+  marks the day's event done (`incidents.day`, `fired`); `tests/events.test.ts` covers the events themselves.
+- **Hut raids** (H20): `tests/raid.test.ts` starts raids and scouts with `startRaid` on day 17 (before any event) in a
+  quiet hut; to watch raiders reach the stores untouched it sets the named to 0 HP with a wound, so nobody fights them.
 - **Story e2e** (`tests/e2e/story.spec.ts`, Z100, H3): a Base 1 win (status and `win` event set through `dw`) saves
   `mission2` at once, then the talk, debrief and `base1Why` lead into Mission 2; a seeded `base2` save (v3) starts
   Base 2 with its stock and Theo on his saved tile, the wave 2 checkpoint lands in the save and a reload + Continue

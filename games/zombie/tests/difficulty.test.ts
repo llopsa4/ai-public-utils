@@ -54,7 +54,7 @@ test('zombie sight follows the scene level: Easy sees 2 tiles standing, 1 crouch
     createMission({
       map: Array.from({ length: 24 }, () => '.'.repeat(24)),
       survivors: [{ id: 'f', kind: 'fighter', x: 10, y: 12 }],
-      enemies: [{ id: 'z', kind: 'zombie', x: 13, y: 12, facing: [1, 0] }],
+      enemies: [{ id: 'z', kind: 'zombie', x: 13, y: 12, facing: [-1, 0] }], // looking at the survivor
       difficulty: d,
     });
   const n = mk('normal');

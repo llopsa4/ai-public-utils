@@ -21,7 +21,7 @@ export interface Tuning {
   herd: number;
   hungerSeconds: number;
   roamers: { start: number; max: number };
-  zombieSight: { radius: number; crouchRadius: number };
+  zombieSight: { radius: number; crouchRadius: number; angle: number };
   hut: HutTuning;
 }
 
@@ -45,7 +45,7 @@ interface Override {
   herd?: number;
   hungerSeconds?: number;
   roamers?: { start: number; max: number };
-  zombieSight?: { radius: number; crouchRadius: number };
+  zombieSight?: { radius: number; crouchRadius: number; angle: number };
 }
 
 const NORMAL: Tuning = {

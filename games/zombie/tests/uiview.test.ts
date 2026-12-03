@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { uiItem } from '../src/render/ui';
-import { ammoCount, barIcon, buttonFrame, layoutCounters, lootCounters, plainName, tooltipBox, tooltipText } from '../src/render/uiview';
+import { ammoCount, barIcon, buttonFrame, counterTip, layoutCounters, lootCounters, plainName, stockDetail, tooltipBox, tooltipText } from '../src/render/uiview';
 
 test('barIcon: every action bar button id the game builds has an icon item', () => {
   const ids = ['weapon:knife', 'weapon:pistol', 'weapon:club', 'weapon:hatchet', 'weapon:warclub', 'weapon:bow', 'takedown', 'carry', 'lure', 'hold', 'freefire', 'crouch', 'eat', 'give', 'fix', 'cook', 'build', 'spike', 'can'];
@@ -63,6 +63,15 @@ test('lootCounters: a fixed order, missing counters left out, every icon is a re
   assert.ok(uiItem('icon_hud_squatter'));
   assert.equal(lootCounters({ ammo: 1, herd: '' }).length, 1);
   for (const c of [...m, ...base]) assert.ok(c.icon && uiItem(c.icon), String(c.icon));
+});
+
+test('counter tips (Z141): every counter has a name and a line; the hut adds stock, cap and change', () => {
+  const all = lootCounters({ ammo: 3, food: 4, scrap: 5, crates: { opened: 1, total: 4 }, zombies: 2, squatters: 1, herd: 'Herd in 3:20' });
+  for (const c of all) assert.equal(c.tip?.split('\n').length, 2, c.text);
+  assert.equal(counterTip('ammo'), 'Ammo\nRounds for the guns. Each shot uses one.');
+  assert.equal(counterTip('wood', stockDetail(18, 80, 3)), 'Wood\nFor building, fires at night and arrows.\n18 of 80  ·  +3 since this morning');
+  assert.equal(stockDetail(18, 80, 0), '18 of 80');
+  assert.equal(stockDetail(18, 80, -2), '18 of 80  ·  −2 since this morning');
 });
 
 test('layoutCounters: icon, pad, text, gap, next; the row width is where the last text ends', () => {

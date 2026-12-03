@@ -1,0 +1,18 @@
+{
+  "_note": "All numbers are tune (DESIGN §5, §6, §7; PLAN R8). zombies: per figures.json variant (walker, shambler, runner): starting hp and damage per second to the building they hit; reach = px beyond the body radius at which a hit lands. breach: flow-field cost of entering a building cell (10 = one straight cell): base + hp (rounded up to hpStep) x perHp, so a full 60 HP wall costs as much as a 14-cell detour; HP changes rebuild the field at most every rebuildSeconds. shooters: buildings that fire, range in cells from the footprint centre, reload in seconds, damage per shot; needsFood = stops firing with no food (DESIGN §4). repair: by day damaged buildings heal hpPerSecond each, paying costRatio x their build cost for a full heal; repairCost overrides that full-heal price (the Headquarters is free to build).",
+  "zombies": {
+    "hp": [2, 4, 1],
+    "damagePerSecond": [1, 1.5, 0.75],
+    "reach": 5
+  },
+  "breach": { "base": 20, "perHp": 2, "hpStep": 10, "rebuildSeconds": 1 },
+  "shooters": {
+    "watchtower": { "range": 7, "reload": 0.8, "damage": 1, "needsFood": true },
+    "headquarters": { "range": 6, "reload": 1.5, "damage": 1, "needsFood": false }
+  },
+  "repair": {
+    "hpPerSecond": 3,
+    "costRatio": 0.5,
+    "repairCost": { "headquarters": { "wood": 100, "scrap": 40 } }
+  }
+}

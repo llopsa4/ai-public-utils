@@ -112,7 +112,7 @@ test('a survivor killed by a zombie is named with that cause on the fail screen'
   const s = createMission({
     map: open(12),
     survivors: [{ id: 'f', kind: 'fighter', x: 5, y: 5 }, { id: 's', kind: 'scout', x: 2, y: 2 }],
-    enemies: [{ id: 'z', kind: 'zombie', x: 6, y: 5 }],
+    enemies: [{ id: 'z', kind: 'zombie', x: 6, y: 5, facing: [-1, 0] }],
   });
   assert.equal(failText(s), '', 'nobody has died yet');
   s.survivors[0]!.hp = 1;

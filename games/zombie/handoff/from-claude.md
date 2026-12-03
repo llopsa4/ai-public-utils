@@ -4,6 +4,158 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
 ## Working on
+- Z144 (Ctrl to run) done 2026-12-02, uncommitted; no claims held, no art keys. `Survivor.run` (`src/sim/mission.ts`) is the
+  order's run flag: `orderMove`, `orderAttack`, `orderTakedown`, `orderOpen`, `orderFinish`, `orderFix`, `orderCook`, `orderTrap`
+  and `orderRearm` take a last `run = false`, and the approach code (`approach`, `attack`, `stepWork`, `stepTrapWork`) sets
+  `u.running = !!u.run`; Hold and a plain move reset it. New action `run` (`keys.json`, default `CTRL`); `CTRL` is now a
+  bindable key (`keyNameOf(17)`, label "Ctrl"), and `ViewInput.runHeld()` polls it. The scenes read it at each click and
+  pending order (Intro, Mission, Base); `DoubleClick` and the `dbl` fields are gone (the squad card keeps its own
+  double-click). Choices of mine: Lure and the barricade have no walk, so they ignore it; the debug `dw.orders` do not run.
+  **The user approved this wording on 2026-12-02:** the Help line "Left-click the ground: walk there. Hold {run} and click: run
+  there. Any order can run." (`help.json`) and the Intro hint "...walk there (hold {run} and click to run)." (`intro.json`).
+  Typecheck, 675 unit tests (`tests/run.test.ts` is new; the perf benchmark passes only alone) and 6 e2e pass; Chromium (Base 1):
+  Ctrl-click ran, a double-click walked. The Keys page has one more row (not checked at 150 % text). Next: Z145.
+- Z143 (Cass's voice) done 2026-12-02, uncommitted; no claims held, no art keys. **The user approved every line** (old → new shown first). Changed: Cass's lines in `src/data/story.json` (Intro, Mission 1, rescue, Base 1, hunger, base1Why, base2Leave, m02Meet; the herd warning's last line on all four sides) and her barks, plus the scouts line in `src/data/events.json`. Kept as they were: lines already natural (herd warning 0 and 2, afterGun 1 "You're late. ...Thanks.", afterKnife 2, m01Rescue 14, base1Win 0, afterHold 0). Choice of mine, approved: `afterHold` now ends "And when you say an hour, be back in an hour." Ray, the bios, Help and trait lines untouched; no line count changed. Typecheck and 673 unit tests pass; e2e and Chromium not run. Next: Z144 (Sonnet).
+- Z142 (zombies see only ahead) done 2026-12-02, uncommitted; no claims held, no art keys. `zombieSight` gained `angle`
+  (60, the user's choice; `enemies.json`, `difficulty.json`, `src/sim/difficulty.ts`); `enemyViewer` (`src/sim/ai.ts`) uses it;
+  `huntTownsfolk` (`src/sim/defense.ts`) uses `seesPoint`, so a townsperson behind a zombie is not hunted either;
+  `sightPolygon` is deleted and Intro, Mission and Base draw `conePolygon` in the faint grey. A zombie's cone follows its
+  facing, which a wandering zombie changes with its route; a zombie standing next to a survivor but looking away does not
+  bite until it turns. Five old tests had a zombie facing away from its prey; they now face it (`tests/ai.test.ts` has the new
+  cone tests, the Cass-behind-a-zombie case included). **For the user's approval:** the Help line (`help.json`) now reads "Zombies
+  see only close by, inside the grey cone in front of each one. They also come to any noise that reaches them." Typecheck,
+  673 unit tests and 6 e2e pass; Chromium not run. Next: Z143 (Sonnet, WRITE).
+- Z141 (top bar hover) done 2026-12-02, uncommitted; no claims held, no art keys. New `src/data/counters.json` (name and
+  line per counter), `counterTip` / `stockDetail` and `Counter.tip` in `src/render/uiview.ts`; `CounterRow`
+  (`src/scenes/counters.ts`) keeps each counter's box and shows the `Tooltip` under the pointer (`Tooltip` text is now
+  centred); `lootCounters` and the hut's `hutTopBar` set the tips. In the hut a third line gives "18 of 80 · +3 since this
+  morning" (morale "70 of 100"). **The user approved this wording on 2026-12-02** (all in `counters.json`): Ammo "Rounds for
+  the guns. Each shot uses one."; Food "Eaten at dawn and dusk. The hungry work slower."; Wood "For building, fires at
+  night and arrows."; Scrap "For repairs, barricades, traps and buildings."; Medicine "Each one shortens a recovery by a
+  day."; Crates "Crates opened out of all in this house."; Zombies "Zombies still standing here."; Squatters "Squatters
+  still alive. Put every one down."; Herd "A big herd of zombies is on its way."; Morale "How the camp feels. Low morale
+  slows work; at 0 the camp breaks apart."; Day and weather "The day, the time of day, the cold outside and the game
+  speed."; Wave night "The next night a big herd comes to the camp." Typecheck, 671 of 672 unit tests (perf benchmark
+  passes alone) and Chromium (hut at 100 %, Base 1 at 150 %) pass; Mission 1 and the e2e specs not run. Seen: the
+  tooltip stays up if a modal pauses the scene while the pointer is over a counter (not fixed).
+- Z140 (cooldown sweep) done 2026-12-02, uncommitted; no claims held, no art keys (the wedge is code-drawn, 62 % dark
+  grey). `discharge` (`src/sim/combat.ts`) stores `cooldownMax`; `recoverFraction` and `BarButton.recover`
+  (`src/sim/abilities.ts`) give the share of the wait left; `ActionBar.drawSweeps` draws `sweepPolygon`
+  (`src/render/sweep.ts`, pure, `tests/sweep.test.ts`). Choice of mine for the user to judge: a survivor has one
+  weapon wait, so **all** their weapon buttons sweep together after any shot or swing (they truly cannot use another
+  weapon until it ends). Lure has no cooldown now, so nothing else uses it yet; Bond keeps its "used" look. Chromium
+  (Base 1, Eli: a pistol shot, then a stick swing) shows the wedge shrinking; typecheck, unit tests (perf
+  benchmark only alone) and 6 e2e pass. Next: Z141 (Sonnet, WRITE).
+- Z139 (lure without cooldown) done 2026-12-02, uncommitted; no claims held, no art keys. `lureCd` and the
+  `cooldown` in `characters.json` are gone; `useLure` (`src/sim/abilities.ts`) sets `MissionState.lure` and first sends
+  zombies still walking to the last lure back to wandering, so only the new noise pulls (those inside its radius).
+  Changed text for the user: the **approved** Help line now ends "A new lure cancels the last." (was "Ready again after
+  10 s."); the selection line always says "lure ready"; the "Lure ready in n s" toast is gone. Typecheck, 666 unit tests
+  and 6 e2e pass; no Chromium check. Next: Z140.
+- Z138 (Ray's longer bow) done 2026-12-02, uncommitted; no claims held, no art keys. `weapon(id, kind?)` in
+  `src/sim/combat.ts` takes a survivor's own `bowRange` (`hunter` 10, `archer` 8 in `characters.json`; the shared bow
+  entry stays 8); used by `attack`, `hold` (`mission.ts`) and the Finish arrow (`abilities.ts`). Ray's vision is 9 (June 7),
+  so his Hold shoots at 9. Stand-in wording for the user's approval (`traitLine`, `src/sim/traits.ts`): "Ray is a Tracker:
+  enemies within 6 tiles of him always show, even behind walls. His bow reaches 10 tiles." Not done: Help has no bow-range
+  line; the guards' range is unchanged. Typecheck and 665 unit tests pass; e2e and Chromium not run. Next: Z139 (Sonnet).
+- Playtest grill done 2026-12-02, docs only, uncommitted; no claims held, no art keys yet. DESIGN §29 records the
+  user's 18 decisions (sight cone only, zombie HP 50, Ctrl-run, no Free fire, group Melee / Ranged bar, cooldown sweep,
+  lure without cooldown, Eli's Stick, Ray bow 10, Covering fire, top-bar hover, show usable things, minimap, doors,
+  Base 1 prep chain, Cass's voice); `DESIGN-characters.md` has the Cass and Ray voice rule. PLAN rows Z135–Z151.
+  **Codex:** A26 (stick, group icons, interact icon, minimap frame) opens after K7; nothing to take yet.
+- W1 (winter ground and snow) done 2026-12-01, uncommitted; no claims held. From the dawn of day 23
+  (`firstSnowDay` in `src/data/clock.json`, `snowLies` in `src/sim/clock.ts`) the hut re-bakes its ground with
+  `snowKey` (`src/render/terrain.ts`): `ground_moss` → `ground_snow`, `ground_path` → `ground_path_snow`, the six
+  dirt and leaf patches → `patch_snow_a/b/c` (same sizes as `patch_*_a/b/c`, so a drift lies where the patch fitted).
+  Water, floors, scatter, trees, walls and buildings keep their keys; the border ground goes white too. Five new
+  `placeholder` keys in the manifest (code stand-ins). The brief is *A25 winter ground (brief, awaiting the user)*
+  under *Requests for Codex*. Choices of mine for the user to judge: (1) snow lies all at once from dawn, no snowfall
+  particles yet (DESIGN §20 says snowfall is code; not built); (2) the scatter (tufts, ferns, mushrooms) stays on top
+  of the snow; (3) a retry from a morning before day 23 brings the moss back. Typecheck, 662 unit tests and a Chromium
+  check (day 22 moss, day 23 snow, back to moss) pass.
+- H21 (townsfolk figure sheet) done 2026-12-01, uncommitted; no claims held. Manifest figure keys `townsfolk` and
+  `townsfolk_cloth` (`layer: "cloth"`) share the 2× atlas group `townsfolk`; 60 grey stand-ins are installed
+  (`npm run art:standins`; the cloth ones are a light band over the trunk). Frames per facing: `idle` 1, `walk` 4, `run` 4
+  (fleeing), `work` 2, `death` 4 (on the sheet; the game does not play it yet). The cloth layer is drawn over the figure
+  in the same cell and frame and tinted per person, so it must be light greys only; skin, hair and boots live in `townsfolk`
+  and are never tinted. **A24 can start** once the user opens it (PLAN A24; STYLE *Atlas contract* has the two rows).
+- K6 (hut art brief) done 2026-12-01, uncommitted; no claims held. The brief is *A23 batch 1 is open* under
+  *Requests for Codex*: the 16 building keys and `ground_water`, first sample `bld_tent`. New stand-in key
+  `bld_gate_shut` (manifest), drawn by `src/scenes/hutBuild.ts` while a gate is shut. The townsfolk figure and the
+  winter look are split off: the figure needs a code unit first (H21; today it is one tinted capsule, and a tint over
+  full-colour art would tint the skin too), and winter waits on W1. The user approved the A23 brief and the H21
+  contract and set the first snow on day 23 (DESIGN §28 *Winter*), all 2026-12-01.
+- H20 (raider scouts' raid) done 2026-12-01, uncommitted; no claims held, no art keys (raiders use the existing raider
+  figure). New `src/sim/raid.ts`, `src/data/raid.json`, `tests/raid.test.ts` (10); `Defense.raid` / `raids` (saved; old
+  saves load with none), AI field `aim` (a raider makes for a spot, not the nearest survivor), Base events
+  `raidArrives` / `raidOver`, `UnitSprite.destroy` (a raider who leaves the map loses its sprite). The approved lines
+  are unchanged; only two choices' effects changed: *Chase them off* no longer costs 3 ammo, it puts 2 scouts in play;
+  *Drive them off* no longer costs 6 ammo with a food risk, it plays the raid live. Choices of mine for the user to
+  judge: (1) a raid is 5 raiders on Normal, scaled like a wave (×0.7 / ×1.3: Easy 4, Hard 7), from a
+  random edge, making for the nearest finished storehouse, else Ray's hut; (2) a raider at the stores for 4 s takes up
+  to 6 food, 6 wood, 3 scrap, 3 ammo (no medicine) and walks back out; one killed on the way drops it all back; one
+  who reaches the edge is gone with it (no body); (3) raiders shoot the named in gun range and zombies, never chase,
+  never shoot townsfolk; townsfolk run from them as from zombies; guards shoot them with the pooled arrows; walls kept
+  shut on them are broken through as in Base 2; (4) scouts stand 6 tiles beyond the camp's edge on a random side and
+  shoot the named in range; hurt one and both run off the map (no raid follows); left alone 2 minutes they slip away
+  and the raid comes 2 days later; (5) a raider killed by a zombie rises 30 s later, as in Mission 2. Stand-in wording
+  for the user's approval (`raidLine`, `raidNote` in `src/sim/raid.ts`): "Raiders from the {side}! They are going for
+  the stores.", "Raiders in the camp: {n} left. Guard the stores.", "The raiders got away with {list}." / "The
+  raiders are beaten. The stores are safe.", "The scouts wait at the {side} edge of the camp.", "Chase off the scouts
+  at the {side} edge of the camp.", "The scouts are running off.", "The scouts ran off.", "The scouts slipped away.
+  They may come back with friends." Help has no raid entry yet. Next: the T7 playtest (user).
+- H19 (first ten events) written 2026-12-01, uncommitted; no claims held, no art keys. **The user approved
+  every line** in `src/data/events.json` (2026-12-01). Choices of mine, accepted with them: all numbers; the sample events are
+  gone (a hut save from H18 testing that met one no longer loads); new hidden effect `roamers` (`addRoamer`,
+  `src/sim/defense.ts`) for Deer in the ford; *Trader at dusk* is titled "A trader with a handcart" (events come at
+  any daylight time); events do not check buildings, so with no woodcutter, garden or workshop the `slow` choices cost
+  nothing; *Quarrel*'s second choice is a bunk (no tent is built); `sick` and `leave` pick any townsperson, not the one
+  in the story; Chase them off and `raider_raid` are cost-only stand-ins until H20. Next: H20 (Opus).
+- H18 (event engine) done 2026-12-01, uncommitted; no claims held, no art keys. New `src/data/events.json` (the schema
+  is in its notes), `src/sim/events.ts`, `src/scenes/Incident.ts` (registered in `main.ts` after Dialogue),
+  `tests/events.test.ts` (8); `HutState.incidents` (saved; old saves get a fresh one), `Builder.incidents` (production
+  slows), Base event `incident`, sickness cause `event`. Choices of mine for the user to judge: the event comes between
+  1:00 and 5:30 after dawn; one a day, a due follow-up taking the day's place (a random one waits); with the pool spent
+  no event comes; the sim itself stands still while an event is open (also under `dw.step`); no way out of the panel
+  without choosing; a choice the stores cannot pay is greyed and refused; gains stop at the storage caps; `leave` takes
+  the last to arrive. Effects H19 can use: resources, arrows, morale, newcomers (hidden `biteChance`), sick, leave,
+  `slow` (a building type's work for some days, unlisted), hidden `risks` with a note shown after, `followUp`. "A
+  woodcutter rests", "a watcher" and "June leaves the workshop a day" can be `slow` on that building type; a named
+  survivor leaving a post would need a new effect. The two sample events are stand-ins for the engine only; H19
+  replaces them. A run that jumps past an event's time on a new day opens it at once (only debug jumps do that).
+  Next: H19 (Sonnet, WRITE).
+- H17 (Laws panel and the 10 laws) done 2026-12-01, uncommitted; no claims held, no art keys. New `src/data/laws.json`,
+  `src/sim/laws.ts` (signing, pairs, the queries the sim asks), `src/sim/lawDays.ts` (dawn and dusk effects),
+  `tests/laws.test.ts` (15); `HutState.laws` (`signed`, `graves`, saved; old saves load with none), `Townsperson.waitUntil`
+  (Bite check), `Builder.laws`, events `newcomer` and `risen`. A **Laws** button left of People opens a two-column
+  panel with a Sign button on each law that can be signed now. The guide's fifth step asks for a first law (day 16:
+  "from tomorrow"). Choices of mine for the user to judge: (1) **the hidden Bitten dead rise by default**: a
+  townsperson with an unfound bite who dies (killed, or of sickness) rises as a zombie where they fell when night next
+  falls; Burn the dead stops it, Burial ground keeps it. Read literally, §28 gives Burial the rising as its cost, but
+  then Burn the dead would only cost morale, so I made rising the default. (2) Long shifts: the camp had no overwork
+  sickness, so each working townsperson has a 4 % chance a dawn to fall sick from overwork, only under that law.
+  (3) Curfew: the walk home starts 1 h (25 s) early; from dusk to dawn no zombie bites a non-guard townsperson outside
+  the buildable area. (4) Triage changes only the infirmary: a named survivor's wound needs a dawn less while one is
+  staffed, the sick in bed a dawn more. (5) Burn the dead and Burial ground change every death's cost, including a
+  turned Bitten. (6) Armed watch: the extra food is taken at dawn, one per guard. (7) Open gate: a newcomer at the
+  dawns 2, 4, 6… days after signing. (8) Fireside stories: up to 2 lit pits count, as for the dawn lift. (9) A missed
+  signing day is not lost: the next law can be signed any day from 3 days after the last. Stand-in wording for the
+  user's approval: every law's panel text, the panel status lines, the guide's law line, alt and Help, and the toasts
+  "A newcomer came through the open gate." and "A Bitten body has risen in the camp!". Fireside stories' text still
+  needs its careful pass for the Dakota characters. Scavenger's share is stored and does nothing until missions.
+  Next: H18 (Opus).
+- H16 (Bitten and newcomers) done 2026-12-01, uncommitted; no claims held, no art keys (a turned townsperson is the
+  usual zombie). New `src/sim/bitten.ts`, `src/data/bitten.json`, `tests/bitten.test.ts`; `Townsperson.bitten`
+  (`newTownsperson` in `src/sim/town.ts` builds every townsperson), `CareReport.turned`, event kind `turned`.
+  Choices of mine for the user to judge: 30 % of survived bites leave a bite (one roll a bite; a killing bite none);
+  the turn comes a full day (10 min at 1x) after the bite, where they stand, indoors too, and costs morale as a death;
+  the infirmary finds a bite only in someone it gives a bed (so only the sick in a staffed infirmary); a found bite
+  never turns and the person stays, shown as "bite found" in the People panel (hidden bites never show). Newcomers
+  arrive idle at Ray's hut and take a free housing bed like anyone else. Stand-in wording: the toast "Someone hid a
+  bite. They have turned inside the camp!" and the note "1 Bitten person turned". Old hut saves load with no bites.
+  Typecheck and 619 unit tests pass (no e2e in the row). Next: H17 (Opus).
+- H15 (play to night 23) done 2026-12-01, uncommitted: `lastNight` in `clock.json`, a `hutEnd` event on the dawn
+  after night 23 moves to the Menu with the `ToBeContinued` card (stand-in line). Typecheck, 611 tests and 6 e2e pass.
 - Hut Milestone 2 grilled 2026-12-01, docs only (DESIGN §28 *Laws*, *Events*, *Build order*; PLAN H15–H20, T7). No
   claims, no art keys. Bitten chance from a bite (H16) and the event panel's look are left to Claude's choice for the
   user to judge. Next: H15 (Haiku).
@@ -331,6 +483,85 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
 - Design of the last two survivors (6 and 7; Theo is 5). Grill when ready, see PLAN.md *Later*.
 
 ## Requests for Codex
+- **A23 batch 1 is open: the hut buildings** (2026-12-01, K6 done; **the user approved this brief** 2026-12-01). **Approval authority: user**, in
+  the game: first the sample, then the rest of the batch. Approving the sample does not approve the
+  batch. Rules as for every env batch: STYLE *Environment art* + *Key contract*, `art/palette.json`,
+  alpha 0 or 255, 2× source shown at half, overcast daylight, no painted flames, glow, snow, shadows,
+  labels or UI; match the approved E1–E7 and A17 art. Inbox `art/inbox/A23/env/<key>.png` at the
+  exact size; prompts in `art/inbox/A23/prompt.txt`; review shots in `art/inbox/A23/review/`. After
+  approval: `npm run art:pack -- A23`, status `final` in the same change, a PROVENANCE line, typecheck,
+  unit tests, Chromium in the hut.
+  - **Look of the whole camp:** a survivors' camp of late autumn in damp northern woods, built in two
+    weeks from felled logs, split planks, old tarps and salvaged scrap: rough, practical, patched,
+    weathered grey-brown timber, faded canvas. Not a village, not a fort, not a theme park; nothing
+    sacred or ceremonial (DESIGN §25: Ray's hut is a practical shelter). No red outside blood, no
+    signs or lettering, no crosses. Every building reads first by its silhouette at game size (1×).
+  - **Geometry:** a building stands on a square footprint of `size` tiles; its sprite's anchor is the
+    footprint's **centre**, and the base of the art is the footprint diamond (`size` × 128 wide,
+    `size` × 64 high, source px). Keep everything inside that diamond at ground level (walls, posts,
+    stakes, beds); only roofs and the tower may overhang it slightly. `h` below is the stand-in
+    height in source px, the most the art should rise above the diamond. The door, where there is
+    one, is on the **left** visible face (toward the viewer's lower left), as the stand-in marks it.
+    An unfinished site is the same sprite drawn faint by code: no separate site art.
+  - **17 keys, all `placeholder` now** (code stand-ins from the manifest; nothing in `art/frames`):
+
+    | Key | Footprint | Source size, anchor | h | What |
+    | --- | --- | --- | --- | --- |
+    | `bld_tent` | 2 × 2 | 256 × 198, (0.5, 0.6768) | 70 | a patched canvas ridge tent, low, door flap tied back on the left face, guy ropes staked inside the footprint; sleeps 2 |
+    | `bld_cabin` | 2 × 2 | 256 × 248, (0.5, 0.7419) | 120 | the tent's upgrade: a small notched-log cabin, plank door on the left face, shake roof, a tin stovepipe; same footprint |
+    | `bld_hunting_lodge` | 3 × 3 | 384 × 322, (0.5, 0.7019) | 130 | Ray's lodge: a long log shed with a hide stretched on a frame and a meat-drying rack beside it, inside the footprint |
+    | `bld_garden` | 3 × 3, flat | 384 × 202, (0.5, 0.5248) | 10 | walked over: dug beds of dark earth with late kale, cabbages and straw mulch, a low edging of split logs; nothing taller than 10 source px |
+    | `bld_cookhouse` | 2 × 2 | 256 × 238, (0.5, 0.7311) | 110 | an open-fronted timber shed with a stone hearth and chimney, a hanging pot, a plank table; hearth cold (glow is code) |
+    | `bld_woodcutter` | 2 × 2 | 256 × 198, (0.5, 0.6768) | 70 | a lean-to roof over stacked split logs, a chopping block with an axe in it, a sawbuck |
+    | `bld_fire_pit` | 1 × 1, flat | 128 × 78, (0.5, 0.5897) | 14 | a stone ring with charred logs and ash, like `campfire` but larger; no flames (code light) |
+    | `bld_infirmary` | 3 × 3 | 384 × 312, (0.5, 0.6923) | 120 | a large pale canvas wall tent on a timber frame, a side flap rolled up showing two cots; no cross or sign |
+    | `bld_workshop` | 2 × 2 | 256 × 238, (0.5, 0.7311) | 110 | June's fletching shed: open plank front, a workbench, arrow shafts drying in a rack, a bundle of feathers |
+    | `bld_storehouse` | 3 × 3 | 384 × 322, (0.5, 0.7019) | 130 | a sturdy log store raised on short stumps, a barred plank door, barrels and crates under its eave |
+    | `bld_wall` | 1 × 1, laid tile by tile | 128 × 160, (0.5, 0.8) | 96 | a palisade tile of sharpened log stakes lashed together, about chest high on a survivor (guards shoot over it); a cluster filling the diamond so tiles in a row along x **or** y join without a gap |
+    | `bld_wall_scrap` | 1 × 1 | 128 × 160, (0.5, 0.8) | 96 | the wall's upgrade: the same stakes faced with salvaged sheet metal, car-door panels and wire; joins as `bld_wall` |
+    | `bld_gate` | 1 × 1, walkable | 128 × 124, (0.5, 0.7419) | 60 | by day: two gate posts with a crossbar, the plank leaf swung back against one post, the way through open |
+    | `bld_gate_shut` | 1 × 1 | 128 × 124, (0.5, 0.7419) | 60 | new (K6): the same gate shut from dusk to dawn, the leaf across the gap and barred; posts and crossbar identical to `bld_gate` |
+    | `bld_watchtower` | 2 × 2 | 256 × 408, (0.5, 0.8431) | 280 | four log legs with cross-bracing, a ladder on the left face, a plank platform with a low rail and a small slanted roof |
+    | `ground_water` | 1 tile | 128 × 64, (0.5, 0.5) | 0 | the creek: dark, cold, slow water with faint ripple lines, seamless beside itself in every direction and against `ground_moss`; the ford is the same tile |
+
+  - **First sample: `bld_tent`** (the first thing the guided days build). Preview it in the hut on the
+    marked tent site beside the five named and the townsfolk stand-ins, once finished and once as a
+    faint site. Stop for the user's verdict, and carry any change in the look into every other prompt.
+  - **Then, in one preview:** the other 16 (the cabin by upgrading the tent), placed round Ray's hut;
+    a row of wall along x and one along y meeting at a corner, with a gate in it, by day and after
+    dusk (shut); the creek in view.
+  - **Preview setup:** `/?debug` with a save `{ "version": 3, "stage": "hut", "food": 0, "scrap": 60,
+    "ammo": 10, "cassGun": true, "checkpoint": null, "start": null }`, Continue. Place buildings with
+    the Build menu, finish them through `window.dw.state.camp.buildings` (`done: true`) and
+    `window.dw.step(n)`; step past the day's working light for dusk. A23 adds no code.
+- **Next for Codex, not open yet:** the **townsfolk figure** (A24; Claude's H21 is done, the sheet and cloth layer are in).
+  The user approved the townsfolk figure contract in PLAN H21.
+- **A25 winter ground (brief, awaiting the user; not open yet).** W1 done 2026-12-01. **Approval authority: user**,
+  in the game: first the sample, then the rest. Rules as for every env batch (STYLE *Environment art* + *Key
+  contract* + *Visual pass*, `art/palette.json`, alpha 0 or 255, 2× source shown at half, overcast daylight, no
+  painted shadows, glow or falling snow). Match the approved E5 ground (`ground_moss`, `ground_path`, the patches)
+  in pixel scale and detail. Inbox `art/inbox/A25/env/<key>.png`; prompts `art/inbox/A25/prompt.txt`; review shots
+  `art/inbox/A25/review/`. After approval: `npm run art:pack -- A25`, status `final`, a PROVENANCE line, typecheck,
+  unit tests, Chromium in the hut on day 22 and day 23.
+  - **Look:** the first snow of early winter in damp northern woods: a thin, wet, grey-white cover, not a deep
+    blanket; dull blue-grey shade, no sparkle, no blue sky light. Dark earth, moss and dead grass show through in
+    places so it still reads as the same clearing. Never pure white: the HUD and the townsfolk must stay readable on it.
+  - **5 keys, all `placeholder` now** (code stand-ins from the manifest):
+
+    | Key | Source size, anchor | What |
+    | --- | --- | --- |
+    | `ground_snow` | 128 × 64, (0.5, 0.5) | replaces `ground_moss`: one diamond tile, corners transparent, a thin even snow cover with faint texture; seamless beside itself in every direction and against `ground_water`, `floor_wood`, `floor_concrete` |
+    | `ground_path_snow` | 128 × 64, (0.5, 0.5) | replaces `ground_path`: the same worn track trodden through the snow, slush and dark earth in the ruts; seamless along a path and against `ground_snow` |
+    | `patch_snow_a` | 256 × 128, (0.5, 0.5) | replaces `patch_dirt_a` / `patch_leaves_a`: an irregular flat patch, a soft drift or a bare thawed spot, edges feathered into `ground_snow`, inside the source canvas |
+    | `patch_snow_b` | 192 × 112, (0.5, 0.5) | as `patch_snow_a`, smaller; replaces `patch_dirt_b` / `patch_leaves_b` |
+    | `patch_snow_c` | 320 × 144, (0.5, 0.5) | as `patch_snow_a`, larger and longer; replaces `patch_dirt_c` / `patch_leaves_c` |
+
+  - **First sample: `ground_snow`** with `ground_path_snow` (the whole camp floor is these two). Preview in the hut
+    on day 23 beside the five named, the creek and Ray's hut, at 1× and 1.5×. Stop for the user's verdict, then the
+    three patches in one preview.
+  - **Preview setup:** `/?debug` with the A23 save, Continue, close the card, then
+    `window.dw.state.tick = 7 * 6000 + 1000` (day 23 by day; the ground re-bakes on the next frame). W1 adds the code;
+    A25 adds no code.
 - **A17 batch 2 is open** (2026-11-27, K4 done; answers your K4). **Approval authority: user**, in
   the game: first the sample, then the rest of the batch. Approving the sample does not approve the
   batch. Rules, references and *the closing* are as in *A17 is open* below (STYLE *Environment art*

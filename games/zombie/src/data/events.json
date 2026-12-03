@@ -1,0 +1,126 @@
+{
+  "notes": "Ray's hut events (DESIGN §28 *Events*), read by src/sim/events.ts. From `firstDay` on, one event a day at a random time between `fromSec` and `toSec` seconds after dawn (inside the working daylight); the game pauses until a choice is made. A follow-up due that day comes first; otherwise one from the pool (`pool`: true) the camp has not met, each once per campaign; with the pool spent, none. Each event has an `id`, a `title`, its `text` (who speaks may be named in it) and 2–3 `choices`. A choice has a `label` (risks are told only in its wording, never with odds), sure `effects`, hidden `risks` and an optional `followUp` (an event id and the days later it comes, at that day's event time). Effects: `food`, `wood`, `scrap`, `ammo`, `medicine`, `arrows` (gained up to the caps, or paid; a choice whose payment the stores cannot cover cannot be chosen), `morale`, `newcomers` (people who join, each with a hidden bite at `biteChance`), `sick` (well townsfolk who fall sick), `leave` (townsfolk who go for good), `roamers` (zombies that drift in from an edge), `scouts` (raider scouts who stand at the camp's edge to be chased off) and `raid` (a raid of that many on Normal, scaled like a wave, making for the stores; both played live by src/sim/raid.ts), `slow` (a building type works at `factor` for `days` days). The panel lists the sure effects as costs ('−10 food', '+1 person'); `biteChance`, `roamers`, `scouts`, `raid`, `risks` and `slow` stay unlisted, told only by the wording. A risk is `{ chance, effects, note }`: on choosing, it happens `chance` of the time and its `note` shows after. Every event keeps at least one choice that pays no stores, so the panel can always be closed. The first ten and the raid that follows Raider scouts are H19's (wording approved 2026-12-01); H20 plays *Chase them off* and *Drive them off* live.",
+  "firstDay": 18,
+  "fromSec": 60,
+  "toSec": 330,
+  "events": [
+    {
+      "id": "at_gate",
+      "pool": true,
+      "title": "At the gate",
+      "text": "A man waits on the logging track with his hands up and his boots in pieces. He says he walked up from the river towns.",
+      "choices": [
+        { "label": "Take him in. He may be hiding a bite.", "effects": { "newcomers": 1, "biteChance": 0.25 } },
+        { "label": "Feed him and send him on.", "effects": { "food": -6, "morale": 1 } },
+        { "label": "Turn him away.", "effects": { "morale": -3 } }
+      ]
+    },
+    {
+      "id": "food_thief",
+      "pool": true,
+      "title": "Food thief",
+      "text": "The food count is short again. Someone in camp is helping themselves.",
+      "choices": [
+        { "label": "Search the tents. Nobody likes being searched.", "effects": { "morale": -4 } },
+        { "label": "Let it go.", "effects": { "food": -6 } },
+        { "label": "Hand out extra rations so nobody has to steal.", "effects": { "food": -10, "morale": 2 } }
+      ]
+    },
+    {
+      "id": "frostbite",
+      "pool": true,
+      "title": "Frostbite",
+      "text": "One of the woodcutters comes in with two white fingers that will not warm up.",
+      "choices": [
+        { "label": "Rest the woodcutters. Wood comes in slower for two days.", "effects": { "slow": { "type": "woodcutter", "factor": 0.67, "days": 2 } } },
+        { "label": "Treat the hand with medicine.", "effects": { "medicine": -1 } },
+        { "label": "Keep working. It could turn bad.", "effects": {}, "risks": [{ "chance": 0.5, "effects": { "sick": 1 }, "note": "A fever set in. Someone is sick." }] }
+      ]
+    },
+    {
+      "id": "quarrel",
+      "pool": true,
+      "title": "Quarrel",
+      "text": "Two people are shouting over the one bed by the stove. Both say they had it first.",
+      "choices": [
+        { "label": "Give it to one of them. The other may not forget it.", "effects": { "morale": -3 }, "risks": [{ "chance": 0.25, "effects": { "leave": 1 }, "note": "Someone packed up and left in the night." }] },
+        { "label": "Build a second bunk by the stove.", "effects": { "wood": -8, "morale": 1 } }
+      ]
+    },
+    {
+      "id": "deer_ford",
+      "pool": true,
+      "title": "Deer in the ford",
+      "text": "Deer are standing in the ford. A hunter could reach them, but dragging meat home may draw the dead.",
+      "choices": [
+        { "label": "Send a hunter. Something may follow them back.", "effects": { "food": 12 }, "risks": [{ "chance": 0.4, "effects": { "roamers": 2 }, "note": "Something followed the hunter back." }] },
+        { "label": "Leave the deer.", "effects": {} }
+      ]
+    },
+    {
+      "id": "wolf_tracks",
+      "pool": true,
+      "title": "Wolf tracks",
+      "text": "Fresh wolf tracks circle the camp, close to where the vegetables grow.",
+      "choices": [
+        { "label": "Set a trap.", "effects": { "wood": -4 } },
+        { "label": "Post a watcher. The garden works slower for two days.", "effects": { "slow": { "type": "garden", "factor": 0.5, "days": 2 } } },
+        { "label": "Ignore them.", "effects": {}, "risks": [{ "chance": 0.5, "effects": { "food": -8 }, "note": "Something got into the food in the night." }] }
+      ]
+    },
+    {
+      "id": "broken_axe",
+      "pool": true,
+      "title": "Broken axe",
+      "text": "The best felling axe has split at the head. Woodcutting will crawl without it.",
+      "choices": [
+        { "label": "Fix it with scrap.", "effects": { "scrap": -3 } },
+        { "label": "Ask June to make a new one. The workshop stands idle for a day.", "effects": { "slow": { "type": "workshop", "factor": 0, "days": 1 } } }
+      ]
+    },
+    {
+      "id": "trader",
+      "pool": true,
+      "title": "A trader with a handcart",
+      "text": "A trader stops at the edge of the clearing, keeping one eye on the trees.",
+      "choices": [
+        { "label": "Trade scrap for food.", "effects": { "scrap": -4, "food": 12 } },
+        { "label": "Trade ammo for medicine.", "effects": { "ammo": -5, "medicine": 1 } },
+        { "label": "No deal.", "effects": {} }
+      ]
+    },
+    {
+      "id": "fever",
+      "pool": true,
+      "title": "Fever",
+      "text": "A fever has started in one of the tents. It may not stop there.",
+      "choices": [
+        { "label": "Shut the sick one in. People will hear them calling.", "effects": { "morale": -4, "sick": 1 } },
+        { "label": "Medicine for everyone.", "effects": { "medicine": -2 } },
+        { "label": "Wait. It could spread.", "effects": {}, "risks": [{ "chance": 0.5, "effects": { "sick": 3 }, "note": "The fever spread through the camp." }] }
+      ]
+    },
+    {
+      "id": "raider_scouts",
+      "pool": true,
+      "title": "Raider scouts",
+      "text": "Two armed strangers are watching from the logging track. Cass: \"Those are scouts, and they're counting us.\"",
+      "choices": [
+        { "label": "Chase them off.", "effects": { "scouts": 2 } },
+        { "label": "Pay them food to leave.", "effects": { "food": -12 } },
+        { "label": "Ignore them. They may come back with friends.", "effects": {}, "followUp": { "event": "raider_raid", "days": 2 } }
+      ]
+    },
+    {
+      "id": "raider_raid",
+      "pool": false,
+      "title": "The raiders return",
+      "text": "The scouts are back, with friends and guns. They want what is in the stores.",
+      "choices": [
+        { "label": "Drive them off.", "effects": { "raid": 5 } },
+        { "label": "Let them take what they want.", "effects": { "food": -20, "morale": -5 } },
+        { "label": "Hide and hope they miss the stores.", "effects": { "morale": -8 }, "risks": [{ "chance": 0.6, "effects": { "food": -12, "wood": -8 }, "note": "They helped themselves to the stores." }] }
+      ]
+    }
+  ]
+}

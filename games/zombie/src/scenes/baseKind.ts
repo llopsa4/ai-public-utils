@@ -15,10 +15,11 @@ import { type Phase, dayOf, nextWave, phaseOf, temperatureAt } from '../sim/cloc
 import { type HutState, isHut, stepHut } from '../sim/hut';
 import { fallen, herdComing, herdSecondsAt } from '../sim/defense';
 import { guideHelp, guideLine } from '../sim/guide';
+import { raidLine } from '../sim/raid';
 import { lostToMorale, sickCount } from '../sim/morale';
 import { RESOURCES, amount, trend } from '../sim/stock';
 import { hudIconKey } from '../render/ui';
-import { type Counter, stockText, waveText } from '../render/uiview';
+import { type Counter, counterTip, stockDetail, stockText, waveText } from '../render/uiview';
 import { failText } from '../sim/mission';
 
 const clock = (sec: number): string => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -143,12 +144,12 @@ function hutTopBar(s: BaseState, speed: number): Counter[] {
   if (!isHut(s)) return [];
   const wave = nextWave(s.tick);
   const phase = phaseOf(s.tick);
-  const text = (t: string): Counter => ({ icon: null, text: t });
+  const text = (t: string, tip: string): Counter => ({ icon: null, text: t, tip });
   return [
-    ...RESOURCES.map((r) => ({ icon: hudIconKey(r), text: stockText(amount(s, r), trend(s, r)) })),
-    text(moraleText(s)),
-    text(`Day ${dayOf(s.tick)}  ·  ${PHASE_NAME[phase]}  ·  ${temperatureAt(s.tick)} °C  ·  ${speed}×`),
-    ...(wave ? [text(waveText(wave.inDays, phase === 'night' || phase === 'dawn'))] : []),
+    ...RESOURCES.map((r) => ({ icon: hudIconKey(r), text: stockText(amount(s, r), trend(s, r)), tip: counterTip(r, stockDetail(amount(s, r), s.stock.caps[r], trend(s, r))) })),
+    text(moraleText(s), counterTip('morale', `${s.morale} of 100`)),
+    text(`Day ${dayOf(s.tick)}  ·  ${PHASE_NAME[phase]}  ·  ${temperatureAt(s.tick)} °C  ·  ${speed}×`, counterTip('clock')),
+    ...(wave ? [text(waveText(wave.inDays, phase === 'night' || phase === 'dawn'), counterTip('wave'))] : []),
   ];
 }
 
@@ -180,7 +181,7 @@ export const HUT: BaseKind = {
   step: stepHut,
   hints: (s) => (isHut(s) ? guideHelp(s) : []),
   progress: () => progressOfHut(),
-  objective: (s) => (isHut(s) ? guideLine(s) : ''),
+  objective: (s) => (isHut(s) ? (raidLine(s) ?? guideLine(s)) : ''),
   comingFrom: (s) => (isHut(s) && s.status === 'playing' ? herdComing(s) : null),
   edgeText: (s) => {
     if (!isHut(s) || !herdComing(s)) return '';

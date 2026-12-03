@@ -41,31 +41,6 @@ export function cursorFor(action: ClickAction, pending: boolean): string {
   return pending ? CURSORS.target : CURSORS[action];
 }
 
-/** A second walk click within this long and this close upgrades the walk to a run. */
+/** The squad card's double-click (it centres the camera): a second click within this long and this close. */
 export const DOUBLE_MS = 300;
 export const DOUBLE_PX = 24;
-
-/**
- * Tells a double left-click on the ground from two single ones. Walking has no delay: the first click orders
- * a walk at once and `walkClick` of the second returns true, so the scene re-orders it as a run. Only walk
- * clicks count; any other click (a survivor, an object, an attack, a pending order) calls `reset`, so a
- * double-click on a survivor only selects.
- */
-export class DoubleClick {
-  private last: { x: number; y: number; at: number } | null = null;
-
-  /** A walk click at screen (x, y) at time `at` (ms). True when it is the second of a double-click. */
-  walkClick(x: number, y: number, at: number): boolean {
-    const l = this.last;
-    if (l && at - l.at <= DOUBLE_MS && Math.hypot(x - l.x, y - l.y) <= DOUBLE_PX) {
-      this.last = null; // a third click starts over
-      return true;
-    }
-    this.last = { x, y, at };
-    return false;
-  }
-
-  reset(): void {
-    this.last = null;
-  }
-}

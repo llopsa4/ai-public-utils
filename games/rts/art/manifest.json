@@ -1,0 +1,83 @@
+{
+  "_note": "One key per image (art/STYLE.md). world = size drawn in the game at zoom 1, in world px (one map cell = 32 px). px = the size Codex delivers (2x world, so it stays sharp at the camera's 2.5x max zoom). anchor = origin as fractions of the image (0.5,0.5 = centre). All images: straight-down orthographic view, transparent PNG unless the key says tile, north = up = the way a figure faces. status: placeholder (code stand-in, no art yet) | sample (delivered, awaiting the user) | final (approved by the user). batch = the request that asked for it.",
+  "images": {
+    "building.headquarters.roof": {
+      "file": "art/buildings/headquarters_roof.png",
+      "world": [96, 96], "px": [192, 192], "anchor": [0.5, 0.5],
+      "batch": "C1", "status": "final",
+      "brief": "Roof of a 3x3-cell fortified command post: a squat concrete or brick building roofed with tar paper and corrugated metal patches, a hatch, a radio mast base, sandbags on the corners. Fills the square; edges are the roof's edges."
+    },
+    "zombie.walker.head": {
+      "file": "art/figures/walker_head.png",
+      "world": [32, 32], "px": [64, 64], "anchor": [0.5, 0.5],
+      "batch": "C1", "status": "final",
+      "brief": "Top of a head seen from directly above: matted dark hair with patches of grey-green scalp. Round, fills the circle."
+    },
+    "zombie.walker.torso": {
+      "file": "art/figures/walker_torso.png",
+      "world": [64, 32], "px": [128, 64], "anchor": [0.5, 0.5],
+      "batch": "C1", "status": "final",
+      "brief": "Shoulders and upper back seen from directly above, facing up: a torn, dirty work shirt or jacket, darker stains. Oval, wide across."
+    },
+    "zombie.walker.arm_l": {
+      "file": "art/figures/walker_arm_l.png",
+      "world": [16, 48], "px": [32, 96], "anchor": [0.5, 0.81],
+      "batch": "C1", "status": "final",
+      "brief": "Left arm seen from above, reaching forward (up): ragged sleeve near the shoulder at the bottom end, bare grey-green forearm and hand at the top. The shoulder pivot is the centre of the round bottom end (anchor)."
+    },
+    "zombie.walker.arm_r": {
+      "file": "art/figures/walker_arm_r.png",
+      "world": [16, 48], "px": [32, 96], "anchor": [0.5, 0.81],
+      "batch": "C1", "status": "final",
+      "brief": "Right arm, the mirror of arm_l with small differences (a tear, a stain) so the pair is not identical."
+    },
+    "zombie.walker.foot_l": {
+      "file": "art/figures/walker_foot_l.png",
+      "world": [16, 32], "px": [32, 64], "anchor": [0.5, 0.5],
+      "batch": "C1", "status": "final",
+      "brief": "Left foot from above, toe up: a worn, muddy boot or shoe tip with a bit of trouser hem."
+    },
+    "zombie.walker.foot_r": {
+      "file": "art/figures/walker_foot_r.png",
+      "world": [16, 32], "px": [32, 64], "anchor": [0.5, 0.5],
+      "batch": "C1", "status": "final",
+      "brief": "Right foot, the mirror of foot_l."
+    },
+    "terrain.grass": {
+      "file": "art/terrain/grass.png",
+      "world": [32, 32], "px": [64, 64], "anchor": [0, 0], "tile": true,
+      "batch": "C1", "status": "final",
+      "brief": "Seamless tile: overgrown, muted green-brown grass with dry patches."
+    },
+    "terrain.forest": {
+      "file": "art/terrain/forest.png",
+      "world": [32, 32], "px": [64, 64], "anchor": [0, 0], "tile": true,
+      "batch": "C1", "status": "final",
+      "brief": "Seamless tile: dense dark conifer and deciduous canopy seen from above, deep shade between crowns. Clearly darker than grass."
+    },
+    "terrain.field": {
+      "file": "art/terrain/field.png",
+      "world": [32, 32], "px": [64, 64], "anchor": [0, 0], "tile": true,
+      "batch": "C1", "status": "final",
+      "brief": "Seamless tile: abandoned crop field, faded straw-yellow rows running north-south, weeds coming through."
+    },
+    "terrain.road": {
+      "file": "art/terrain/road.png",
+      "world": [32, 32], "px": [64, 64], "anchor": [0, 0], "tile": true,
+      "batch": "C1", "status": "final",
+      "brief": "Seamless tile: cracked grey asphalt, faded markings absent, grass in the cracks. No edges, so road cells join in any direction."
+    },
+    "terrain.ruin": {
+      "file": "art/terrain/ruin.png",
+      "world": [32, 32], "px": [64, 64], "anchor": [0, 0], "tile": true,
+      "batch": "C1", "status": "final",
+      "brief": "Seamless tile: rubble, broken concrete slabs and rusted debris from collapsed buildings, seen from above. No standing walls."
+    },
+    "terrain.water": {
+      "file": "art/terrain/water.png",
+      "world": [32, 32], "px": [64, 64], "anchor": [0, 0], "tile": true,
+      "batch": "C1", "status": "final",
+      "brief": "Seamless tile: dark, slow river water, grey-green, faint ripples, no reflections of sky objects."
+    }
+  }
+}
