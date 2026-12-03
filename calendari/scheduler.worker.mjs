@@ -1,4 +1,4 @@
-import { generate } from './core.mjs?v=72cf3dbe5b62';
+import { generate } from './core.mjs?v=3d11f0f4854c';
 self.onmessage = ({ data }) => {
   try {
     const result = generate(data.state, data.month, { timeMs: data.timeMs, keepManual: data.keepManual !== false, onProgress: proposal => self.postMessage({ type: 'progress', ...proposal }) });

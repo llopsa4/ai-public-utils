@@ -341,8 +341,8 @@ try {
   assert.equal(migrated.months['2026-10'].assignments.length, 2);
   assert(migrated.months['2026-10'].assignments.every(a => !a.override), 'Two 12-hour holiday duties need no exception');
   await page.getByRole('button', { name: 'Tanca l’editor del dia' }).click();
-  assert((await page.locator('#workloads tr').first().textContent()).includes('2 / 2'));
-  assert((await page.locator('#workloads tr').first().textContent()).includes('24 / 24h'));
+  assert((await page.locator('#workloads tr:not(.group-row)').first().textContent()).includes('2 / 2'));
+  assert((await page.locator('#workloads tr:not(.group-row)').first().textContent()).includes('24 / 24h'));
   await page.locator('[data-date="2026-10-17"] .date-open').click();
   await page.locator('[data-split="0"]').click();
   await page.locator('[data-assign="day/0"]').selectOption(legacy.participants[0].id);

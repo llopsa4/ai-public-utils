@@ -1,5 +1,5 @@
 import { STORAGE_KEY, WEEKDAYS, HOURS, pad, todayMonth, emptyState, newMonth, monthDates, weekday, shiftMonth, holiday, slotsForDate, slotsForMonth, slotKey, participantCode, totals, nearbyAssignments, ruleIssues, structuralIssues, audit, serialize, parseBackup, serializeBackup, parseBackupFile, anonymousState,
-  coverageStatus, movedAssignments, moveTargets, exclusiveKinds, holidayDutyLimit, incompleteParticipants, INCOMPLETE_MESSAGE, LINIES, AGREEMENTS, poolSuggestions, poolRemaining, poolUsed, limitHoliday, MONTHLY_HOLIDAY_HOURS, normalizeNthBlocks, ORDINALS, monthlyExcess, MAX_EXTRA_DUTIES, agreementLimits, emptyPactLimits, BUILT_IN_LIMITS, MAX_PACTS, holidayEve, countedWeekday } from './core.mjs?v=72cf3dbe5b62';
+  coverageStatus, movedAssignments, moveTargets, exclusiveKinds, holidayDutyLimit, incompleteParticipants, INCOMPLETE_MESSAGE, LINIES, AGREEMENTS, poolSuggestions, poolRemaining, poolUsed, limitHoliday, MONTHLY_HOLIDAY_HOURS, normalizeNthBlocks, ORDINALS, monthlyExcess, MAX_EXTRA_DUTIES, agreementLimits, emptyPactLimits, BUILT_IN_LIMITS, MAX_PACTS, holidayEve, countedWeekday, quarterTotals, quarterMonths, agreementGroups } from './core.mjs?v=3d11f0f4854c';
 import { CITIES, cityById, findCity, cityYearAvailable, generalYearAvailable, localDatesFor, OFFICIAL_YEARS, holidayDetails } from './holidays.mjs?v=ccb093538e6b';
 const yearsText = () => OFFICIAL_YEARS.length > 1 ? `${OFFICIAL_YEARS.slice(0, -1).join(', ')} i ${OFFICIAL_YEARS.at(-1)}` : OFFICIAL_YEARS[0];
 // Missing official data for the selected municipality and year, as one Catalan sentence (or '').
@@ -11,7 +11,7 @@ function holidayDataGap(cityId, year) {
 }
 
 const SEARCH_MS = 10000; // Generation budget; the status text is derived from it.
-const WORKER_VERSION = '5a9c87d215e7'; // First 12 SHA-256 characters of scheduler.worker.mjs.
+const WORKER_VERSION = 'dd40564e0ca2'; // First 12 SHA-256 characters of scheduler.worker.mjs.
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -228,11 +228,27 @@ function renderCalendar(proposal = null) {
   }
   for (const button of $('#participants').querySelectorAll('button')) button.disabled = Boolean(worker || moving);
 }
+// Agreement groups for quarter balancing, in agreement-choice order (built-ins, then custom pacts),
+// with participants lacking an agreement last.
+function balanceGroups() {
+  const groups = agreementGroups(state), order = [...AGREEMENTS, ...(state.pacts ?? []).map(t => t.id)];
+  const rank = key => key === '' ? Infinity : order.indexOf(key) < 0 ? order.length : order.indexOf(key);
+  return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]))
+    .map(([key, ids]) => ({ key, label: key ? agreementLabel(key) : 'Sense acord', ids }));
+}
+const quarterTitle = () => { const [first, , last] = quarterMonths(month); return `${ORDINALS[Math.ceil(Number(first.slice(5)) / 3)]} trimestre (${monthTitle(first).split(' ')[0]}–${monthTitle(last).split(' ')[0]})`; };
+// Quarter hour ranges per agreement group (assigned agreements only).
+function quarterRanges() {
+  const q = quarterTotals(state, month);
+  return balanceGroups().filter(g => g.key).map(g => { const hours = g.ids.map(id => q[id].hours); return { label: g.label, min: Math.min(...hours), max: Math.max(...hours) }; });
+}
 function renderTotals() {
-  const t = totals(state, month), values = Object.values(t), hours = values.map(v => v.hours);
-  $('#balance-note').textContent = values.length ? `${Math.min(...hours)}–${Math.max(...hours)} hores per persona` : 'Encara no hi ha participants';
+  const t = totals(state, month), q = quarterTotals(state, month);
+  const ranges = quarterRanges();
+  $('#balance-note').textContent = state.participants.length ? `${quarterTitle()}: ${ranges.map(r => `${r.label} ${r.min}–${r.max} h`).join(' · ') || 'cap acord triat'}` : 'Encara no hi ha participants';
   const assignments = state.months[month]?.assignments ?? [];
-  $('#workloads').innerHTML = state.participants.map(p => {
+  const people = new Map(state.participants.map(p => [p.id, p]));
+  $('#workloads').innerHTML = balanceGroups().map(g => `<tr class="group-row"><th scope="colgroup" colspan="6">${escape(g.label)}</th></tr>` + g.ids.map(id => people.get(id)).map(p => {
     // Red only for what neither the monthly extras nor (for Pacte intern) the yearly pool cover.
     const excess = monthlyExcess(state, p, month, assignments);
     const limits = agreementLimits(state, p) ?? BUILT_IN_LIMITS.tercer;
@@ -245,8 +261,8 @@ function renderTotals() {
       `<span class="${excess.weekdaysUncovered.has(d) ? 'over-limit' : ''}">${['Dg', 'Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds'][d]} ${own.filter(a => countedWeekday(state, a.date, state.months[month]) === d).length}/${limits.perWeekday[d]}</span>`).join(' ');
     const cap = value => value === null ? '∞' : value;
     const holidayCount = limits.holidayHours === MONTHLY_HOLIDAY_HOURS ? ` / ${holidayDutyLimit(p)}` : '';
-    return `<tr><td>${escape(personLabel(p.id))} <small class="muted">${participantCode(p)}</small>${extras}${caps ? `<br><small>${caps}</small>` : ''}</td><td><strong>${t[p.id].hours}</strong></td><td class="${holidayOver ? 'over-limit' : ''}">${t[p.id].holidays}${holidayCount}<br><small>${t[p.id].holidayHours} / ${cap(limits.holidayHours)}h</small>${limits.yearlyHours > 0 ? `<br><small>Extra anual: ${poolRemaining(state, p.id, month.slice(0, 4))} h disponibles</small>` : ''}</td><td class="${excess.ordinaryUncovered > 0 ? 'over-limit' : ''}">${t[p.id].ordinary} / ${cap(limits.ordinary)}</td><td>${t[p.id].weekends}</td></tr>`;
-  }).join('') || '<tr><td colspan="5">Afegeix participants per veure la càrrega de treball.</td></tr>';
+    return `<tr><td>${escape(personLabel(p.id))} <small class="muted">${participantCode(p)}</small>${extras}${caps ? `<br><small>${caps}</small>` : ''}</td><td><strong>${t[p.id].hours}</strong></td><td class="${holidayOver ? 'over-limit' : ''}">${t[p.id].holidays}${holidayCount}<br><small>${t[p.id].holidayHours} / ${cap(limits.holidayHours)}h</small>${limits.yearlyHours > 0 ? `<br><small>Extra anual: ${poolRemaining(state, p.id, month.slice(0, 4))} h disponibles</small>` : ''}</td><td class="${excess.ordinaryUncovered > 0 ? 'over-limit' : ''}">${t[p.id].ordinary} / ${cap(limits.ordinary)}</td><td>${t[p.id].weekends}</td><td><strong>${q[p.id].hours} h</strong><br><small>Festius ${q[p.id].holidays} · Cap de setmana ${q[p.id].weekends} · Dv/vigília ${q[p.id].fridays}</small></td></tr>`;
+  }).join('')).join('') || '<tr><td colspan="6">Afegeix participants per veure la càrrega de treball.</td></tr>';
 }
 // Upper bound on the holiday hours the team can work in the month: agreement limits plus monthly
 // extras, Sundays-only rules, shift permissions, blocked days and duty spacing. Dates that count as
@@ -302,8 +318,8 @@ function renderIssues() {
   for (const date of monthDates(month)) if (coverageStatus(date, assignments).overstaffed)
     lines.push(`<li class="warning">${escape(date)} · Excés de personal / cobertura solapada. Obre el dia i elimina les guàrdies solapades o incompatibles.</li>`);
   if (issues.length) lines.push(...issues.map(i => `<li class="warning">${escape(i.assignment.date)} · ${escape(personLabel(i.assignment.participantId))}: ${escape(i.message)}${i.assignment.override ? ' · excepció manual confirmada' : ''}.</li>`));
-  const hours = Object.values(totals(state, month)).map(t => t.hours);
-  if (hours.length && Math.max(...hours) - Math.min(...hours) > 24) lines.push('<li class="warning">Les càrregues de treball difereixen més de 24 hores. Revisa la disponibilitat o genera una altra proposta per equilibrar-les.</li>');
+  for (const r of quarterRanges()) if (r.max - r.min > 24)
+    lines.push(`<li class="warning">${escape(r.label)}: les hores del trimestre difereixen més de 24 hores. Revisa la disponibilitat o genera una altra proposta per equilibrar-les.</li>`);
   if (!state.months[shiftMonth(month, -1)] || !state.months[shiftMonth(month, 1)]) lines.push('<li>Les comprovacions de descans inclouen tots els mesos adjacents desats. Els mesos no desats no tenen assignacions conegudes.</li>');
   $('#issues').innerHTML = lines.length ? `<ul class="issue-list">${lines.join('')}</ul>` : '<p class="muted">Totes les places estan cobertes. No s’ha trobat cap conflicte.</p>';
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { emptyState, newMonth, monthDates, shiftDate, shiftMonth, slotsForDate, slotsForMonth, holiday, ruleIssues, structuralIssues, audit, totals, serialize, parseBackup, serializeBackup, parseBackupFile, NAME_MAX, poolUsed, poolRemaining, poolSuggestions, nthOfMonth, monthlyExcess, generate, exclusiveKinds, holidayDutyLimit, nearbyAssignments, allAssignments, emptyPactLimits, agreementLimits, weekday, holidayEve, fridayLike, FRIDAY_MESSAGE } from '../core.mjs';
+import { pad, emptyState, newMonth, monthDates, shiftDate, shiftMonth, slotsForDate, slotsForMonth, holiday, ruleIssues, structuralIssues, audit, totals, serialize, parseBackup, serializeBackup, parseBackupFile, NAME_MAX, poolUsed, poolRemaining, poolSuggestions, nthOfMonth, monthlyExcess, generate, exclusiveKinds, holidayDutyLimit, nearbyAssignments, allAssignments, emptyPactLimits, agreementLimits, weekday, holidayEve, fridayLike, FRIDAY_MESSAGE, quarterMonths, quarterTotals, agreementGroups, groupSpread } from '../core.mjs';
 import { findCity } from '../holidays.mjs';
 
 const month = '2026-10';
@@ -475,6 +475,44 @@ test('generation never gives one person a Friday and a holiday eve within two mo
   const fridays = result.assignments.filter(a => fridayLike(s, a.date, config));
   assert.ok(fridays.some(a => weekday(a.date) !== 5), 'Eves are filled');
   assert.equal(new Set(fridays.map(a => a.participantId)).size, fridays.length);
+  s.months[month].assignments = result.assignments;
+  assert.deepEqual(audit(s, month), []);
+});
+
+test('quarters run Jan–Mar, Apr–Jun, Jul–Sep and Oct–Dec of one year', () => {
+  assert.deepEqual(quarterMonths('2026-01'), ['2026-01', '2026-02', '2026-03']);
+  assert.deepEqual(quarterMonths('2026-06'), ['2026-04', '2026-05', '2026-06']);
+  assert.deepEqual(quarterMonths('2026-12'), ['2026-10', '2026-11', '2026-12']);
+});
+test('quarter totals count every saved month of the quarter, earlier and later', () => {
+  const s = fixture(2);
+  s.months['2026-11'] = { ...newMonth(), assignments: [assignment(s, '2026-11-06'), assignment(s, '2026-11-14')] }; // Friday, Saturday
+  s.months['2026-09'] = { ...newMonth(), assignments: [assignment(s, '2026-09-02')] }; // previous quarter
+  s.months[month].assignments = [assignment(s, '2026-10-01')];
+  const q = quarterTotals(s, month);
+  assert.deepEqual(q[s.participants[0].id], { hours: 72, holidays: 1, weekends: 1, fridays: 1 });
+  assert.equal(quarterTotals(s, month, [])[s.participants[0].id].hours, 48, 'Replacing the month keeps the others');
+  assert.equal(quarterTotals(s, '2026-12')[s.participants[0].id].hours, 72, 'Same quarter from December');
+});
+test('balance spread is measured only within each agreement group', () => {
+  const s = fixture(4); s.participants[2].agreement = s.participants[3].agreement = 'acord50';
+  const groups = agreementGroups(s), [a, b, c, d] = s.participants.map(p => p.id);
+  assert.equal(groups.size, 2);
+  assert.equal(groupSpread(groups, { [a]: { hours: 96 }, [b]: { hours: 96 }, [c]: { hours: 24 }, [d]: { hours: 24 } }, 'hours'), 0, 'Different groups may differ');
+  assert.ok(groupSpread(groups, { [a]: { hours: 96 }, [b]: { hours: 72 }, [c]: { hours: 24 }, [d]: { hours: 24 } }, 'hours') > 0);
+});
+test('generation makes up earlier quarter imbalance within the same agreement only', () => {
+  const s = fixture(30);
+  // Participants 0–9 already worked 72 h in November (same quarter); September (previous quarter) is ignored.
+  const duties = m => Array.from({ length: 10 }, (_, i) => [2, 9, 16].map(d => assignment(s, `${m}-${pad(d + (i % 5))}`, '24', Math.floor(i / 5), i))).flat();
+  s.months['2026-11'] = { ...newMonth(), assignments: duties('2026-11') };
+  const busy = new Set(s.participants.slice(0, 10).map(p => p.id));
+  const result = generate(s, month, searchOptions());
+  assert.ok(result.complete);
+  const t = totals(s, month, result.assignments);
+  const mean = ids => ids.reduce((sum, id) => sum + t[id].hours, 0) / ids.length;
+  const ids = s.participants.map(p => p.id);
+  assert.ok(mean(ids.filter(id => busy.has(id))) < mean(ids.filter(id => !busy.has(id))), 'People busy elsewhere in the quarter get fewer October hours');
   s.months[month].assignments = result.assignments;
   assert.deepEqual(audit(s, month), []);
 });

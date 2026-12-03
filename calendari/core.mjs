@@ -75,6 +75,51 @@ export function totals(state, month, assignments = state.months[month]?.assignme
   }
   return result;
 }
+// Workload balancing uses calendar quarters (Jan–Mar, Apr–Jun, Jul–Sep, Oct–Dec) of one year.
+export function quarterMonths(month) {
+  const first = Math.floor((Number(month.slice(5, 7)) - 1) / 3) * 3 + 1;
+  return [0, 1, 2].map(i => `${month.slice(0, 4)}-${pad(first + i)}`);
+}
+// Per-participant totals over the quarter of `month`, counting every saved month of it (earlier
+// and later); `assignments` replaces `month`'s own. Holiday duties follow the agreement's
+// counting (see limitHoliday); `fridays` counts Fridays and holiday eves.
+export function quarterTotals(state, month, assignments = state.months[month]?.assignments ?? []) {
+  const result = Object.fromEntries(state.participants.map(p => [p.id, { hours: 0, holidays: 0, weekends: 0, fridays: 0 }]));
+  const people = new Map(state.participants.map(p => [p.id, p]));
+  for (const m of quarterMonths(month)) {
+    const config = m === month ? state.months[m] ?? { ...newMonth(), cityId: state.cityId } : state.months[m];
+    if (!config) continue;
+    for (const a of m === month ? assignments : config.assignments) addQuarterDuty(state, result, people, a, config);
+  }
+  return result;
+}
+function addQuarterDuty(state, result, people, a, config) {
+  const t = result[a.participantId];
+  if (!t) return;
+  t.hours += HOURS[a.kind];
+  if (limitHoliday(state, people.get(a.participantId), a.date, config)) t.holidays++;
+  if ([0, 6].includes(weekday(a.date))) t.weekends++;
+  if (fridayLike(state, a.date, config)) t.fridays++;
+}
+// Balancing compares only people on the same agreement (each built-in agreement and each custom
+// pact is its own group). Returns arrays of participant ids, one per agreement in use.
+export function agreementGroups(state) {
+  const groups = new Map();
+  for (const p of state.participants) groups.set(p.agreement ?? '', [...(groups.get(p.agreement ?? '') ?? []), p.id]);
+  return groups;
+}
+// Spread of `key` within each agreement group, as an integer: n·Σx² − (Σx)² summed over groups
+// (n times the group's sum of squared deviations from its mean).
+export function groupSpread(groups, totalsById, key) {
+  let spread = 0;
+  for (const ids of groups.values()) {
+    let sum = 0, squares = 0;
+    for (const id of ids) { const v = totalsById[id][key]; sum += v; squares += v * v; }
+    spread += ids.length * squares - sum * sum;
+  }
+  return spread;
+}
+
 // The Nth occurrence of a weekday within its month: days 1–7 are the 1st, 8–14 the 2nd, …
 export const nthOfMonth = date => Math.ceil(Number(date.slice(8, 10)) / 7);
 export const ORDINALS = { 1: '1r', 2: '2n', 3: '3r', 4: '4t', 5: '5è' };
@@ -491,10 +536,28 @@ export function generate(state, month, { timeMs = 10000, random = Math.random, o
     else kept.push({ ...a });
   }
   const proposal = (assignments, iterations) => ({ assignments, iterations, coveredHours: hours(assignments), requiredHours, complete: hours(assignments) === requiredHours, kept: kept.length, dropped });
+  // Balance over the quarter, only between people on the same agreement: the other saved months
+  // of the quarter are counted once; this month's duties are added per proposal.
+  const groups = agreementGroups(state), people = new Map(state.participants.map(p => [p.id, p]));
+  const base = quarterTotals(state, month, []);
+  const ownConfig = config ?? { ...newMonth(), cityId: state.cityId };
+  const quarter = assignments => {
+    const t = Object.fromEntries(Object.entries(base).map(([id, v]) => [id, { ...v }]));
+    for (const a of assignments) addQuarterDuty(state, t, people, a, ownConfig);
+    return t;
+  };
+  const groupMeans = t => {
+    const means = {};
+    for (const ids of groups.values()) {
+      const mean = key => ids.reduce((sum, id) => sum + t[id][key], 0) / ids.length;
+      const m = { hours: mean('hours'), holidays: mean('holidays'), weekends: mean('weekends'), fridays: mean('fridays') };
+      for (const id of ids) means[id] = m;
+    }
+    return means;
+  };
   const score = assignments => {
-    const t = Object.values(totals(state, month, assignments));
-    const variance = key => t.reduce((sum, v) => sum + v[key] ** 2, 0);
-    return [-assignments.reduce((sum, a) => sum + HOURS[a.kind], 0), variance('hours'), variance('holidays') + variance('weekends')];
+    const t = quarter(assignments);
+    return [-hours(assignments), groupSpread(groups, t, 'hours'), groupSpread(groups, t, 'holidays') + groupSpread(groups, t, 'weekends'), groupSpread(groups, t, 'fridays')];
   };
   const better = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] !== b[i]) return a[i] < b[i]; } return false; };
   // Removing duties can unbalance someone's day/night alternation (the only rule that removal can
@@ -543,9 +606,15 @@ export function generate(state, month, { timeMs = 10000, random = Math.random, o
       }
       remaining.splice(choiceIndex, 1);
       if (candidates.length) {
-        const t = totals(state, month, assignments);
-        // Extra duties are a last resort: any candidate within the normal limits ranks first.
-        const ranked = candidates.map(a => ({ assignment: a, rank: (a.usesExtra ? 1e6 : 0) + t[a.participantId].hours + (holiday(choice.date, config) ? t[a.participantId].holidays * 3 : 0) + random() * 30 - (a.kind === '24' ? 6 : 0) })).sort((a, b) => a.rank - b.rank);
+        const t = quarter(assignments), means = groupMeans(t);
+        const isHoliday = holiday(choice.date, ownConfig), isWeekend = [0, 6].includes(weekday(choice.date)), isFriday = fridayLike(state, choice.date, ownConfig);
+        // Prefer whoever is furthest below their agreement group's quarter average. Extra duties
+        // are a last resort: any candidate within the normal limits ranks first.
+        const ranked = candidates.map(a => {
+          const q = t[a.participantId], m = means[a.participantId];
+          const behind = (q.hours - m.hours) + (isHoliday ? (q.holidays - m.holidays) * 3 : 0) + (isWeekend ? (q.weekends - m.weekends) * 3 : 0) + (isFriday ? (q.fridays - m.fridays) * 3 : 0);
+          return { assignment: a, rank: (a.usesExtra ? 1e6 : 0) + behind + random() * 30 - (a.kind === '24' ? 6 : 0) };
+        }).sort((a, b) => a.rank - b.rank);
         const { usesExtra, ...picked } = ranked[0].assignment;
         ranked[0].assignment = picked;
         assignments.push(picked);
