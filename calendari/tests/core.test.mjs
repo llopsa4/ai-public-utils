@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { emptyState, newMonth, monthDates, shiftDate, shiftMonth, slotsForDate, slotsForMonth, holiday, ruleIssues, structuralIssues, audit, totals, serialize, parseBackup, serializeBackup, parseBackupFile, NAME_MAX, poolUsed, poolRemaining, poolSuggestions, nthOfMonth, monthlyExcess, generate, exclusiveKinds, holidayDutyLimit, nearbyAssignments, allAssignments, emptyPactLimits, agreementLimits, weekday } from '../core.mjs';
+import { emptyState, newMonth, monthDates, shiftDate, shiftMonth, slotsForDate, slotsForMonth, holiday, ruleIssues, structuralIssues, audit, totals, serialize, parseBackup, serializeBackup, parseBackupFile, NAME_MAX, poolUsed, poolRemaining, poolSuggestions, nthOfMonth, monthlyExcess, generate, exclusiveKinds, holidayDutyLimit, nearbyAssignments, allAssignments, emptyPactLimits, agreementLimits, weekday, holidayEve, fridayLike, FRIDAY_MESSAGE } from '../core.mjs';
+import { findCity } from '../holidays.mjs';
 
 const month = '2026-10';
 function fixture(count = 20) {
@@ -402,7 +403,7 @@ test('generation replaces stale short duties on a non-holiday without blocking',
 
 
 test('Friday allowance covers the same and adjacent calendar months in both directions', () => {
-  const s = fixture(2), message = 'Només una guàrdia en divendres per persona cada dos mesos consecutius';
+  const s = fixture(2), message = 'Només una guàrdia en divendres o vigília de festiu entre setmana per persona cada dos mesos consecutius';
   const october = assignment(s, '2026-10-16');
   for (const date of ['2026-09-04', '2026-10-02', '2026-11-27']) {
     assert(ruleIssues(s, month, october, [assignment(s, date)]).includes(message), date);
@@ -428,6 +429,51 @@ test('generation respects Friday limits within the month and both saved neighbou
   const fridays = result.assignments.filter(a => new Date(a.date + 'T12:00:00Z').getUTCDay() === 5);
   assert(fridays.length > 0);
   assert(!fridays.some(a => [s.participants[0].id, s.participants[1].id].includes(a.participantId)));
+  assert.equal(new Set(fridays.map(a => a.participantId)).size, fridays.length);
+  s.months[month].assignments = result.assignments;
+  assert.deepEqual(audit(s, month), []);
+});
+
+test('holiday eves count as Fridays for the Friday rule', () => {
+  const s = fixture(2), message = FRIDAY_MESSAGE, barcelona = findCity('Barcelona').id;
+  // Tuesday 2026-10-13 before a manual Wednesday holiday blocks against a Friday in an adjacent month.
+  s.months[month].holidays = ['2026-10-14'];
+  assert.ok(holidayEve(s, '2026-10-13', s.months[month]));
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-13'), [assignment(s, '2026-09-04')]).includes(message));
+  assert.ok(ruleIssues(s, month, assignment(s, '2026-10-02'), [assignment(s, '2026-10-13')]).includes(message), 'An existing eve reserves the allowance');
+  assert.ok(!ruleIssues(s, month, assignment(s, '2026-10-12'), [assignment(s, '2026-09-04')]).includes(message), 'Monday before Tuesday is not an eve');
+  // A holiday Thursday before a holiday Friday counts too.
+  s.months[month].holidays = ['2026-10-15', '2026-10-16'];
+  assert.ok(holidayEve(s, '2026-10-15', s.months[month]));
+  // Saturdays and Sundays are never eves, even before a Monday holiday.
+  s.months[month].holidays = ['2026-10-19'];
+  assert.ok(!fridayLike(s, '2026-10-18', s.months[month]));
+  assert.ok(!ruleIssues(s, month, assignment(s, '2026-10-18'), [assignment(s, '2026-09-04')]).includes(message));
+  // Thursday 2026-12-24 before Christmas (official) when a city is selected.
+  s.cityId = barcelona; s.months['2026-12'] = { ...newMonth(), cityId: barcelona };
+  assert.ok(ruleIssues(s, '2026-12', assignment(s, '2026-12-24'), [assignment(s, '2026-11-06')]).includes(message));
+  // Thursday 2026-04-30 before 1 May, with May unsaved: official dates still apply.
+  s.months['2026-04'] = { ...newMonth(), cityId: barcelona };
+  assert.equal(s.months['2026-05'], undefined);
+  assert.ok(holidayEve(s, '2026-04-30', s.months['2026-04']));
+  assert.ok(ruleIssues(s, '2026-04', assignment(s, '2026-04-30'), [assignment(s, '2026-03-06')]).includes(message));
+});
+test('a holiday eve counts only as Friday toward pact per-weekday caps', () => {
+  const s = fixture(1), p = s.participants[0];
+  p.agreement = customPact(s, { perWeekday: [null, null, 1, null, null, 1, null] }).id; // 1 Tuesday, 1 Friday
+  s.months[month].holidays = ['2026-10-14'];
+  // Tuesday eve 2026-10-13 uses the Friday cap, not the Tuesday one.
+  assert.deepEqual(ruleIssues(s, month, assignment(s, '2026-10-13'), [assignment(s, '2026-10-02')]), ['Límit mensual de divendres superat']);
+  assert.deepEqual(ruleIssues(s, month, assignment(s, '2026-10-13'), [assignment(s, '2026-10-06')]), [], 'Tuesday cap untouched');
+  assert.ok(monthlyExcess(s, p, month, [assignment(s, '2026-10-02'), assignment(s, '2026-10-13')]).weekdaysUncovered.has(5));
+});
+test('generation never gives one person a Friday and a holiday eve within two months', () => {
+  const s = fixture(20);
+  s.months[month].holidays = ['2026-10-14', '2026-10-28'];
+  const result = generate(s, month, searchOptions());
+  const config = s.months[month];
+  const fridays = result.assignments.filter(a => fridayLike(s, a.date, config));
+  assert.ok(fridays.some(a => weekday(a.date) !== 5), 'Eves are filled');
   assert.equal(new Set(fridays.map(a => a.participantId)).size, fridays.length);
   s.months[month].assignments = result.assignments;
   assert.deepEqual(audit(s, month), []);
@@ -506,7 +552,7 @@ test('custom pact per-weekday caps: 1 Friday and 1 Saturday a month', () => {
 test('custom pact may turn the team Friday rule off; built-ins keep it', () => {
   const s = fixture(1), p = s.participants[0], pact = customPact(s, {});
   p.agreement = pact.id;
-  const friday = 'Només una guàrdia en divendres per persona cada dos mesos consecutius';
+  const friday = 'Només una guàrdia en divendres o vigília de festiu entre setmana per persona cada dos mesos consecutius';
   assert.ok(!ruleIssues(s, month, assignment(s, '2026-10-02'), [assignment(s, '2026-09-25')]).includes(friday));
   pact.fridayRule = true;
   assert.ok(ruleIssues(s, month, assignment(s, '2026-10-02'), [assignment(s, '2026-09-25')]).includes(friday));

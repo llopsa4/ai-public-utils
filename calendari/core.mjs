@@ -28,6 +28,21 @@ export function weekday(date) { return new Date(`${date}T12:00:00Z`).getUTCDay()
 export function shiftDate(date, n) { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 export function shiftMonth(month, n) { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); }
 export function holiday(date, config) { return [0, 6].includes(weekday(date)) || config.holidays.includes(date) || isOfficialHoliday(config.cityId, date); }
+// The eve of a holiday counts as a Friday: a Monday–Thursday date (itself a holiday or not) whose
+// next day is any holiday. The next day may fall in the following month: its official holidays
+// come from the bundled data and its manual ones only when that month is saved. `config` is the
+// date's own month config.
+export function holidayEve(state, date, config) {
+  const wd = weekday(date);
+  if (wd < 1 || wd > 4) return false;
+  const next = shiftDate(date, 1), nextMonth = next.slice(0, 7);
+  const nextConfig = nextMonth === date.slice(0, 7) ? config : state.months[nextMonth] ?? { holidays: [], cityId: config.cityId ?? state.cityId };
+  return holiday(next, nextConfig);
+}
+export const fridayLike = (state, date, config) => weekday(date) === 5 || holidayEve(state, date, config);
+// The weekday a duty counts as for the Friday rule and per-weekday caps: an eve counts only as Friday.
+export const countedWeekday = (state, date, config) => fridayLike(state, date, config) ? 5 : weekday(date);
+const monthConfig = (state, date) => state.months[date.slice(0, 7)] ?? { ...newMonth(), cityId: state.cityId };
 export function slotsForDate(date, config) {
   return [0, 1].flatMap(seat => {
     const split = holiday(date, config) && (config.assignments ?? []).some(a => a.date === date && a.seat === seat && a.kind !== '24');
@@ -37,7 +52,7 @@ export function slotsForDate(date, config) {
 export const slotKey = s => `${s.date}/${s.kind}/${s.seat}`;
 export function slotsForMonth(month, config) { return monthDates(month).flatMap(d => slotsForDate(d, config)); }
 export function allAssignments(state) { return Object.values(state.months).flatMap(m => m.assignments); }
-// Rules reach at most two dates away and Fridays in adjacent months, so checks for
+// Rules reach at most two dates away and Fridays (and holiday eves) in adjacent months, so checks for
 // `month` only need the previous, current, and next saved months. Scanning every saved
 // month made generation slow down as history grew.
 export function nearbyAssignments(state, month) {
@@ -73,8 +88,10 @@ const dayNumber = date => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +da
 export const overlaps = (a, b) => a.date === b.date && (a.kind === '24' || b.kind === '24' || a.kind === b.kind);
 export const MAX_EXTRA_DUTIES = 10;
 export const BALANCE_MESSAGE = 'Cal alternar les guàrdies de 12 hores entre dia i nit';
+export const FRIDAY_MESSAGE = 'Només una guàrdia en divendres o vigília de festiu entre setmana per persona cada dos mesos consecutius';
 // Every agreement is described by the same limits. `null` means no limit. `perWeekday` is indexed
-// by `weekday()` (0 = Sunday) and caps duties starting on that weekday each month.
+// by `weekday()` (0 = Sunday) and caps duties starting on that weekday each month; a holiday eve
+// counts only as Friday (see `countedWeekday`).
 const NO_WEEKDAY_CAPS = [null, null, null, null, null, null, null];
 export const BUILT_IN_LIMITS = {
   tercer: { ordinary: 3, holidayHours: 24, perWeekday: NO_WEEKDAY_CAPS, sundaysOnly: false, yearlyHours: 0, fridayRule: true },
@@ -114,7 +131,7 @@ export function monthlyExcess(state, p, month, assignments, { useExtras = true }
   let ordinaryCount = 0, holidayHours = 0;
   const ordinaryOver = [], holidayOver = [];
   for (const a of own) {
-    const wd = weekday(a.date), cap = limits.perWeekday[wd];
+    const wd = countedWeekday(state, a.date, config), cap = limits.perWeekday[wd];
     const overWeekday = cap !== null && ++perWeekday[wd] > cap;
     if (limitHoliday(state, p, a.date, config)) {
       const before = holidayHours; holidayHours += HOURS[a.kind];
@@ -175,12 +192,12 @@ export function ruleIssues(state, month, assignment, others, { usePool = true, u
   if (p.linia === 'B' && others.some(a => a.participantId !== p.id && overlaps(a, assignment) && state.participants.find(q => q.id === a.participantId)?.linia === 'B'))
     issues.push('Dues persones de la línia B no poden coincidir');
   const limits = countingLimits(state, p);
-  // A Friday start reserves that participant's Friday allowance in this and both adjacent months.
-  // Custom pacts may turn this team rule off.
-  if (weekday(assignment.date) === 5 && limits.fridayRule) {
+  // A Friday (or holiday-eve) start reserves that participant's Friday allowance in this and both
+  // adjacent months. Custom pacts may turn this team rule off.
+  if (limits.fridayRule && fridayLike(state, assignment.date, config)) {
     const fridayMonths = [shiftMonth(month, -1), month, shiftMonth(month, 1)];
-    if (own.some(a => weekday(a.date) === 5 && fridayMonths.includes(a.date.slice(0, 7))))
-      issues.push('Només una guàrdia en divendres per persona cada dos mesos consecutius');
+    if (own.some(a => a.date !== assignment.date && fridayMonths.includes(a.date.slice(0, 7)) && fridayLike(state, a.date, monthConfig(state, a.date))))
+      issues.push(FRIDAY_MESSAGE);
   }
   // Limits count holidays per agreement: for the built-in ones a weekday holiday is a weekday date,
   // so Acord 50's Sundays-only rule concerns weekends only.
@@ -200,8 +217,9 @@ export function ruleIssues(state, month, assignment, others, { usePool = true, u
   }
   // Fast path: within the normal limits nothing below can apply (most generator candidates).
   let ordinaryCount = limitDay ? 0 : 1, holidayHours = limitDay ? HOURS[assignment.kind] : 0;
-  const perWeekday = [0, 0, 0, 0, 0, 0, 0]; perWeekday[wd]++;
-  for (const a of before) { perWeekday[weekday(a.date)]++; if (limitHoliday(state, p, a.date, config)) holidayHours += HOURS[a.kind]; else ordinaryCount++; }
+  const capDay = countedWeekday(state, assignment.date, config);
+  const perWeekday = [0, 0, 0, 0, 0, 0, 0]; perWeekday[capDay]++;
+  for (const a of before) { perWeekday[countedWeekday(state, a.date, config)]++; if (limitHoliday(state, p, a.date, config)) holidayHours += HOURS[a.kind]; else ordinaryCount++; }
   if ((limits.ordinary === null || ordinaryCount <= limits.ordinary) && (limits.holidayHours === null || holidayHours <= limits.holidayHours) &&
     perWeekday.every((count, i) => limits.perWeekday[i] === null || count <= limits.perWeekday[i])) return issues;
   const violations = assignments => {
@@ -215,7 +233,7 @@ export function ruleIssues(state, month, assignment, others, { usePool = true, u
   if (now.holiday && (limitDay || !was.holiday))
     issues.push(limits.yearlyHours > 0 && usePool ? (p.agreement === 'pacte' ? 'Hores extra anuals del pacte intern esgotades' : 'Hores extra anuals del pacte esgotades') : 'Límit mensual de festius superat');
   for (const day of now.weekdays)
-    if (day === wd || !was.weekdays.has(day)) issues.push(`Límit mensual de ${WEEKDAYS[day].toLowerCase()} superat`);
+    if (day === capDay || !was.weekdays.has(day)) issues.push(`Límit mensual de ${WEEKDAYS[day].toLowerCase()} superat`);
   return issues;
 }
 export function structuralIssues(state, month, assignment, others) {

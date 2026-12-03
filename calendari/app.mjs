@@ -1,5 +1,5 @@
 import { STORAGE_KEY, WEEKDAYS, HOURS, pad, todayMonth, emptyState, newMonth, monthDates, weekday, shiftMonth, holiday, slotsForDate, slotsForMonth, slotKey, participantCode, totals, nearbyAssignments, ruleIssues, structuralIssues, audit, serialize, parseBackup, serializeBackup, parseBackupFile, anonymousState,
-  coverageStatus, movedAssignments, moveTargets, exclusiveKinds, holidayDutyLimit, incompleteParticipants, INCOMPLETE_MESSAGE, LINIES, AGREEMENTS, poolSuggestions, poolRemaining, poolUsed, limitHoliday, MONTHLY_HOLIDAY_HOURS, normalizeNthBlocks, ORDINALS, monthlyExcess, MAX_EXTRA_DUTIES, agreementLimits, emptyPactLimits, BUILT_IN_LIMITS, MAX_PACTS } from './core.mjs?v=edf16ed87ab1';
+  coverageStatus, movedAssignments, moveTargets, exclusiveKinds, holidayDutyLimit, incompleteParticipants, INCOMPLETE_MESSAGE, LINIES, AGREEMENTS, poolSuggestions, poolRemaining, poolUsed, limitHoliday, MONTHLY_HOLIDAY_HOURS, normalizeNthBlocks, ORDINALS, monthlyExcess, MAX_EXTRA_DUTIES, agreementLimits, emptyPactLimits, BUILT_IN_LIMITS, MAX_PACTS, holidayEve, countedWeekday } from './core.mjs?v=72cf3dbe5b62';
 import { CITIES, cityById, findCity, cityYearAvailable, generalYearAvailable, localDatesFor, OFFICIAL_YEARS, holidayDetails } from './holidays.mjs?v=ccb093538e6b';
 const yearsText = () => OFFICIAL_YEARS.length > 1 ? `${OFFICIAL_YEARS.slice(0, -1).join(', ')} i ${OFFICIAL_YEARS.at(-1)}` : OFFICIAL_YEARS[0];
 // Missing official data for the selected municipality and year, as one Catalan sentence (or '').
@@ -11,7 +11,7 @@ function holidayDataGap(cityId, year) {
 }
 
 const SEARCH_MS = 10000; // Generation budget; the status text is derived from it.
-const WORKER_VERSION = 'c723abc836ff'; // First 12 SHA-256 characters of scheduler.worker.mjs.
+const WORKER_VERSION = '5a9c87d215e7'; // First 12 SHA-256 characters of scheduler.worker.mjs.
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -189,6 +189,8 @@ function renderCalendar(proposal = null) {
     const dateSuggestions = suggestions.filter(s => s.date === date);
     const holidayInfo = holidayDetails(date, config);
     const holidayBadge = holidayInfo.label && holidayInfo.label !== 'Cap de setmana' ? `<span class="holiday-tag ${holidayInfo.local ? 'local' : holidayInfo.general ? 'public' : 'other'}">${escape(holidayInfo.label)}</span>` : '';
+    const eve = holidayEve(state, date, config);
+    const eveBadge = eve ? '<span class="holiday-tag eve">Vigília</span>' : '';
     const daySlots = slotsForDate(date, config).flatMap(s =>
       moving && s.kind === '24' && targets.some(t => t.date === date && t.seat === s.seat && t.kind !== '24')
         ? ['day', 'night'].map(kind => ({ ...s, kind })) : [s]);
@@ -209,7 +211,7 @@ function renderCalendar(proposal = null) {
     const dayCobert = daySlots.filter(s => assigned.some(a => slotKey(a) === slotKey(s))).length;
     const staleLines = stale.map(a => `<button type="button" class="slot-line move-entry conflict" data-move="${slotKey(a)}" ${worker || moving ? 'disabled' : ''} aria-haspopup="dialog" aria-controls="assignment-dialog" aria-label="${escape(`Opcions de l’assignació: ${personLabel(a.participantId)}, ${kindLabel(a.kind)} incompatible, ${dateTitle(date)}`)}"><span class="slot-kind">${shortKind(a.kind)}</span><span class="slot-name">${escape(personLabel(a.participantId))}</span><span class="move-hint" aria-hidden="true">↔</span></button>`).join('');
     const { missing: unfilled, overstaffed } = coverageStatus(date, assigned);
-    cells.push(`<div class="day-cell ${holidayInfo.weekend ? 'weekend' : ''} ${holiday(date, config) ? 'holiday' : ''} ${holidayInfo.local ? 'local-holiday' : ''} ${holidayInfo.general ? 'public-holiday' : ''} ${individual ? `participant-day ${workday ? 'participant-workday' : ''}` : `${unfilled ? 'unfilled' : overstaffed ? '' : 'covered'} ${overstaffed ? 'overstaffed' : ''}`} ${date === currentToday() ? 'today' : ''}" data-date="${date}"><button type="button" class="date-row date-open" ${worker || moving ? 'disabled' : ''} aria-label="${escape(`Obre ${dateTitle(date)}`)}, ${escape(holidayInfo.name || 'dia laborable')}, ${individual ? `${visibleAssigned.length} guàrdies de ${escape(personLabel(calendarParticipantId))}` : `${dayCobert} de ${daySlots.length} places cobertes${unfilled ? ', falta cobertura' : ''}${overstaffed ? ', excés de personal o cobertura solapada' : ''}`}${stale.length ? ', cal revisar assignacions incompatibles' : ''}"><span class="date-number">${Number(date.slice(-2))}</span><span class="date-mode">${individual ? workday ? 'De guàrdia' : 'Sense guàrdia' : unfilled ? 'Cal cobrir' : 'Cobert'}</span></button>${holidayBadge}${!individual && overstaffed ? '<span class="coverage-warning">Excés de personal / cobertura solapada</span>' : ''}${dateSuggestions.length ? `<span class="pool-suggestion">${escape(suggestionText(dateSuggestions))}</span>` : ''}${lines}${stale.length ? `<span class="slot-line conflict">${stale.length} ${stale.length === 1 ? 'incompatible' : 'incompatibles'}</span>${staleLines}` : ''}</div>`);
+    cells.push(`<div class="day-cell ${holidayInfo.weekend ? 'weekend' : ''} ${holiday(date, config) ? 'holiday' : ''} ${holidayInfo.local ? 'local-holiday' : ''} ${holidayInfo.general ? 'public-holiday' : ''} ${individual ? `participant-day ${workday ? 'participant-workday' : ''}` : `${unfilled ? 'unfilled' : overstaffed ? '' : 'covered'} ${overstaffed ? 'overstaffed' : ''}`} ${date === currentToday() ? 'today' : ''}" data-date="${date}"><button type="button" class="date-row date-open" ${worker || moving ? 'disabled' : ''} aria-label="${escape(`Obre ${dateTitle(date)}`)}, ${escape(holidayInfo.name || 'dia laborable')}${eve ? ', vigília de festiu' : ''}, ${individual ? `${visibleAssigned.length} guàrdies de ${escape(personLabel(calendarParticipantId))}` : `${dayCobert} de ${daySlots.length} places cobertes${unfilled ? ', falta cobertura' : ''}${overstaffed ? ', excés de personal o cobertura solapada' : ''}`}${stale.length ? ', cal revisar assignacions incompatibles' : ''}"><span class="date-number">${Number(date.slice(-2))}</span><span class="date-mode">${individual ? workday ? 'De guàrdia' : 'Sense guàrdia' : unfilled ? 'Cal cobrir' : 'Cobert'}</span></button>${holidayBadge}${eveBadge}${!individual && overstaffed ? '<span class="coverage-warning">Excés de personal / cobertura solapada</span>' : ''}${dateSuggestions.length ? `<span class="pool-suggestion">${escape(suggestionText(dateSuggestions))}</span>` : ''}${lines}${stale.length ? `<span class="slot-line conflict">${stale.length} ${stale.length === 1 ? 'incompatible' : 'incompatibles'}</span>${staleLines}` : ''}</div>`);
   }
   while (cells.length % 7) cells.push('<div class="empty-cell" aria-hidden="true"></div>');
   $('#month-grid').innerHTML = cells.join('');
@@ -240,7 +242,7 @@ function renderTotals() {
     const own = assignments.filter(a => a.participantId === p.id);
     // Per-weekday caps of custom pacts, Monday first; red when extras do not cover the excess.
     const caps = [1, 2, 3, 4, 5, 6, 0].filter(d => limits.perWeekday[d] !== null).map(d =>
-      `<span class="${excess.weekdaysUncovered.has(d) ? 'over-limit' : ''}">${['Dg', 'Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds'][d]} ${own.filter(a => weekday(a.date) === d).length}/${limits.perWeekday[d]}</span>`).join(' ');
+      `<span class="${excess.weekdaysUncovered.has(d) ? 'over-limit' : ''}">${['Dg', 'Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds'][d]} ${own.filter(a => countedWeekday(state, a.date, state.months[month]) === d).length}/${limits.perWeekday[d]}</span>`).join(' ');
     const cap = value => value === null ? '∞' : value;
     const holidayCount = limits.holidayHours === MONTHLY_HOLIDAY_HOURS ? ` / ${holidayDutyLimit(p)}` : '';
     return `<tr><td>${escape(personLabel(p.id))} <small class="muted">${participantCode(p)}</small>${extras}${caps ? `<br><small>${caps}</small>` : ''}</td><td><strong>${t[p.id].hours}</strong></td><td class="${holidayOver ? 'over-limit' : ''}">${t[p.id].holidays}${holidayCount}<br><small>${t[p.id].holidayHours} / ${cap(limits.holidayHours)}h</small>${limits.yearlyHours > 0 ? `<br><small>Extra anual: ${poolRemaining(state, p.id, month.slice(0, 4))} h disponibles</small>` : ''}</td><td class="${excess.ordinaryUncovered > 0 ? 'over-limit' : ''}">${t[p.id].ordinary} / ${cap(limits.ordinary)}</td><td>${t[p.id].weekends}</td></tr>`;
@@ -335,7 +337,7 @@ function renderDay() {
   const slots = slotsForDate(openDate, config).flatMap(s => holiday(openDate, config) && s.kind === '24' && splitChoices.has(`${openDate}/${s.seat}`) && !config.assignments.some(a => a.date === openDate && a.seat === s.seat) ? [{ ...s, kind: 'day' }, { ...s, kind: 'night' }] : [s]);
   const issues = audit(state, month);
   const suggestions = poolSuggestions(state, month); // Once per render, not once per empty place.
-  $('#day-content').innerHTML = `<label class="checkbox-label holiday-toggle"><input id="mark-holiday" type="checkbox" ${holiday(openDate, config) ? 'checked' : ''} ${weekend || official ? 'disabled' : ''}>${official ? escape(`${info.label} · ${info.name}`) : weekend ? 'Cap de setmana · sempre festiu' : 'Marca com a festiu addicional'}</label><p class="dialog-note">${holiday(openDate, config) ? 'Festiu · es permet qualsevol combinació de guàrdies de 24 hores i de 12 hores separades' : 'Dia laborable · torns de 24 hores'}. Calen dues persones en tot moment. Selecciona un participant i confirma per aplicar l’assignació. Cancel·la o tanca per descartar les seleccions pendents.</p>` + slots.map(s => {
+  $('#day-content').innerHTML = `<label class="checkbox-label holiday-toggle"><input id="mark-holiday" type="checkbox" ${holiday(openDate, config) ? 'checked' : ''} ${weekend || official ? 'disabled' : ''}>${official ? escape(`${info.label} · ${info.name}`) : weekend ? 'Cap de setmana · sempre festiu' : 'Marca com a festiu addicional'}</label><p class="dialog-note">${holidayEve(state, openDate, config) ? 'Vigília de festiu entre setmana · compta com a divendres. ' : ''}${holiday(openDate, config) ? 'Festiu · es permet qualsevol combinació de guàrdies de 24 hores i de 12 hores separades' : 'Dia laborable · torns de 24 hores'}. Calen dues persones en tot moment. Selecciona un participant i confirma per aplicar l’assignació. Cancel·la o tanca per descartar les seleccions pendents.</p>` + slots.map(s => {
     const a = config.assignments.find(a => slotKey(a) === slotKey(s));
     const pending = assignmentDrafts.has(slotKey(s));
     const selected = pending ? assignmentDrafts.get(slotKey(s)) : a?.participantId ?? '';
@@ -843,7 +845,7 @@ function pactSummary(t) {
   for (const d of PACT_WEEKDAYS) if (t.perWeekday[d] !== null) parts.push(`${t.perWeekday[d]} ${WEEKDAYS[d].toLowerCase()}/mes`);
   if (t.sundaysOnly) parts.push('festius només en diumenge');
   if (t.yearlyHours > 0) parts.push(`${t.yearlyHours} h extra de festius/any`);
-  if (t.fridayRule) parts.push('1 divendres cada 2 mesos');
+  if (t.fridayRule) parts.push('1 divendres o vigília cada 2 mesos');
   return parts.length ? parts.join(' · ') : 'Sense límits';
 }
 function renderPacts() {
@@ -863,10 +865,10 @@ function renderPacts() {
   $('#pact-content').innerHTML = `<form id="pact-form" class="pact-form" novalidate>
     <label>Nom del pacte · es desa només a les còpies que exportis<input id="pact-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" value="${escape(t.id ? pactNames.get(t.id) ?? '' : '')}" placeholder="${escape(t.id ? pactLabel(t.id) : `Pacte ${pacts.length + 1}`)}" aria-describedby="pact-name-hint"><small id="pact-name-hint" class="muted">No hi posis noms de persones.</small></label>
     <fieldset><legend>Límits mensuals · buit vol dir sense límit</legend><div class="pact-grid">${number('pact-ordinary', 'Dies laborables al mes', t.ordinary, 31)}${number('pact-holiday-hours', 'Hores de festius al mes', t.holidayHours, 744)}</div></fieldset>
-    <fieldset><legend>Màxim de guàrdies al mes per dia de la setmana</legend><div class="pact-grid pact-weekdays">${PACT_WEEKDAYS.map(d => `<label>${WEEKDAYS[d]}<input type="number" inputmode="numeric" min="0" max="5" step="1" data-pact-weekday="${d}" value="${value(t.perWeekday[d])}" placeholder="—"></label>`).join('')}</div><p class="muted">Compta les guàrdies que comencen aquell dia, de qualsevol durada, també si és festiu.</p></fieldset>
+    <fieldset><legend>Màxim de guàrdies al mes per dia de la setmana</legend><div class="pact-grid pact-weekdays">${PACT_WEEKDAYS.map(d => `<label>${WEEKDAYS[d]}<input type="number" inputmode="numeric" min="0" max="5" step="1" data-pact-weekday="${d}" value="${value(t.perWeekday[d])}" placeholder="—"></label>`).join('')}</div><p class="muted">Compta les guàrdies que comencen aquell dia, de qualsevol durada, també si és festiu. Les vigílies de festiu entre setmana compten com a divendres.</p></fieldset>
     <fieldset><legend>Altres normes</legend>
       <label class="checkbox-label"><input type="checkbox" id="pact-sundays" ${t.sundaysOnly ? 'checked' : ''}>Festius només en diumenge</label>
-      <label class="checkbox-label"><input type="checkbox" id="pact-friday" ${t.fridayRule ? 'checked' : ''}>Norma general de divendres: com a màxim 1 divendres cada 2 mesos seguits</label>
+      <label class="checkbox-label"><input type="checkbox" id="pact-friday" ${t.fridayRule ? 'checked' : ''}>Norma general de divendres: com a màxim 1 divendres o vigília de festiu entre setmana cada 2 mesos seguits</label>
       ${number('pact-yearly', 'Hores extra de festius a l’any (com el pacte intern; 0 = cap)', t.yearlyHours, 1000)}
       <p class="muted">Les hores extra anuals només es fan servir a mà o com a suggeriment; la generació automàtica no les fa servir.</p></fieldset>
     <p id="pact-form-status" class="muted" role="status"></p>
@@ -1132,7 +1134,7 @@ function printCalendar(participantId, view, preview) {
     const { missing, overstaffed } = coverageStatus(date, assigned);
     const status = participantId ? own.length ? 'De guàrdia' : 'Sense guàrdia' : missing ? 'Cal cobrir' : 'Cobert';
     const colour = participantId ? `participant-day ${own.length ? 'participant-workday' : ''}` : overstaffed ? 'overstaffed' : missing ? 'unfilled' : 'covered';
-    const badge = info.label && info.label !== 'Cap de setmana' ? `<span class="print-holiday">${escape(info.label)}</span>` : '';
+    const badge = (info.label && info.label !== 'Cap de setmana' ? `<span class="print-holiday">${escape(info.label)}</span>` : '') + (holidayEve(state, date, config) ? '<span class="print-holiday eve">Vigília</span>' : '');
     const printSuggestions = monthSuggestions.filter(s => s.date === date);
     const suggestionLine = printSuggestions.length ? `<div class="print-suggestion">Suggeriment · ${escape(suggestionText(printSuggestions))}</div>` : '';
     cells.push(`<div class="print-day ${info.weekend ? 'weekend' : ''} ${info.local ? 'local-holiday' : ''} ${info.general ? 'public-holiday' : ''} ${colour} ${relevant.length >= 4 ? 'busy-day' : ''}" data-print-date="${date}"><div class="print-date"><strong>${Number(date.slice(-2))}</strong><span>${status}</span></div>${badge}${!participantId && overstaffed ? '<div class="print-coverage-warning">Excés de personal / cobertura solapada</div>' : ''}${!participantId && overstaffed && missing ? '<div class="print-coverage-warning">Falta cobertura</div>' : ''}${lines}${suggestionLine}</div>`);
