@@ -1,0 +1,8 @@
+{
+  "_note": "DESIGN §12. Research at the Workshop: cost is paid up front, then `seconds` of game time pass (paused while no Workshop stands). One at a time. Every id must be in unlocks.json `research`. All numbers are tune.",
+  "items": [
+    { "id": "spike_trap", "name": "Spike trap", "cost": { "wood": 30, "scrap": 20 }, "seconds": 60 },
+    { "id": "palisade", "name": "Palisade", "cost": { "wood": 60, "scrap": 20 }, "seconds": 90 },
+    { "id": "scrap_wall", "name": "Scrap-plated wall", "cost": { "wood": 40, "scrap": 80 }, "seconds": 120 }
+  ]
+}

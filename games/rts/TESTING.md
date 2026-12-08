@@ -8,7 +8,10 @@
   budget kept in the file; wall-clock timings, so rerun alone before suspecting code. In the browser,
   `?bench` reports FPS, frame time and sim time for 100, 500, 1,000 and 2,500 zombies; the user judges
   the result on their own PC. No scripted balance or win-rate runs: difficulty is judged by playing.
-- **Smoke test** (`npm run e2e`): Playwright starts its own dev server on port 5186, opens `/?debug`,
+- **Unit tests only while working (user's rule, 2026-12-03):** do not run the end-to-end specs
+  (`npm run e2e`) after each unit; run `npm test` and the typecheck. Run e2e only when the user asks.
+  A unit may still add or update e2e specs; they are just not run by default.
+- **Smoke test** (`npm run e2e`, on request only): Playwright starts its own dev server on port 5186, opens `/?debug`,
   starts a run, advances with `window.lp.step(n)` and fails on any console error. A tab driven by
   automation may throttle frames, so use `lp.step`.
 - **Hand check** after a BUILD unit: `npm run dev`, open http://127.0.0.1:5176/, try the unit's

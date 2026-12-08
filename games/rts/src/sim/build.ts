@@ -5,12 +5,16 @@
  *
  * Breach cost (DESIGN §7; PLAN R8): for the flow field a building is not a wall but a costly cell whose
  * cost follows its remaining HP (in `hpStep` bands), so zombies favour gaps and weak walls. HP changes
- * mark the field stale; `refreshFlow()` rebuilds it at most once per `rebuildTicks`. Pure TS, no Phaser.
+ * mark the field stale; `refreshFlow()` rebuilds it at most once per `rebuildTicks`.
+ *
+ * Walkable buildings (the Spike trap, DESIGN §12; PLAN R16) take a cell in `occupancy` for placement but
+ * are not in `blocked`, `breach` or `solid`: zombies walk over them and the flow field ignores them.
+ * Pure TS, no Phaser.
  */
 
 import { FlowField } from './flow';
 import { CELL_KINDS, type Grid } from './grid';
-import { type Cost, Stock } from './stock';
+import { type Cost, RESOURCES, Stock } from './stock';
 import { Territory } from './territory';
 
 export interface BuildingDef {
@@ -28,8 +32,15 @@ export interface BuildingDef {
   startOnly?: boolean;
   /** Placed by dragging a line of single cells. */
   line?: boolean;
-  /** The most of each resource the stock can hold; only the Headquarters sets it (DESIGN §4). */
+  /** Added to the most of each resource the stock can hold: the Headquarters and each Storage shed (DESIGN §4, §12). */
   stockCap?: number;
+  /** Most that may stand at once (the Workshop: 1); unlimited when absent. */
+  max?: number;
+  /** Buildings of one family are tiers of the same thing (walls); `tier` 1 is the one with a build button (DESIGN §12). */
+  family?: string;
+  tier?: number;
+  /** Zombies walk over it: no blocking, no path cost, never attacked (the Spike trap, DESIGN §12). */
+  walkable?: boolean;
 }
 
 export interface BuildingsData {
@@ -63,7 +74,10 @@ export interface BreachData {
 
 export const BREACH_DEFAULTS: BreachData = { base: 20, perHp: 2, hpStep: 10, rebuildTicks: 20 };
 
-export type PlaceFail = 'unknown' | 'start-only' | 'bounds' | 'terrain' | 'occupied' | 'territory' | 'cost';
+/** Why a building cannot be upgraded: nothing there, no tiers, already the best researched, or too costly. */
+export type UpgradeFail = 'none' | 'fixed' | 'best' | 'cost';
+
+export type PlaceFail = 'unknown' | 'start-only' | 'locked' | 'bounds' | 'terrain' | 'occupied' | 'territory' | 'limit' | 'cost';
 
 /** Validates the data file and returns it typed; throws a readable error. */
 export function loadBuildings(data: BuildingsData): BuildingsData {
@@ -91,8 +105,10 @@ export class BuildWorld {
   readonly data: BuildingsData;
   readonly defs = new Map<string, BuildingDef>();
   readonly buildings: Building[] = [];
-  /** Building id covering each cell, or -1. */
+  /** Building id covering each cell, or -1. Placement and `buildingAt` use it; walkable buildings included. */
   readonly occupancy: Int32Array;
+  /** Like `occupancy` but only buildings zombies cannot walk through: what the horde attacks. */
+  readonly solid: Int32Array;
   /** 1 where zombies cannot enter: blocking terrain plus every building footprint. */
   readonly blocked: Uint8Array;
   /** 1 on blocking terrain only (water, ruins): the zombie flow field's mask. */
@@ -105,6 +121,8 @@ export class BuildWorld {
   readonly territory: Territory;
   readonly stock: Stock;
   readonly flow: FlowField;
+  /** Whether the player may build `id` yet (R13 unlocks); everything by default. */
+  isUnlocked: (id: string) => boolean = () => true;
   /** Bumped whenever a building is added or removed. */
   version = 0;
   private readonly placeable: Uint8Array;
@@ -120,6 +138,7 @@ export class BuildWorld {
     for (const d of data.buildings) this.defs.set(d.id, d);
     const n = grid.width * grid.height;
     this.occupancy = new Int32Array(n).fill(-1);
+    this.solid = new Int32Array(n).fill(-1);
     this.blocked = new Uint8Array(n);
     this.terrain = new Uint8Array(n);
     this.breach = new Uint16Array(n);
@@ -148,19 +167,100 @@ export class BuildWorld {
     const def = this.defs.get(defId);
     if (!def) return 'unknown';
     if (def.startOnly) return 'start-only';
+    if (!this.isUnlocked(defId)) return 'locked';
+    if (def.max !== undefined && this.count(defId) >= def.max) return 'limit';
     const fail = this.checkSite(def, cx, cy);
     if (fail) return fail;
-    return this.stock.canAfford(def.cost) ? null : 'cost';
+    return this.stock.canAfford(this.bestDef(defId)!.cost) ? null : 'cost';
+  }
+
+  /** The definition a placement of `defId` builds: the best unlocked tier for a tier-1 building with a family, else itself. */
+  bestDef(defId: string): BuildingDef | undefined {
+    const def = this.defs.get(defId);
+    if (!def?.family || (def.tier ?? 1) !== 1) return def;
+    return this.bestOfFamily(def.family) ?? def;
+  }
+
+  /** The highest unlocked tier of a family. */
+  bestOfFamily(family: string): BuildingDef | undefined {
+    let best: BuildingDef | undefined;
+    for (const d of this.defs.values()) {
+      if (d.family !== family || !this.isUnlocked(d.id)) continue;
+      if (!best || (d.tier ?? 1) > (best.tier ?? 1)) best = d;
+    }
+    return best;
+  }
+
+  /** Why the building at (cx, cy) cannot be upgraded to the best researched tier now, or null. */
+  checkUpgrade(cx: number, cy: number): UpgradeFail | null {
+    const b = this.buildingAt(cx, cy);
+    if (!b) return 'none';
+    const to = this.upgradeTarget(b);
+    if (!b.def.family) return 'fixed';
+    if (!to) return 'best';
+    return this.stock.canAfford(upgradeCost(b.def, to)) ? null : 'cost';
+  }
+
+  /** Upgrades the building at (cx, cy) in place: pays the cost difference, raises max and current HP. */
+  upgrade(cx: number, cy: number): UpgradeFail | null {
+    const fail = this.checkUpgrade(cx, cy);
+    if (fail) return fail;
+    this.applyUpgrade(this.buildingAt(cx, cy)!);
+    this.rebuildFlow();
+    return null;
+  }
+
+  /**
+   * Upgrades every upgradable building on the cells, in order, each paid as it goes; stops at the first
+   * one that cannot be afforded. Rebuilds the flow field once. `fail` is the first reason a cell was
+   * skipped or stopped the run (null when every cell was upgraded).
+   */
+  upgradeLine(cells: ReadonlyArray<readonly [number, number]>): { done: number; fail: UpgradeFail | null } {
+    let done = 0;
+    let fail: UpgradeFail | null = null;
+    const seen = new Set<Building>();
+    for (const [cx, cy] of cells) {
+      const b = this.buildingAt(cx, cy);
+      if (b && seen.has(b)) continue;
+      if (b) seen.add(b);
+      const f = this.checkUpgrade(cx, cy);
+      if (f) {
+        fail ??= f;
+        if (f === 'cost') break;
+        continue;
+      }
+      this.applyUpgrade(b!);
+      done++;
+    }
+    if (done > 0) this.rebuildFlow();
+    return { done, fail };
+  }
+
+  /** The better tier `b` would become, or undefined when it has none or is already the best researched. */
+  private upgradeTarget(b: Building): BuildingDef | undefined {
+    if (!b.def.family) return undefined;
+    const best = this.bestOfFamily(b.def.family);
+    return best && (best.tier ?? 1) > (b.def.tier ?? 1) ? best : undefined;
+  }
+
+  private applyUpgrade(b: Building): void {
+    const to = this.upgradeTarget(b)!;
+    this.stock.pay(upgradeCost(b.def, to));
+    const gain = to.hp - b.def.hp;
+    b.def = to;
+    this.setHp(b, b.hp + gain); // max first, then current: breach cost follows the new HP
+    this.hpVersion++;
+    this.version++;
   }
 
   /** Places and pays for a building; returns it, or the reason it could not be placed. */
   place(defId: string, cx: number, cy: number): Building | PlaceFail {
     const fail = this.check(defId, cx, cy);
     if (fail) return fail;
-    const def = this.defs.get(defId)!;
+    const def = this.bestDef(defId)!;
     this.stock.pay(def.cost);
     const b = this.add(def, cx, cy)!;
-    this.rebuildFlow();
+    if (!def.walkable) this.rebuildFlow();
     return b;
   }
 
@@ -170,17 +270,18 @@ export class BuildWorld {
    * Rebuilds the flow field once. Returns how many were placed.
    */
   placeLine(defId: string, cells: ReadonlyArray<readonly [number, number]>): number {
-    const def = this.defs.get(defId);
-    if (!def || def.startOnly) return 0;
+    const def = this.bestDef(defId);
+    if (!def || def.startOnly || !this.isUnlocked(defId)) return 0;
     let placed = 0;
     for (const [cx, cy] of cells) {
+      if (def.max !== undefined && this.count(defId) >= def.max) break;
       const fail = this.checkSite(def, cx, cy);
       if (fail) continue;
       if (!this.stock.pay(def.cost)) break;
       this.add(def, cx, cy);
       placed++;
     }
-    if (placed > 0) this.rebuildFlow();
+    if (placed > 0 && !def.walkable) this.rebuildFlow();
     return placed;
   }
 
@@ -193,6 +294,7 @@ export class BuildWorld {
       for (let x = b.cx; x < b.cx + size; x++) {
         const i = y * this.grid.width + x;
         this.occupancy[i] = -1;
+        this.solid[i] = -1;
         this.blocked[i] = this.terrain[i];
         this.breach[i] = 0;
       }
@@ -201,7 +303,15 @@ export class BuildWorld {
     this.territory.clear();
     for (const o of this.buildings) if (o.hp >= 0) this.stampTerritory(o);
     this.version++;
-    this.rebuildFlow();
+    this.updateCap();
+    if (!b.def.walkable) this.rebuildFlow();
+  }
+
+  /** How many buildings of this kind stand now. */
+  count(defId: string): number {
+    let n = 0;
+    for (const b of this.buildings) if (b.hp >= 0 && b.def.id === defId) n++;
+    return n;
   }
 
   /** The live building covering a cell, if any. */
@@ -221,6 +331,7 @@ export class BuildWorld {
     if (v === b.hp) return v;
     b.hp = v;
     this.hpVersion++;
+    if (b.def.walkable) return v; // no breach cost to follow
     const cost = this.breachCost(b);
     const w = this.grid.width;
     if (this.breach[b.cy * w + b.cx] !== cost) {
@@ -297,19 +408,39 @@ export class BuildWorld {
     for (let y = cy; y < cy + def.size; y++) {
       for (let x = cx; x < cx + def.size; x++) {
         this.occupancy[y * w + x] = b.id;
+        if (def.walkable) continue;
+        this.solid[y * w + x] = b.id;
         this.blocked[y * w + x] = 1;
       }
     }
-    this.stampBreach(b, this.breachCost(b));
+    if (!def.walkable) this.stampBreach(b, this.breachCost(b));
     this.stampTerritory(b);
     this.version++;
+    this.updateCap();
     return b;
+  }
+
+  /** Stock cap = every standing building's `stockCap` (Headquarters + sheds); trims stock above it. */
+  private updateCap(): void {
+    let cap = 0;
+    for (const o of this.buildings) if (o.hp >= 0) cap += o.def.stockCap ?? 0;
+    if (cap !== this.stock.cap) this.stock.setCap(cap);
   }
 
   private stampTerritory(b: Building): void {
     const half = b.def.size / 2;
     this.territory.stamp(b.cx + half, b.cy + half, b.def.territory);
   }
+}
+
+/** What upgrading from `from` to `to` costs: the per-resource difference, never negative. */
+export function upgradeCost(from: BuildingDef, to: BuildingDef): Cost {
+  const cost: Cost = {};
+  for (const r of RESOURCES) {
+    const d = (to.cost[r] ?? 0) - (from.cost[r] ?? 0);
+    if (d > 0) cost[r] = d;
+  }
+  return cost;
 }
 
 /** Cells on the straight line from (x0, y0) to (x1, y1), both included (Bresenham). Used for wall drags. */

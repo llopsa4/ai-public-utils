@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import { artAnchor, artFrame } from './art';
+import type { Grid } from '../sim/grid';
+import { depthAtRow, figurePartOffset } from './depth';
 import {
   type FigureData,
   type PoseInput,
@@ -11,6 +14,7 @@ import {
   figureAlpha,
   inView,
   pose,
+  relativeTint,
 } from './figure';
 
 /**
@@ -18,105 +22,89 @@ import {
  * then `draw` once per figure, then `end`. Images are reused in order and the unused ones hidden, so
  * a frame creates no objects once the pools have grown to the peak count.
  *
- * Grey stand-ins drawn in code (Codex replaces them with real part art later): every part is one
- * frame of a single atlas texture, white with a grey rim, tinted per variant.
+ * The parts are the walker art from `art/manifest.json` (C1), tinted per variant relative to the walker's tones.
+ * The shadow blob is drawn in code, and the one-sprite far figure is baked from the part art at start.
  */
 
-const TEXTURE = 'fig';
-/** Pool kinds; also their draw order (depth offset). */
-const K = { shadow: 0, foot: 1, arm: 2, torso: 3, head: 4, whole: 5 } as const;
-const KINDS = 6;
-const DEPTH_BASE = 100;
-const DEPTH: number[] = [0, 1, 2, 3, 4, 3];
+/** Pool kinds; also their order in `KIND_DEFS`. */
+const K = { shadow: 0, footL: 1, footR: 2, armL: 3, armR: 4, torso: 5, head: 6, whole: 7 } as const;
+const KINDS = 8;
 const SHADOW_ALPHA = 0.3;
+const SHADOW_TEXTURE = 'fig-shadow';
+const WHOLE_TEXTURE = 'fig-whole';
 
-/** Atlas frames in texture px: x, y, w, h, the drawn shape's size (w, h) and the origin. */
-interface Frame {
-  name: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
+/** Where each kind gets its image and how deep it draws (feet under arms under torso under head). */
+const KIND_DEFS: { art?: string; depth: number }[] = [
+  { depth: 0 },
+  { art: 'zombie.walker.foot_l', depth: 1 },
+  { art: 'zombie.walker.foot_r', depth: 1 },
+  { art: 'zombie.walker.arm_l', depth: 2 },
+  { art: 'zombie.walker.arm_r', depth: 2 },
+  { art: 'zombie.walker.torso', depth: 3 },
+  { art: 'zombie.walker.head', depth: 4 },
+  { depth: 3 },
+];
+
+/** A drawable kind: its texture frame, the size of the drawn shape in texture px, and the origin. */
+interface KindInfo {
+  texture: string;
+  frame: string | number;
   shapeW: number;
   shapeH: number;
   ox: number;
   oy: number;
 }
 
-const FRAMES: Frame[] = [
-  { name: 'shadow', x: 0, y: 0, w: 68, h: 44, shapeW: 64, shapeH: 40, ox: 0.5, oy: 0.5 },
-  { name: 'foot', x: 68, y: 0, w: 20, h: 36, shapeW: 16, shapeH: 32, ox: 0.5, oy: 0.5 },
-  // Arms pivot at the shoulder: the centre of the round end at the bottom.
-  { name: 'arm', x: 88, y: 0, w: 20, h: 52, shapeW: 16, shapeH: 48, ox: 0.5, oy: 42 / 52 },
-  { name: 'torso', x: 108, y: 0, w: 68, h: 36, shapeW: 64, shapeH: 32, ox: 0.5, oy: 0.5 },
-  { name: 'head', x: 176, y: 0, w: 36, h: 36, shapeW: 32, shapeH: 32, ox: 0.5, oy: 0.5 },
-  { name: 'whole', x: 212, y: 0, w: 72, h: 72, shapeW: 56, shapeH: 56, ox: 0.5, oy: 0.5 },
-];
-const ATLAS_W = 284;
-const ATLAS_H = 72;
-const RIM = 0x8a8a8a;
-const FILL = 0xffffff;
+const WHOLE_SIZE = 64;
+/** Shape size of the baked far sprite, in texture px (it fills most of the 64 px canvas). */
+const WHOLE_SHAPE = 56;
+const SHADOW_W = 68;
+const SHADOW_H = 44;
 
-function capsule(g: Phaser.GameObjects.Graphics, cx: number, cy: number, w: number, h: number): void {
-  g.fillRoundedRect(cx - w / 2, cy - h / 2, w, h, w / 2);
+/** Draws the shadow blob once per game: a flat white ellipse, tinted black and faded when drawn. */
+function makeShadow(scene: Phaser.Scene): void {
+  if (scene.textures.exists(SHADOW_TEXTURE)) return;
+  const g = scene.make.graphics({}, false);
+  g.fillStyle(0xffffff, 1).fillEllipse(SHADOW_W / 2, SHADOW_H / 2, 64, 40);
+  g.generateTexture(SHADOW_TEXTURE, SHADOW_W, SHADOW_H);
+  g.destroy();
 }
 
 /**
- * One-sprite figure for far zoom: two short arms reaching forward, shoulders, head. Each shape gets
- * its own rim so the head stays readable on the shoulders at a few pixels across.
+ * Bakes the far-zoom figure from the part art: two arms reaching forward, shoulders, head, in a power-of-two
+ * canvas so it mipmaps (it is drawn only a few pixels across).
  */
-function drawWhole(g: Phaser.GameObjects.Graphics, cx: number, cy: number): void {
-  const shapes: ((inset: number) => void)[] = [
-    (i) => capsule(g, cx - 15, cy - 10, 11 - i * 2, 26 - i * 2),
-    (i) => capsule(g, cx + 15, cy - 10, 11 - i * 2, 26 - i * 2),
-    (i) => g.fillEllipse(cx, cy + 6, 56 - i * 2, 28 - i * 2),
-    (i) => g.fillCircle(cx, cy + 2, 12 - i),
-  ];
-  for (const shape of shapes) {
-    g.fillStyle(RIM, 1);
-    shape(0);
-    g.fillStyle(FILL, 1);
-    shape(3);
-  }
+function makeWhole(scene: Phaser.Scene): void {
+  if (scene.textures.exists(WHOLE_TEXTURE)) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = WHOLE_SIZE;
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  const c = WHOLE_SIZE / 2;
+  const stamp = (key: string, cx: number, cy: number, w: number, h: number): void => {
+    const f = artFrame(scene, key);
+    ctx.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, f.cutWidth, f.cutHeight, cx - w / 2, cy - h / 2, w, h);
+  };
+  stamp('zombie.walker.arm_l', c - 15, c - 10, 11, 34);
+  stamp('zombie.walker.arm_r', c + 15, c - 10, 11, 34);
+  stamp('zombie.walker.torso', c, c + 6, 56, 28);
+  stamp('zombie.walker.head', c, c + 2, 24, 24);
+  scene.textures.addCanvas(WHOLE_TEXTURE, canvas);
 }
 
-/** Draws the atlas once per game; facing north (up), as art/STYLE.md asks of real part art. */
-function makeAtlas(scene: Phaser.Scene): void {
-  if (scene.textures.exists(TEXTURE)) return;
-  const g = scene.make.graphics({}, false);
-  for (const f of FRAMES) {
-    const cx = f.x + f.w / 2;
-    const cy = f.y + f.h / 2;
-    for (const [color, inset] of [
-      [RIM, 0],
-      [FILL, 3],
-    ] as const) {
-      if (f.name === 'shadow' && inset > 0) continue; // the shadow is a flat blob
-      g.fillStyle(f.name === 'shadow' ? FILL : color, 1);
-      const w = f.shapeW - inset * 2;
-      const h = f.shapeH - inset * 2;
-      switch (f.name) {
-        case 'shadow':
-        case 'torso':
-          g.fillEllipse(cx, cy, w, h);
-          break;
-        case 'head':
-          g.fillCircle(cx, cy, w / 2);
-          break;
-        case 'foot':
-        case 'arm':
-          capsule(g, cx, cy, w, h);
-          break;
-        case 'whole':
-          if (inset === 0) drawWhole(g, cx, cy);
-          break;
-      }
+/** Resolves every kind to its texture, frame, shape size and origin. */
+function makeKinds(scene: Phaser.Scene): KindInfo[] {
+  makeShadow(scene);
+  makeWhole(scene);
+  return KIND_DEFS.map((d, i): KindInfo => {
+    if (d.art) {
+      const f = artFrame(scene, d.art);
+      const [ox, oy] = artAnchor(d.art);
+      return { texture: d.art, frame: f.name, shapeW: f.width, shapeH: f.height, ox, oy };
     }
-  }
-  g.generateTexture(TEXTURE, ATLAS_W, ATLAS_H);
-  g.destroy();
-  const tex = scene.textures.get(TEXTURE);
-  for (const f of FRAMES) tex.add(f.name, 0, f.x, f.y, f.w, f.h);
+    if (i === K.shadow) return { texture: SHADOW_TEXTURE, frame: 0, shapeW: 64, shapeH: 40, ox: 0.5, oy: 0.5 };
+    return { texture: WHOLE_TEXTURE, frame: 0, shapeW: WHOLE_SHAPE, shapeH: WHOLE_SHAPE, ox: 0.5, oy: 0.5 };
+  });
 }
 
 export class FigureRenderer {
@@ -131,12 +119,27 @@ export class FigureRenderer {
   private readonly buf = new Float32Array(POSE_SIZE);
   /** Per variant, per kind: base scale across and along, from the variant's sizes to the frame. */
   private readonly scale: Float32Array;
+  private readonly kinds: KindInfo[];
+  /** Per variant: tints that turn the walker's art into the variant's skin, body and feet tones. */
+  private readonly tints: { skin: number; body: number; feet: number }[];
   private view = { x: 0, y: 0, w: 0, h: 0 };
 
-  constructor(scene: Phaser.Scene, data: FigureData) {
+  private readonly grid: Pick<Grid, 'cell' | 'height'>;
+  private readonly partOffsets: number[];
+  private rowDepth = 0;
+
+  constructor(scene: Phaser.Scene, data: FigureData, grid: Pick<Grid, 'cell' | 'height'>) {
+    this.grid = grid;
+    this.partOffsets = KIND_DEFS.map(({ depth }) => figurePartOffset(depth, grid.height));
     this.scene = scene;
     this.data = data;
-    makeAtlas(scene);
+    this.kinds = makeKinds(scene);
+    const base = data.variants.find((v) => v.name === 'walker') ?? data.variants[0];
+    this.tints = data.variants.map((v) => ({
+      skin: relativeTint(v.tone.skin, base.tone.skin),
+      body: relativeTint(v.tone.body, base.tone.body),
+      feet: relativeTint(v.tone.feet, base.tone.feet),
+    }));
     for (let k = 0; k < KINDS; k++) this.pools.push([]);
     this.scale = new Float32Array(data.variants.length * KINDS * 2);
     data.variants.forEach((v, i) => {
@@ -144,14 +147,16 @@ export class FigureRenderer {
       const sizes: [number, number][] = [
         [s.shoulderW + 4, s.shoulderD + 6],
         [s.footW, s.footLen],
+        [s.footW, s.footLen],
+        [s.armW, s.armLen],
         [s.armW, s.armLen],
         [s.shoulderW, s.shoulderD],
         [s.head * 2, s.head * 2],
         [s.shoulderW * 1.05, s.shoulderW * 1.05],
       ];
       sizes.forEach(([w, h], k) => {
-        this.scale[(i * KINDS + k) * 2] = w / FRAMES[k].shapeW;
-        this.scale[(i * KINDS + k) * 2 + 1] = h / FRAMES[k].shapeH;
+        this.scale[(i * KINDS + k) * 2] = w / this.kinds[k].shapeW;
+        this.scale[(i * KINDS + k) * 2 + 1] = h / this.kinds[k].shapeH;
       });
     });
   }
@@ -175,24 +180,27 @@ export class FigureRenderer {
       this.drawn[Lod.off]++;
       return;
     }
+    // Every part follows the same ground point, independent of the current stride or pose.
+    this.rowDepth = depthAtRow(Math.floor(p.y / this.grid.cell), this.grid.height);
     const v = this.data.variants[variant];
     const alpha = figureAlpha(p.state, p.t);
     this.drawn[this.lod]++;
     if (this.lod === Lod.far) {
       const dying = p.state === FigState.die ? Math.min(1, p.t / 0.4) : 0;
-      this.put(K.whole, variant, p.x, p.y, p.facing + Math.PI / 2, 1, 1 + dying, v.tone.skin, alpha);
+      this.put(K.whole, variant, p.x, p.y, p.facing + Math.PI / 2, 1, 1 + dying, this.tints[variant].skin, alpha);
       return;
     }
     pose(v, p, this.buf);
     this.part(K.shadow, Part.shadow, variant, 0x000000, alpha * SHADOW_ALPHA);
-    this.part(K.foot, Part.footL, variant, v.tone.feet, alpha);
-    this.part(K.foot, Part.footR, variant, v.tone.feet, alpha);
+    const t = this.tints[variant];
+    this.part(K.footL, Part.footL, variant, t.feet, alpha);
+    this.part(K.footR, Part.footR, variant, t.feet, alpha);
     if (this.lod === Lod.full) {
-      this.part(K.arm, Part.armL, variant, v.tone.skin, alpha);
-      this.part(K.arm, Part.armR, variant, v.tone.skin, alpha);
+      this.part(K.armL, Part.armL, variant, t.skin, alpha);
+      this.part(K.armR, Part.armR, variant, t.skin, alpha);
     }
-    this.part(K.torso, Part.torso, variant, v.tone.body, alpha);
-    this.part(K.head, Part.head, variant, v.tone.skin, alpha);
+    this.part(K.torso, Part.torso, variant, t.body, alpha);
+    this.part(K.head, Part.head, variant, t.skin, alpha);
   }
 
   /** Ends a frame: hides pooled images this frame did not use. */
@@ -222,12 +230,14 @@ export class FigureRenderer {
     const i = this.used[kind]++;
     let img = pool[i];
     if (!img) {
-      const f = FRAMES[kind];
-      img = this.scene.add.image(0, 0, TEXTURE, f.name).setOrigin(f.ox, f.oy).setDepth(DEPTH_BASE + DEPTH[kind]);
+      const k = this.kinds[kind];
+      img = this.scene.add.image(0, 0, k.texture, k.frame).setOrigin(k.ox, k.oy);
       pool.push(img);
     } else if (!img.visible) {
       img.setVisible(true);
     }
+    const depth = this.rowDepth + this.partOffsets[kind];
+    if (img.depth !== depth) img.setDepth(depth);
     const si = (variant * KINDS + kind) * 2;
     img.setPosition(x, y);
     img.setRotation(rot);

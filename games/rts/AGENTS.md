@@ -2,8 +2,8 @@
 
 Last Perimeter (working title; folder `rts/`) is a single-player, real-time zombie-survival
 base-building strategy game for **desktop browsers** (mouse and keyboard, no touch). The player
-builds and defends a settlement seen from a **true 90° overhead orthographic camera**, and over
-later phases grows it from an emergency camp into an industrial city through research. It runs on
+builds and defends a settlement on a north-up square grid. Buildings show a high-angle view of
+their roofs and south faces. In later phases the camp grows into an industrial city through research. It runs on
 Phaser 3 + Vite + TypeScript as static files on GitHub Pages. Follow the
 [repository instructions](../../AGENTS.md) and the shared Codex/Claude [workflow](../WORKFLOW.md)
 (modes, ownership, handoff files, approval, session handoff).
@@ -23,8 +23,8 @@ Phaser 3 + Vite + TypeScript as static files on GitHub Pages. Follow the
 - **Requests:** [PROMPTING.md](PROMPTING.md) (stages, standing rules, usage-saving rules, templates).
 - **Plan:** [PLAN.md](PLAN.md) lists task units in order, each with a model, exact reads, writes and
   a "done when". One unit per session.
-- **Overhead camera only** (DESIGN §1): no isometric, perspective or angled views, no façades, no
-  directional sprite sheets. Figures are multipart and animated in code (DESIGN §10).
+- Follow the fixed building view in DESIGN §1 and the building examples in the art guide. Terrain and
+  figures use the overhead view. Figures are multipart and animated in code (DESIGN §10).
 - **Art:** [art/STYLE.md](art/STYLE.md). **Codex draws, Claude never does:** Claude adds only flat
   grey geometric stand-ins drawn in code; Codex generates and installs all art, keyed by
   `art/manifest.json` once it exists.

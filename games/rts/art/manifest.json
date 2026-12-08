@@ -1,11 +1,11 @@
 {
-  "_note": "One key per image (art/STYLE.md). world = size drawn in the game at zoom 1, in world px (one map cell = 32 px). px = the size Codex delivers (2x world, so it stays sharp at the camera's 2.5x max zoom). anchor = origin as fractions of the image (0.5,0.5 = centre). All images: straight-down orthographic view, transparent PNG unless the key says tile, north = up = the way a figure faces. status: placeholder (code stand-in, no art yet) | sample (delivered, awaiting the user) | final (approved by the user). batch = the request that asked for it.",
+  "_note": "One key per image (art/STYLE.md). world = size drawn in the game at zoom 1, in world px (one map cell = 32 px). px = the size Codex delivers (2x world, so it stays sharp at the camera's 2.5x max zoom). anchor = origin as fractions of the image (0.5,0.5 = centre). Buildings use View B, a high oblique orthographic view with the front facing south and the bottom-centre anchor on the footprint. Figures and terrain use a straight-down view. North is up. Sprites are transparent PNGs. status: placeholder (code stand-in, no art yet) | sample (delivered, awaiting the user) | final (approved by the user). batch = the request that asked for it.",
   "images": {
     "building.headquarters.roof": {
-      "file": "art/buildings/headquarters_roof.png",
-      "world": [96, 96], "px": [192, 192], "anchor": [0.5, 0.5],
-      "batch": "C1", "status": "final",
-      "brief": "Roof of a 3x3-cell fortified command post: a squat concrete or brick building roofed with tar paper and corrugated metal patches, a hatch, a radio mast base, sandbags on the corners. Fills the square; edges are the roof's edges."
+      "file": "art/buildings/headquarters_view_b.png",
+      "world": [96, 103], "px": [192, 206], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "sample",
+      "brief": "View B. Fortified settlement headquarters and command post."
     },
     "zombie.walker.head": {
       "file": "art/figures/walker_head.png",
@@ -78,6 +78,66 @@
       "world": [32, 32], "px": [64, 64], "anchor": [0, 0], "tile": true,
       "batch": "C1", "status": "final",
       "brief": "Seamless tile: dark, slow river water, grey-green, faint ripples, no reflections of sky objects."
+    },
+    "building.storage_shed.roof": {
+      "file": "art/buildings/storage_shed_view_b.png",
+      "world": [64, 61], "px": [128, 122], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "final",
+      "brief": "Approved View B storage shed. Moss-green lean-to with loading bay and crates."
+    },
+    "building.workshop.roof": {
+      "file": "art/buildings/workshop_view_b.png",
+      "world": [64, 74], "px": [128, 148], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "final",
+      "brief": "Approved View B workshop. Sawtooth industrial roof with fans and a brick chimney."
+    },
+    "building.palisade.roof": {
+      "file": "art/buildings/palisade_view_b.png",
+      "world": [32, 36.5], "px": [64, 73], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "sample",
+      "brief": "View B. Upright log palisade, drawn in repeatable cell modules."
+    },
+    "building.scrap_wall.roof": {
+      "file": "art/buildings/scrap_wall_view_b.png",
+      "world": [32, 34], "px": [64, 68], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "sample",
+      "brief": "View B. Reinforced scrap-plated barricade, drawn in repeatable cell modules."
+    },
+    "building.spike_trap.roof": {
+      "file": "art/buildings/spike_trap_view_b.png",
+      "world": [32, 27], "px": [64, 54], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "sample",
+      "brief": "View B. Low ground-level trap with a grid of metal points."
+    },
+    "building.sawmill.roof": {
+      "file": "art/buildings/sawmill_view_b.png",
+      "world": [64, 69], "px": [128, 138], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "sample",
+      "brief": "View B. Timber-processing mill with a saw and log stock."
+    },
+    "building.scavenging_post.roof": {
+      "file": "art/buildings/scavenging_post_view_b.png",
+      "world": [64, 67.5], "px": [128, 135], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "sample",
+      "brief": "View B. Salvage collection and sorting post."
+    },
+    "building.foragers_hut.roof": {
+      "file": "art/buildings/foragers_hut_view_b.png",
+      "world": [64, 68.5], "px": [128, 137], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "sample",
+      "brief": "View B. Food-gathering hut and its working area."
+    },
+    "building.wall.roof": {
+      "file": "art/buildings/wall_view_b.png",
+      "world": [32, 33], "px": [64, 66], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "sample",
+      "brief": "View B. Plain wooden defensive wall, drawn in repeatable cell modules."
+    },
+    "building.watchtower.roof": {
+      "file": "art/buildings/watchtower_view_b.png",
+      "world": [64, 181.5], "px": [128, 363], "anchor": [0.5, 1],
+      "batch": "buildings-view-b", "status": "sample",
+      "brief": "View B. Elevated lookout platform with a recognisable tower silhouette."
     }
   }
 }

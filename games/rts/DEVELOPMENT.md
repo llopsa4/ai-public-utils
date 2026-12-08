@@ -33,8 +33,14 @@ Run `npm run typecheck && npm test` before finishing a task.
 
 ## Conventions
 
-- **Overhead only:** every drawing is from directly above (DESIGN §1). Grey stand-ins are flat shapes:
-  rectangles for roofs, circles and capsules for figure parts.
+- Size a building sprite to its ground footprint width, preserve its aspect ratio, and align its
+  bottom centre to the middle of the footprint's south edge. Use grid coordinates for placement,
+  picking and pathfinding. Terrain and figures use the overhead view (DESIGN §1).
+- **Art loads from the manifest:** `render/art.ts` loads every `art/manifest.json` image that is not a
+  `placeholder` (texture key = manifest key). To show new art, install the file, set its status, and draw it
+  from that key; an image whose key is missing falls back to the grey stand-in only where the code keeps one.
+  Zombie parts are drawn far smaller than their art, so keep them power-of-two or let `prepareArt` pad them
+  (WebGL 1 mipmaps only power-of-two textures).
 - **No allocation in hot loops** (sim tick, figure update); reuse typed arrays and pooled sprites.
 - **Content is data:** adding a building means a `buildings.json` entry, its stand-in and only the
   code its new behaviour needs.

@@ -1,14 +1,18 @@
 import Phaser from 'phaser';
-import type { BuildWorld } from '../sim/build';
+import type { Building, BuildingDef, BuildWorld } from '../sim/build';
+import { buildingSprite } from './buildingSprite';
 
-/** Flat grey stand-ins per building id (Codex replaces them with real art later). */
+/** Flat grey stand-ins per building id; a building with a `building.<id>.roof` image in the art manifest draws that instead. */
 const FILL: Record<string, number> = {
   headquarters: 0x9a9c98,
   sawmill: 0x7d7f7b,
   scavenging_post: 0x7d7f7b,
   foragers_hut: 0x7d7f7b,
   wall: 0x5b5d5a,
+  palisade: 0x6b5a40,
+  scrap_wall: 0x7a6e66,
   watchtower: 0x8d8f8b,
+  spike_trap: 0x4f4a44,
 };
 const RIM = 0x3b3c3a;
 const GOOD = 0xb9d6b0;
@@ -27,12 +31,16 @@ function mix(a: number, b: number, t: number): number {
 }
 
 /**
- * Draws the buildings, the territory overlay and the placement preview as flat shapes seen from above.
- * Each layer is one `Graphics` that is cleared and redrawn only when something changes.
+ * Draws building cutouts above their ground footprints, with territory and placement overlays.
+ * Building and territory layers update when their simulation versions change.
  */
 export class BuildView {
   private readonly world: BuildWorld;
   private readonly buildings: Phaser.GameObjects.Graphics;
+  /** Sprites are keyed by building instance so upgrading a wall can change its texture in place. */
+  private readonly roofs = new Map<Building, Phaser.GameObjects.Image>();
+  private readonly ghosts: Phaser.GameObjects.Image[] = [];
+  private readonly scene: Phaser.Scene;
   private readonly claim: Phaser.GameObjects.Graphics;
   private readonly preview: Phaser.GameObjects.Graphics;
   private builtVersion = -1;
@@ -43,9 +51,10 @@ export class BuildView {
 
   constructor(scene: Phaser.Scene, world: BuildWorld) {
     this.world = world;
+    this.scene = scene;
     this.claim = scene.add.graphics().setDepth(4);
-    this.buildings = scene.add.graphics().setDepth(5);
-    this.preview = scene.add.graphics().setDepth(6);
+    this.buildings = scene.add.graphics().setDepth(7);
+    this.preview = scene.add.graphics().setDepth(10);
   }
 
   /**
@@ -61,30 +70,45 @@ export class BuildView {
       this.builtIdle = towersIdle;
       const g = this.buildings;
       g.clear();
+      const standing = new Set<Building>();
       for (const b of w.buildings) {
         if (b.hp < 0) continue;
         const px = b.cx * cell;
         const py = b.cy * cell;
         const size = b.def.size * cell;
-        const inset = b.def.id === 'wall' ? 2 : 3;
-        g.fillStyle(RIM, 1).fillRect(px + inset - 1, py + inset - 1, size - 2 * inset + 2, size - 2 * inset + 2);
-        const idle = b.def.id === 'watchtower' && towersIdle;
+        const inset = b.def.family === 'wall' ? 2 : 3;
         const hurt = 1 - b.hp / b.def.hp;
-        const base = idle ? 0x4a4c49 : (FILL[b.def.id] ?? 0x7d7f7b);
-        g.fillStyle(mix(base, HURT, hurt * 0.85), 1).fillRect(px + inset + 1, py + inset + 1, size - 2 * inset - 2, size - 2 * inset - 2);
-        if (b.def.id === 'watchtower') g.fillStyle(RIM, 1).fillCircle(px + size / 2, py + size / 2, size * 0.18);
+        const idle = b.def.id === 'watchtower' && towersIdle;
+        const roof = buildingSprite(this.scene, w.grid, b.def, b.cx, b.cy, this.roofs.get(b));
+        if (roof) {
+          standing.add(b);
+          this.roofs.set(b, roof);
+          roof.setTint(mix(idle ? 0x888888 : 0xffffff, HURT, hurt * 0.85));
+        } else {
+          const base = idle ? 0x4a4c49 : (FILL[b.def.id] ?? 0x7d7f7b);
+          g.fillStyle(RIM, 1).fillRect(px + inset - 1, py + inset - 1, size - 2 * inset + 2, size - 2 * inset + 2);
+          g.fillStyle(mix(base, HURT, hurt * 0.85), 1).fillRect(px + inset + 1, py + inset + 1, size - 2 * inset - 2, size - 2 * inset - 2);
+          if (b.def.walkable) {
+            g.fillStyle(0xb8b4ac, 1);
+            for (let sy = 1; sy <= 3; sy++) for (let sx = 1; sx <= 3; sx++) g.fillRect(px + (size * sx) / 4 - 1.5, py + (size * sy) / 4 - 1.5, 3, 3);
+          }
+          if (b.def.id === 'watchtower') g.fillStyle(RIM, 1).fillCircle(px + size / 2, py + size / 2, size * 0.18);
+          if (b.def.id === 'headquarters') g.lineStyle(2, RIM, 1).strokeRect(px + size * 0.3, py + size * 0.3, size * 0.4, size * 0.4);
+        }
         if (idle) {
           // Idle: a cross over the roof, the stand-in for "not firing".
           const m = size * 0.3;
           g.lineStyle(3, IDLE, 1).lineBetween(px + m, py + m, px + size - m, py + size - m).lineBetween(px + size - m, py + m, px + m, py + size - m);
         }
-        if (b.def.id === 'headquarters') g.lineStyle(2, RIM, 1).strokeRect(px + size * 0.3, py + size * 0.3, size * 0.4, size * 0.4);
         if (hurt > 0) {
-          // HP bar along the top edge of the footprint.
-          const bw = size - 2 * inset;
-          g.fillStyle(BAR_BACK, 0.9).fillRect(px + inset, py + inset - 1, bw, 4);
-          g.fillStyle(BAR_HP, 1).fillRect(px + inset, py + inset - 1, Math.max(1, bw * (1 - hurt)), 4);
+          const top = roof ? roof.y - roof.displayHeight : py;
+          this.hpBar(g, px + inset, top + inset, size - 2 * inset, 1 - hurt);
         }
+      }
+      for (const [b, roof] of this.roofs) {
+        if (standing.has(b)) continue;
+        roof.destroy();
+        this.roofs.delete(b);
       }
     }
     if (showTerritory !== this.claimShown || (showTerritory && this.claimVersion !== w.territory.version)) {
@@ -112,16 +136,35 @@ export class BuildView {
     }
   }
 
-  /** Shows footprints (top-left cells and edge size) tinted valid or invalid; `null` hides the preview. */
-  showPreview(items: ReadonlyArray<{ cx: number; cy: number; size: number; ok: boolean }> | null): void {
-    const g = this.preview;
-    g.clear();
-    if (!items) return;
-    const cell = this.world.grid.cell;
-    for (const it of items) {
-      const color = it.ok ? GOOD : BAD;
-      g.fillStyle(color, 0.45).fillRect(it.cx * cell, it.cy * cell, it.size * cell, it.size * cell);
-      g.lineStyle(2, color, 0.9).strokeRect(it.cx * cell, it.cy * cell, it.size * cell, it.size * cell);
+  /** Mark the upper edge of the building art with the remaining fraction of HP. */
+  private hpBar(g: Phaser.GameObjects.Graphics, left: number, top: number, width: number, frac: number): void {
+    g.fillStyle(BAR_BACK, 0.9).fillRect(left, top - 1, width, 4);
+    g.fillStyle(BAR_HP, 1).fillRect(left, top - 1, Math.max(1, width * frac), 4);
+  }
+
+  /** Draw the prospective building and its actual valid/invalid ground footprint. */
+  showPreview(
+    def: BuildingDef | null,
+    cells: ReadonlyArray<{ cx: number; cy: number; ok: boolean }> = [],
+  ): void {
+    this.preview.clear();
+    let used = 0;
+    if (def) {
+      const grid = this.world.grid;
+      const size = def.size * grid.cell;
+      for (const { cx, cy, ok } of cells) {
+        const color = ok ? GOOD : BAD;
+        const ghost = buildingSprite(this.scene, grid, def, cx, cy, this.ghosts[used], true);
+        if (ghost) {
+          this.ghosts[used++] = ghost;
+          ghost.setVisible(true).setAlpha(0.6).setTint(color);
+        }
+        const px = cx * grid.cell;
+        const py = cy * grid.cell;
+        this.preview.fillStyle(color, ghost ? 0.15 : 0.45).fillRect(px, py, size, size);
+        this.preview.lineStyle(2, color, 0.9).strokeRect(px, py, size, size);
+      }
     }
+    for (let i = used; i < this.ghosts.length; i++) this.ghosts[i].setVisible(false);
   }
 }

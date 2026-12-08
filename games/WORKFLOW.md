@@ -15,6 +15,21 @@ Every game folder has the same working files:
 | `handoff/from-claude.md`, `handoff/from-codex.md` | state | each agent's claims, requests and deliveries |
 | `CHANGELOG.md`, art provenance, `art/inbox/done/` | history | append-only; never edited afterwards, not read at session start |
 
+## Choosing tools and implementations
+
+- The user only vibe codes. They describe the result they want and judge it in play. Codex and
+  Claude own the technical work, including operating tools, integrating assets, building and
+  testing. Ask the user for hands-on steps only when their input or account access is needed.
+- When choosing an engine, renderer or art pipeline, recommend the option that gives the best
+  visual result in play on the game's target hardware. If replacing the current implementation
+  would look better, recommend the replacement even when it takes more work. When the visual
+  difference is uncertain, compare the same representative scene at gameplay size.
+- Before building a capability or authoring an asset from scratch, check what existing free
+  software, services and libraries can deliver. Use a suitable free tool whenever it can achieve
+  the intended result under terms compatible with the game. For example, use a suitable Mixamo
+  motion for a humanoid, retarget it to the character and verify it in game. Write custom code
+  or author motion only for the integration, adjustments or behavior the available tools cannot supply.
+
 ## Modes and ownership
 
 - The user selects a mode per game: **Codex + Claude** (default), **Codex only** (Codex owns

@@ -3,7 +3,10 @@
  * announced; at nightfall the wave trickles in from those edges and heads for the Headquarters along the
  * shared flow field. By day a few wanderers roam between random waypoints on their own flow field; at
  * dusk they join the night's attack. Zombies stop at buildings in their way and attack them (R8,
- * `sim/combat.ts`).
+ * `sim/combat.ts`). At dawn the night's survivors retreat: by day the horde follows a flow field toward
+ * the nearest map edge instead of the Headquarters and each zombie leaves the map when it reaches one
+ * (no kill). It routes around buildings and breaks through only when walled in. Any still on the map at
+ * nightfall turn back and attack again.
  * Pure TS, no Phaser.
  */
 
@@ -91,6 +94,11 @@ export class Waves {
   /** Reachable cells far enough from the Headquarters for wanderers to start and roam to. */
   private readonly roam: number[] = [];
   private readonly wanderFlow: FlowField;
+  /** By day: the way out to the nearest map edge, buildings costed by strength like the attack field. */
+  private readonly exitFlow: FlowField;
+  private readonly exitTargets: number[];
+  /** `world.flow.version` the exit field was last built for (both change with the same buildings and HP). */
+  private exitVersion = -1;
   private wanderSince = 0;
   private active: NightRecord | null = null;
   private spawnDebt = 0;
@@ -104,7 +112,7 @@ export class Waves {
     this.speeds = speeds;
     this.rng = new Rng(seed);
     const { width: w, height: h, cell } = world.grid;
-    const hordeWorld = { cell, width: w, height: h, blocked: world.blocked, occupancy: world.occupancy };
+    const hordeWorld = { cell, width: w, height: h, blocked: world.blocked, occupancy: world.solid };
     this.horde = new Horde(hordeWorld, 512);
     this.wanderers = new Horde(hordeWorld, 16);
     this.horde.hpByVariant = this.wanderers.hpByVariant = hpByVariant;
@@ -122,6 +130,8 @@ export class Waves {
       else if (x === 0) this.edgeCells.west.push(i);
       if (Math.hypot(x + 0.5 - hx, y + 0.5 - hy) >= data.wanderers.minHqDistance) this.roam.push(i);
     }
+    this.exitFlow = new FlowField(w, h);
+    this.exitTargets = EDGES.flatMap((e) => this.edgeCells[e]);
     clock.on((e, n) => this.onClock(e, n));
     this.spawnWanderers(1);
   }
@@ -139,11 +149,29 @@ export class Waves {
   /** Advances one sim tick: trickles the wave in, steers both hordes, sends wanderers to new waypoints. */
   step(): void {
     this.trickle();
-    this.horde.step(this.world.flow, DT);
+    if (this.clock.phase === 'day' && this.horde.count > 0) this.retreat();
+    else this.horde.step(this.world.flow, DT);
     if (this.wanderers.count > 0) {
       this.wanderers.step(this.wanderFlow, DT);
       this.wanderSince += DT;
       if (this.wanderSince >= this.data.wanderers.retargetSeconds || this.mostlyArrived()) this.newWaypoint();
+    }
+  }
+
+  /** Steps the horde toward the map edges and removes the zombies that reached one. */
+  private retreat(): void {
+    const flow = this.exitFlow;
+    if (this.exitVersion !== this.world.flow.version) {
+      flow.build(this.world.terrain, this.exitTargets, this.world.breach);
+      this.exitVersion = this.world.flow.version;
+    }
+    const h = this.horde;
+    h.step(flow, DT);
+    const { cell, width, height } = this.world.grid;
+    for (let i = h.count - 1; i >= 0; i--) {
+      const cx = Math.floor(h.x[i] / cell);
+      const cy = Math.floor(h.y[i] / cell);
+      if (cx < 0 || cy < 0 || cx >= width || cy >= height || flow.dist[cy * width + cx] === 0) h.remove(i);
     }
   }
 

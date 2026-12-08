@@ -1,18 +1,20 @@
 # Last Perimeter design record
 
-Settled decisions only, from the user's spec (2026-12-02) and the grilling session of 2026-12-03.
+Settled decisions from the user's spec (2026-12-02), design sessions (2026-12-03) and building
+view selection (2026-12-04).
 Proposals stay out until the user accepts them. Numbers marked *tune* are starting values judged by
 the user playing.
 
 ## §1 Platform and camera
 
 - Desktop browsers, mouse and keyboard. Phaser 3.90 + Vite + TypeScript, static files on GitHub Pages.
-- **True 90° overhead orthographic camera**, as if seen from a drone directly above. Non-negotiable.
-  No isometric or perspective projection, no angled views, no visible building façades, no
-  directional sprite sheets, no art that needs several viewing angles.
-- Buildings show their rooftops and footprints. People and zombies show head, shoulders, arms,
-  carried items and the tips of their feet.
-- Camera: pan (keys, screen edge, drag) and zoom; rotation never changes the projection.
+- The map is a north-up square grid. Terrain and figures are drawn directly overhead. People and
+  zombies show head, shoulders, arms, carried items and the tips of their feet.
+- On 2026-12-04 the user chose **view B for all buildings** to make their roles recognizable during
+  play. Each building sprite uses a fixed orthographic view from the south, looking north from about
+  60° above horizontal. The roof and south face are visible. The ground axes align with the screen,
+  and the square footprint governs placement, picking and movement.
+- The player can pan with the keys, screen edge or drag, and zoom. Map orientation stays fixed.
 
 ## §2 Identity and setting
 
@@ -30,7 +32,8 @@ the user playing.
 
 ## §4 Resources (Phase 1)
 
-- Three resources: **wood, scrap, food**, in one central stock **capped by the Headquarters**.
+- Three resources: **wood, scrap, food**, in one central stock **capped by the Headquarters**. From Phase 2,
+  Storage sheds raise the cap (§12).
 - **Buildings gather automatically** from the cells in range of them; no worker units in Phase 1.
 - **Food is upkeep:** the Headquarters and each Watchtower eat food each day. With no food,
   Watchtowers stop firing until food returns.
@@ -46,7 +49,8 @@ the user playing.
 | Wooden wall | One cell per segment; placed by dragging a line |
 | Watchtower | Shoots zombies; eats food; costs scrap |
 
-No tents, storage or gates in Phase 1. Buildings sit on a grid with placement previews and
+No tents, storage or gates in Phase 1 (Phase 2 adds the Storage shed, Workshop, Spike trap and wall
+tiers, §12). Buildings sit on a grid with placement previews and
 valid/invalid indicators; costs, health and production rates are *tune*.
 
 ## §6 Territory and repair
@@ -68,6 +72,10 @@ valid/invalid indicators; costs, health and production rates are *tune*.
   if the detour is short, otherwise the weakest building. A zombie whose next step is a building stops
   and hits it; damaged walls get cheaper, so the crowd piles onto a breach. The path map is rebuilt at
   most about once a second for HP changes (*tune*), and at once when a building is placed or destroyed.
+- **Dawn retreat** (settled 2026-12-04): at dawn the night's survivors stop attacking and walk to the
+  nearest map edge, where they leave the map (not counted as kills). Towers can still shoot them on the
+  way. They go around buildings and break through only when walled in. Any still on the map at
+  nightfall attack again.
 
 ## §8 Map (Phase 1)
 
@@ -102,3 +110,31 @@ The spec's eras (1 Emergency survival → 8 Reclamation), research branches, res
 persistent infected population, power, industry, medicine and multiple settlements are the
 **direction** of the game. Each later phase is grilled before it gets a design section here. Content
 (buildings, resources, technologies, zombie types, weapons) is defined in data, never hardcoded.
+
+## §12 Phase 2: a lean start and unlocks (settled 2026-12-03)
+
+The run starts with very little; buildings unlock little by little. Still one 10-night run (§3).
+
+- **Start:** Headquarters, Forager's hut and Sawmill can be built; starting stock unchanged.
+- **Dawn unlocks** (fixed schedule): dawn 1 Wooden wall and Scavenging post; dawn 2 Watchtower;
+  dawn 3 Storage shed; dawn 4 Workshop.
+- **Research** at the Workshop unlocks the rest: Spike trap, Palisade (wall tier 2) and Scrap-plated
+  wall (tier 3). **Pay the cost up front, then wait** (time *tune*); one research at a time.
+- **Workshop:** at most one. While none stands, research pauses and keeps its progress; rebuilding
+  resumes it.
+- **Research button:** appears in the build bar once a Workshop stands; opens a small panel listing
+  the items with cost, time and a Start button; progress shows as a bar on the button. No building
+  selection needed.
+- **Build bar:** locked buildings are shown greyed with their unlock ("Dawn 2", "Research"); a dawn
+  banner announces each unlock.
+- **Wall tiers:** Wooden wall → Palisade → Scrap-plated wall, more HP each (*tune*). Existing walls
+  are **upgraded in place** by clicking or dragging over them, paying the cost difference per segment;
+  new segments are built at the best tier researched. No demolish tool.
+- **Spike trap:** one cell, placed in territory, can be dragged as a line. Zombies **walk over it**
+  (no blocking, no path cost). Each zombie on it takes damage once a second; each hit wears the trap;
+  a worn-out trap is removed; damaged traps heal by day like other buildings. Costs wood and a little
+  scrap (*tune*).
+- **Storage shed:** 2×2, costs wood, claims a small territory; each adds **+200** to every resource
+  cap (Headquarters 400). When one is destroyed the cap drops and **stock above it is lost**.
+- **Balance:** wave and stock numbers stay as Gate 1 left them; Gate 2 (the user plays a run) judges
+  the lean start before any retuning.

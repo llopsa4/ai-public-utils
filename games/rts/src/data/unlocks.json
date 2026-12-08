@@ -1,0 +1,11 @@
+{
+  "_note": "DESIGN §12. start = buildings placeable from the first minute. dawn: key n lists what the n-th dawn unlocks (dawn 1 is the one after night 1). research = unlocked only by Workshop research (R14). Ids not yet in buildings.json (workshop, spike_trap, palisade, scrap_wall) are fine here.",
+  "start": ["headquarters", "foragers_hut", "sawmill"],
+  "dawn": {
+    "1": ["wall", "scavenging_post"],
+    "2": ["watchtower"],
+    "3": ["storage_shed"],
+    "4": ["workshop"]
+  },
+  "research": ["spike_trap", "palisade", "scrap_wall"]
+}

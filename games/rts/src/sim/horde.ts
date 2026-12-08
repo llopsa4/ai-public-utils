@@ -98,6 +98,8 @@ export class Horde {
   seed: Float32Array;
   state: Uint8Array;
   variant: Uint8Array;
+  /** Seconds until a spike trap may hit this zombie again (`sim/combat.ts`). */
+  trapCd: Float32Array;
   /** Building cell a zombie is attacking, or -1. */
   target: Int32Array;
   /** Starting HP per variant (combat.json); a variant without one starts at 1. */
@@ -109,7 +111,7 @@ export class Horde {
     this.capacity = 0;
     this.x = this.y = this.px = this.py = this.vx = this.vy = new Float32Array(0);
     this.dvx = this.dvy = this.ox = this.oy = this.facing = this.speed = new Float32Array(0);
-    this.hp = this.timer = this.phase = this.seed = new Float32Array(0);
+    this.hp = this.timer = this.phase = this.seed = this.trapCd = new Float32Array(0);
     this.state = this.variant = new Uint8Array(0);
     this.target = new Int32Array(0);
     this.grow(Math.max(16, capacity));
@@ -127,6 +129,7 @@ export class Horde {
     this.speed[i] = speed;
     this.hp[i] = this.hpByVariant[variant] ?? 1;
     this.timer[i] = 0;
+    this.trapCd[i] = 0;
     this.phase[i] = seed * Math.PI * 2;
     this.seed[i] = seed;
     this.state[i] = ZState.move;
@@ -348,7 +351,7 @@ export class Horde {
   private arrays(): (Float32Array | Uint8Array)[] {
     return [
       this.x, this.y, this.px, this.py, this.vx, this.vy, this.dvx, this.dvy, this.ox, this.oy,
-      this.facing, this.speed, this.hp, this.timer, this.phase, this.seed, this.state, this.variant,
+      this.facing, this.speed, this.hp, this.timer, this.phase, this.seed, this.trapCd, this.state, this.variant,
     ];
   }
 
@@ -379,6 +382,7 @@ export class Horde {
     this.timer = f(this.timer);
     this.phase = f(this.phase);
     this.seed = f(this.seed);
+    this.trapCd = f(this.trapCd);
     this.state = u(this.state);
     this.variant = u(this.variant);
     const t = new Int32Array(capacity).fill(-1);

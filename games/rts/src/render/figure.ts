@@ -171,6 +171,20 @@ export function loadFigures(raw: unknown): FigureData {
   return { lod, variants };
 }
 
+/**
+ * Tint that turns art painted in the `base` tone into the `tone` (per channel, 0xRRGGBB). Phaser tints
+ * multiply, so a tone brighter than the base clamps at white; the base itself gives 0xffffff (no change).
+ */
+export function relativeTint(tone: number, base: number): number {
+  let out = 0;
+  for (const shift of [16, 8, 0]) {
+    const t = (tone >> shift) & 255;
+    const b = (base >> shift) & 255;
+    out |= (b === 0 ? 255 : Math.min(255, Math.round((255 * t) / b))) << shift;
+  }
+  return out;
+}
+
 /** Moving state for a speed: idle when (nearly) still, run above walkSpeed × runRatio, else walk. */
 export function gaitState(speed: number, g: Gait): FigState {
   if (speed < 1) return FigState.idle;

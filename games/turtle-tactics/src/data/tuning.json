@@ -1,0 +1,20 @@
+{
+  "_note": "First-pass values, to be tuned after the first playtest.",
+  "actionsPerTurn": 2,
+  "moveRange": 4,
+  "dashRange": 8,
+  "minChance": 5,
+  "maxChance": 95,
+  "melee": { "baseChance": 80, "damage": 3 },
+  "shuriken": { "baseChance": 65, "damage": 1, "range": 6, "falloffPerTile": 4, "ammo": 3 },
+  "bladeMelee": { "baseChance": 70, "damage": 2 },
+  "lookoutShot": { "baseChance": 60, "damage": 2, "range": 8, "falloffPerTile": 3 },
+  "patrolStep": 3,
+  "sight": { "blade": 2, "lookout": 3 },
+  "holdRange": 3,
+  "units": {
+    "turtle": { "hp": 6, "defense": 0 },
+    "blade": { "hp": 5, "defense": 10 },
+    "lookout": { "hp": 3, "defense": 0 }
+  }
+}

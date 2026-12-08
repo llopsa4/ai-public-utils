@@ -11,6 +11,7 @@ const game = new Phaser.Game({
   width: VIEW_W,
   height: VIEW_H,
   backgroundColor: BACKGROUND,
+  render: { mipmapFilter: 'LINEAR_MIPMAP_LINEAR' }, // zombie parts are drawn far smaller than their art
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   disableContextMenu: true, // right-click is a game command
   audio: { noAudio: true }, // no sound in Phase 1

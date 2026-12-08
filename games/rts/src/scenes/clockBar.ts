@@ -1,4 +1,7 @@
+import { TICK_HZ } from '../config';
+import type { BuildWorld } from '../sim/build';
 import type { Clock } from '../sim/clock';
+import type { Unlocks } from '../sim/unlocks';
 import type { Waves } from '../sim/waves';
 
 const STYLE = `
@@ -10,6 +13,8 @@ const STYLE = `
 #clockbar button.on{background:#4a4d49;border-color:#9a9c98;}
 #clockbar .warn{margin-top:6px;padding:6px 10px;background:#3a1f1ccc;border:1px solid #9a4a40;border-radius:3px;line-height:1.4;}
 #clockbar .warn[hidden]{display:none;}
+#clockbar .unlock{margin-top:6px;padding:6px 10px;background:#2b2a1bcc;border:1px solid #9a9440;border-radius:3px;line-height:1.4;}
+#clockbar .unlock[hidden]{display:none;}
 `;
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -19,27 +24,34 @@ export function edgeNames(edges: readonly string[]): string {
   return edges.join(' and ');
 }
 
+/** Game seconds the "Unlocked: …" banner stays after a dawn. */
+const UNLOCK_BANNER_SECONDS = 15;
+
 /** The clock at the top right: day or night, time left, pause and 1x/2x/3x buttons, and the dusk warning naming the edges. */
 export class ClockBar {
   readonly root: HTMLDivElement;
   private readonly style: HTMLStyleElement;
   private readonly when: HTMLDivElement;
   private readonly warn: HTMLDivElement;
+  private readonly unlock: HTMLDivElement;
   private readonly buttons: HTMLButtonElement[] = [];
   private lastKey = '';
 
   constructor(
     private readonly clock: Clock,
     private readonly waves: Waves,
+    private readonly unlocks: Unlocks,
+    private readonly world: BuildWorld,
   ) {
     this.style = document.createElement('style');
     this.style.textContent = STYLE;
     this.root = document.createElement('div');
     this.root.id = 'clockbar';
-    this.root.innerHTML = '<div class="row"><div class="when"></div></div><div class="warn" hidden></div>';
+    this.root.innerHTML = '<div class="row"><div class="when"></div></div><div class="warn" hidden></div><div class="unlock" hidden></div>';
     const row = this.root.querySelector('.row')!;
     this.when = this.root.querySelector('.when')!;
     this.warn = this.root.querySelector('.warn')!;
+    this.unlock = this.root.querySelector('.unlock')!;
     const labels = ['⏸', ...clock.data.speeds.map((s) => `${s}×`)];
     labels.forEach((label, level) => {
       const b = document.createElement('button');
@@ -60,7 +72,9 @@ export class ClockBar {
     const c = this.clock;
     const a = this.waves.announced;
     const secs = Math.ceil(c.phaseSecondsLeft);
-    const key = `${c.day}|${c.phase}|${secs}|${c.speedLevel}|${a?.night}|${a?.edges.join()}|${c.warning}`;
+    const n = this.unlocks.notice;
+    const showNotice = n !== null && (c.tick - n.tick) / TICK_HZ < UNLOCK_BANNER_SECONDS;
+    const key = `${c.day}|${c.phase}|${secs}|${c.speedLevel}|${a?.night}|${a?.edges.join()}|${c.warning}|${showNotice ? n!.dawn : ''}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     const night = c.phase === 'night';
@@ -74,6 +88,8 @@ export class ClockBar {
       this.warn.hidden = false;
       this.warn.textContent = c.phase === 'day' ? `Dusk is coming: night ${a.night} comes from the ${edgeNames(a.edges)}.` : `Night ${a.night}: zombies from the ${edgeNames(a.edges)}.`;
     } else this.warn.hidden = true;
+    this.unlock.hidden = !showNotice;
+    if (showNotice) this.unlock.textContent = `Unlocked: ${n!.ids.map((id) => this.world.defs.get(id)?.name ?? id).join(', ')}`;
   }
 
   destroy(): void {

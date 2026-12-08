@@ -61,7 +61,7 @@ export class ResourceBar {
       b.box.classList.toggle('low', r === 'food' && e.towersIdle);
       const info = e.data.resources.find((i) => i.id === r)!;
       b.tip.innerHTML =
-        `${info.about}<br><span class="dim">Stock ${Math.floor(s[r])} of ${s.cap} (the Headquarters sets the cap)<br>` +
+        `${info.about}<br><span class="dim">Stock ${Math.floor(s[r])} of ${s.cap} (Headquarters and Storage sheds set the cap)<br>` +
         `Gathered ${fmt(e.production[r])}/day · eaten ${fmt(e.upkeep[r])}/day</span>` +
         (r === 'food' && e.towersIdle ? '<br>No food: Watchtowers are idle.' : '');
     }

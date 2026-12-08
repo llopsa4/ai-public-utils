@@ -3,7 +3,9 @@
  * cell hit that building when they touch it; a building at 0 HP is destroyed (the Headquarters stays at 0
  * and `hqDestroyed` is set for R9). Watchtowers and the Headquarters shoot the nearest zombie in range;
  * Watchtowers hold fire while there is no food (DESIGN §4). Shots are kept as events for the scene's
- * tracers and hit flashes. Pure TS, no Phaser.
+ * tracers and hit flashes. Spike traps (DESIGN §12; PLAN R16) hit each zombie standing on them once per
+ * `interval`, the first hit on entry; each hit wears the trap by `wear` HP and a worn-out trap is
+ * removed. Pure TS, no Phaser.
  */
 
 import { TICK_HZ } from '../config';
@@ -21,10 +23,21 @@ export interface ShooterDef {
   needsFood: boolean;
 }
 
+/** A walkable building that hurts zombies on it. */
+export interface TrapDef {
+  /** Damage per hit to the zombie. */
+  damage: number;
+  /** Seconds between hits on the same zombie. */
+  interval: number;
+  /** HP the trap loses per hit. */
+  wear: number;
+}
+
 export interface CombatData {
   zombies: { hp: number[]; damagePerSecond: number[]; reach: number };
   breach: { base: number; perHp: number; hpStep: number; rebuildSeconds: number };
   shooters: Record<string, ShooterDef>;
+  traps: Record<string, TrapDef>;
   repair: { hpPerSecond: number; costRatio: number; repairCost: Record<string, Cost> };
 }
 
@@ -53,6 +66,10 @@ export function loadCombat(data: CombatData, variants: number, buildingIds?: rea
     if (buildingIds && !buildingIds.includes(id)) throw new Error(`combat: shooter "${id}" is not a building`);
     if (!(s.range > 0) || !(s.reload > 0) || !(s.damage > 0)) throw new Error(`combat: shooter "${id}" needs range, reload and damage > 0`);
   }
+  for (const [id, t] of Object.entries(data.traps ?? {})) {
+    if (buildingIds && !buildingIds.includes(id)) throw new Error(`combat: trap "${id}" is not a building`);
+    if (!(t.damage > 0) || !(t.interval > 0) || !(t.wear >= 0)) throw new Error(`combat: trap "${id}" needs damage and interval > 0, wear >= 0`);
+  }
   const r = data.repair;
   if (!(r.hpPerSecond >= 0) || !(r.costRatio >= 0)) throw new Error('combat: repair needs hpPerSecond and costRatio >= 0');
   return data;
@@ -66,8 +83,12 @@ export function breachFor(data: CombatData): BreachData {
 
 export class Combat {
   readonly data: CombatData;
-  /** Zombies shot dead this run. */
+  /** Zombies killed this run (shot or by traps). */
   kills = 0;
+  /** Of those, killed by traps. */
+  trapKills = 0;
+  /** Traps worn out and removed this run (not counted in `destroyed`). */
+  trapsWorn = 0;
   /** Buildings destroyed this run (the Headquarters never counts: it stays at 0). */
   destroyed = 0;
   /** The Headquarters reached 0 HP (R9 ends the run on it). */
@@ -93,6 +114,7 @@ export class Combat {
   /** Advances one sim tick: zombies hit buildings, then the defences fire. */
   step(): void {
     this.melee();
+    this.traps();
     this.shoot();
   }
 
@@ -111,7 +133,7 @@ export class Combat {
   private melee(): void {
     const { world } = this;
     const { cell, width } = world.grid;
-    const occ = world.occupancy;
+    const occ = world.solid;
     const dps = this.data.zombies.damagePerSecond;
     this.dealt.clear();
     for (const h of this.hordes) {
@@ -140,6 +162,46 @@ export class Combat {
         world.remove(id);
         this.destroyed++;
       }
+    }
+  }
+
+  private traps(): void {
+    const { world } = this;
+    const traps = this.data.traps;
+    if (!traps) return;
+    const { cell, width, height } = world.grid;
+    const occ = world.occupancy;
+    this.dealt.clear();
+    for (const h of this.hordes) {
+      // Backwards, so the swap-remove of a kill only moves an already-visited zombie into slot i.
+      for (let i = h.count - 1; i >= 0; i--) {
+        const cd = h.trapCd[i] - DT;
+        h.trapCd[i] = cd > 0 ? cd : 0;
+        if (cd > 0) continue;
+        const cx = Math.floor(h.x[i] / cell);
+        const cy = Math.floor(h.y[i] / cell);
+        if (cx < 0 || cy < 0 || cx >= width || cy >= height) continue;
+        const id = occ[cy * width + cx];
+        if (id < 0) continue;
+        const b = world.buildings[id];
+        const t = traps[b.def.id];
+        if (!t || b.hp <= 0) continue;
+        h.trapCd[i] = t.interval;
+        this.dealt.set(id, (this.dealt.get(id) ?? 0) + t.wear);
+        h.hp[i] -= t.damage;
+        if (h.hp[i] <= 0) {
+          h.remove(i);
+          this.kills++;
+          this.trapKills++;
+        }
+      }
+    }
+    for (const [id, wear] of this.dealt) {
+      const b = world.buildings[id];
+      if (!b || b.hp < 0 || wear <= 0) continue;
+      if (world.setHp(b, b.hp - wear) > 0) continue;
+      world.remove(id);
+      this.trapsWorn++;
     }
   }
 

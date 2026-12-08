@@ -4,6 +4,8 @@ import clockJson from '../data/clock.json';
 import figuresJson from '../data/figures.json';
 import map01 from '../data/map01.json';
 import resourcesJson from '../data/resources.json';
+import researchJson from '../data/research.json';
+import unlocksJson from '../data/unlocks.json';
 import wavesJson from '../data/waves.json';
 import combatJson from '../data/combat.json';
 import { TICK_MS } from '../config';
@@ -25,14 +27,17 @@ import { FigureRenderer } from '../render/figures';
 import { drawHorde } from '../render/hordeDraw';
 import { bakeTerrain } from '../render/terrain';
 import type { BuildWorld, BuildingsData } from '../sim/build';
-import { lineCells } from '../sim/build';
+import { lineCells, upgradeCost } from '../sim/build';
+import { Stock } from '../sim/stock';
 import type { ClockData } from '../sim/clock';
 import type { CombatData } from '../sim/combat';
 import { Grid } from '../sim/grid';
 import type { Economy, ResourcesData } from '../sim/produce';
 import { Sim } from '../sim/sim';
+import type { ResearchData } from '../sim/research';
+import type { UnlocksData } from '../sim/unlocks';
 import type { WavesData } from '../sim/waves';
-import { BuildMenu, reasonText } from './buildMenu';
+import { BuildMenu, UPGRADE, reasonText, upgradeText } from './buildMenu';
 import { ClockBar } from './clockBar';
 import { ResourceBar } from './resourceBar';
 
@@ -65,6 +70,7 @@ export class Game extends Phaser.Scene {
   private readonly pin: PoseInput = { x: 0, y: 0, facing: 0, state: FigState.walk, phase: 0, t: 0, speed: 0, seed: 0 };
   private tickAcc = 0;
   private stockKey = '';
+  private researchDone: string | null = null;
   /** Cell where a wall drag started, or null. */
   private dragFrom: { cx: number; cy: number } | null = null;
   private lastPreviewKey = '';
@@ -93,20 +99,25 @@ export class Game extends Phaser.Scene {
         clock: clockJson as ClockData,
         waves: wavesJson as unknown as WavesData,
         combat: combatJson as CombatData,
+        unlocks: unlocksJson as unknown as UnlocksData,
+        research: researchJson as unknown as ResearchData,
         speeds,
       },
       seed,
     );
+    this.selected = null;
+    this.dragFrom = null;
+    this.lastPreviewKey = '';
     this.world = this.sim.world;
     this.economy = this.sim.economy;
     this.view = new BuildView(this, this.world);
-    this.figures = new FigureRenderer(this, this.figData);
+    this.figures = new FigureRenderer(this, this.figData, this.grid);
     this.tint = this.add.rectangle(0, 0, this.grid.worldWidth, this.grid.worldHeight, NIGHT_COLOUR, 1).setOrigin(0).setDepth(800).setAlpha(0);
     this.shotsView = new CombatView(this);
     this.edges = new EdgeView(this, this.grid.worldWidth, this.grid.worldHeight);
-    this.menu = new BuildMenu(this.world, (id) => this.select(id));
+    this.menu = new BuildMenu(this.world, this.sim.unlocks, this.sim.research, (id) => this.select(id));
     this.bar = new ResourceBar(this.economy);
-    this.clockBar = new ClockBar(this.sim.clock, this.sim.waves);
+    this.clockBar = new ClockBar(this.sim.clock, this.sim.waves, this.sim.unlocks, this.world);
     this.events.once('shutdown', () => {
       this.menu.destroy();
       this.bar.destroy();
@@ -115,8 +126,8 @@ export class Game extends Phaser.Scene {
       this.shotsView.destroy();
     });
     if (window.lp) {
-      const { clock, waves, combat, repair, run } = this.sim;
-      window.lp.state = { world: this.world, economy: this.economy, clock, waves, combat, repair, run };
+      const { clock, waves, combat, repair, run, unlocks, research } = this.sim;
+      window.lp.state = { world: this.world, economy: this.economy, clock, waves, combat, repair, run, unlocks, research };
       window.lp.step = (n: number) => this.sim.runTicks(n);
     }
 
@@ -185,7 +196,12 @@ export class Game extends Phaser.Scene {
 
   /** Picks a building to place (null cancels); the territory shows while one is picked. */
   select(id: string | null): void {
+    if (id === UPGRADE ? !this.menu.upgradeOpen() : id && !this.sim.unlocks.has(id)) {
+      this.menu.say(this.menu.lockText(id!));
+      return;
+    }
     this.selected = id;
+    if (!id) this.view.showPreview(null);
     this.dragFrom = null;
     this.lastPreviewKey = '';
     this.menu.refresh(id);
@@ -201,6 +217,10 @@ export class Game extends Phaser.Scene {
   private onDown(p: Phaser.Input.Pointer): void {
     if (p.rightButtonDown()) return this.select(null);
     if (!p.leftButtonDown() || !this.selected) return;
+    if (this.selected === UPGRADE) {
+      this.dragFrom = this.footprint(p, 1); // click or drag over walls
+      return;
+    }
     const def = this.world.defs.get(this.selected)!;
     const at = this.footprint(p, def.size);
     if (def.line) {
@@ -214,6 +234,17 @@ export class Game extends Phaser.Scene {
 
   private onUp(p: Phaser.Input.Pointer): void {
     if (!this.dragFrom || !this.selected) return;
+    if (this.selected === UPGRADE) {
+      const end = this.footprint(p, 1);
+      const cells = lineCells(this.dragFrom.cx, this.dragFrom.cy, end.cx, end.cy);
+      this.dragFrom = null;
+      const { done, fail } = this.world.upgradeLine(cells);
+      if (done === 0) this.menu.say(upgradeText(fail ?? 'none'));
+      else if (fail === 'cost') this.menu.say(`Upgraded ${done}; not enough resources for the rest`);
+      this.lastPreviewKey = '';
+      this.menu.refresh(this.selected);
+      return;
+    }
     const def = this.world.defs.get(this.selected)!;
     const to = this.footprint(p, def.size);
     const cells = lineCells(this.dragFrom.cx, this.dragFrom.cy, to.cx, to.cy);
@@ -231,27 +262,31 @@ export class Game extends Phaser.Scene {
       this.lastPreviewKey = '';
       return;
     }
-    const def = this.world.defs.get(this.selected)!;
+    const upgrading = this.selected === UPGRADE;
+    // A wall placement builds the best researched tier, so the preview prices that one.
+    const def = this.world.bestDef(upgrading ? 'wall' : this.selected)!;
     const p = this.input.activePointer;
     if (!this.pointerInside) {
       this.lastPreviewKey = '';
       return this.view.showPreview(null);
     }
-    const at = this.footprint(p, def.size);
-    const key = `${this.selected}:${at.cx},${at.cy}:${this.dragFrom?.cx},${this.dragFrom?.cy}:${this.world.version}`;
+    const at = this.footprint(p, upgrading ? 1 : def.size);
+    const key = `${this.selected}:${at.cx},${at.cy}:${this.dragFrom?.cx},${this.dragFrom?.cy}:${this.world.version}:${this.stockKey}`;
     if (key === this.lastPreviewKey) return;
     this.lastPreviewKey = key;
     const cells = this.dragFrom ? lineCells(this.dragFrom.cx, this.dragFrom.cy, at.cx, at.cy) : [[at.cx, at.cy] as [number, number]];
-    let budget = { ...this.world.stock } as { wood: number; scrap: number; food: number };
-    this.view.showPreview(
-      cells.map(([cx, cy]) => {
-        // Site and territory are checked per cell; cost accumulates along a drag.
-        const fail = this.world.check(def.id, cx, cy);
-        const ok = fail === null && (budget.wood >= (def.cost.wood ?? 0) && budget.scrap >= (def.cost.scrap ?? 0) && budget.food >= (def.cost.food ?? 0));
-        if (ok) budget = { wood: budget.wood - (def.cost.wood ?? 0), scrap: budget.scrap - (def.cost.scrap ?? 0), food: budget.food - (def.cost.food ?? 0) };
-        return { cx, cy, size: def.size, ok };
-      }),
-    );
+    const budget = new Stock(this.world.stock, this.world.stock.cap);
+    let stopped = false;
+    this.view.showPreview(def, cells.map(([cx, cy]) => {
+      // The line tools skip invalid sites and stop spending after the first unaffordable segment.
+      const fail = upgrading ? this.world.checkUpgrade(cx, cy) : this.world.check(def.id, cx, cy);
+      if (fail === 'cost') stopped = true;
+      if (fail || stopped) return { cx, cy, ok: false };
+      const cost = upgrading ? upgradeCost(this.world.buildingAt(cx, cy)!.def, def) : def.cost;
+      const ok = budget.pay(cost);
+      stopped = !ok;
+      return { cx, cy, ok };
+    }));
   }
 
   update(_time: number, delta: number): void {
@@ -280,10 +315,16 @@ export class Game extends Phaser.Scene {
       this.scene.launch('End', this.sim.run.stats());
     }
     const st = this.world.stock;
-    const key = `${st.wood}|${st.scrap}|${st.food}`;
+    const key = `${st.wood}|${st.scrap}|${st.food}|${this.sim.unlocks.version}`;
     if (key !== this.stockKey) {
       this.stockKey = key;
       this.menu.refresh(this.selected);
+    }
+    this.menu.updateResearch();
+    if (this.sim.research.lastDone !== this.researchDone) {
+      this.researchDone = this.sim.research.lastDone;
+      const name = this.sim.research.items.find((i) => i.id === this.researchDone)?.name;
+      if (name) this.menu.say(`Researched: ${name}`);
     }
     this.bar.update();
     this.view.update(this.selected !== null, this.economy.towersIdle);

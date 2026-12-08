@@ -45,8 +45,23 @@ test('the waves grow and the planned edge counts are 1 or 2', () => {
   assert.equal(waves.nights.length, (clockJson as ClockData).nights);
 });
 
+/** Steps until `done()` holds; throws after `budget` ticks (or if the run ends) instead of hanging the suite. */
+function stepUntil(sim: Sim, done: () => boolean, budget: number, what: string): void {
+  for (let i = 0; i < budget; i++) {
+    if (done()) return;
+    if (sim.run.over) throw new Error(`run ended while waiting for ${what}`);
+    sim.step();
+  }
+  if (!done()) throw new Error(`gave up after ${budget} ticks waiting for ${what}`);
+}
+
 test('10 nights run in order with growing waves from the announced edges', () => {
-  const sim = fresh();
+  // Harmless zombies: the undefended Headquarters cannot fall, so the run lasts all 10 nights.
+  const harmless: SimData = {
+    ...simData,
+    combat: { ...simData.combat, zombies: { ...simData.combat.zombies, damagePerSecond: simData.combat.zombies.damagePerSecond.map(() => 0) } },
+  };
+  const sim = new Sim(Grid.fromData(map01), harmless, 7);
   const { clock, waves: w } = sim;
   const cell = sim.world.grid.cell;
   const wW = sim.world.grid.worldWidth;
@@ -56,7 +71,7 @@ test('10 nights run in order with growing waves from the announced edges', () =>
 
   for (let night = 1; night <= 10; night++) {
     // Run to the dusk warning: the edges are announced, none of this night's zombies exist yet.
-    while (!(clock.warning && w.announced?.night === night)) sim.step();
+    stepUntil(sim, () => clock.warning && w.announced?.night === night, 2 * CYCLE, `night ${night} warning`);
     const edges = [...w.announced!.edges];
     assert.equal(edges.length, waves.nights[night - 1].edges, `night ${night} edge count`);
     assert.equal(new Set(edges).size, edges.length);
@@ -64,12 +79,18 @@ test('10 nights run in order with growing waves from the announced edges', () =>
     const before = w.horde.count;
     // Through the night: every new zombie appears at one of the announced edges.
     let checked = 0;
-    while (clock.day === night) {
-      const n0 = w.horde.count;
-      sim.step();
-      // The wanderers join at nightfall without being at an edge; every later arrival is from this wave.
-      for (let i = n0; i < w.horde.count; i++) if (w.horde.timer[i] <= 0.06 && nearEdge(w.horde.x[i], w.horde.y[i], edges)) checked++;
-    }
+    let n0 = w.horde.count;
+    stepUntil(
+      sim,
+      () => {
+        // The wanderers join at nightfall without being at an edge; every later arrival is from this wave.
+        for (let i = n0; i < w.horde.count; i++) if (w.horde.timer[i] <= 0.06 && nearEdge(w.horde.x[i], w.horde.y[i], edges)) checked++;
+        n0 = w.horde.count;
+        return clock.day !== night;
+      },
+      2 * CYCLE,
+      `dawn after night ${night}`,
+    );
     const rec = w.history[night - 1];
     assert.equal(rec.night, night);
     assert.equal(rec.planned, waves.nights[night - 1].count);
@@ -109,6 +130,36 @@ test('wanderers roam by day, join the night attack at dusk and new ones appear a
   sim.runTicks(60 * HZ); // to dawn
   assert.equal(sim.clock.day, 2);
   assert.equal(w.wanderers.count, waves.wanderers.perDay[1]);
+});
+
+test('at dawn the night horde stops attacking and walks off the map', () => {
+  const sim = fresh();
+  const { waves: w, clock } = sim;
+  stepUntil(sim, () => clock.day === 2, 2 * CYCLE, 'dawn after night 1');
+  const atDawn = w.horde.count;
+  assert.ok(atDawn > 0, 'zombies survive the undefended night');
+  const kills = sim.combat.kills;
+  sim.runTicks(5 * HZ);
+  // Nobody presses into a building on the way out across an open map.
+  for (let s = 5; s < 100; s++) {
+    for (let i = 0; i < w.horde.count; i++) assert.equal(w.horde.target[i], -1, `zombie ${i} attacks a building ${s} s after dawn`);
+    sim.runTicks(HZ);
+  }
+  assert.ok(w.horde.count <= atDawn / 4, `most have left by 100 s: ${w.horde.count} of ${atDawn} remain`);
+  assert.equal(sim.combat.kills, kills, 'leaving the map is not a kill');
+  stepUntil(sim, () => clock.phase === 'night', CYCLE, 'nightfall');
+  // At night everyone on the map (wanderers included, at indices 0..n-1) heads for the Headquarters again.
+  const n = w.horde.count;
+  assert.ok(n > 0);
+  const { cell, width } = sim.world.grid;
+  const toHq = () => {
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += sim.world.flow.dist[Math.floor(w.horde.y[i] / cell) * width + Math.floor(w.horde.x[i] / cell)];
+    return sum;
+  };
+  const d0 = toHq();
+  sim.runTicks(10 * HZ);
+  assert.ok(toHq() < d0, 'the horde closes in on the Headquarters at night');
 });
 
 test('the economy day is the clock cycle', () => {

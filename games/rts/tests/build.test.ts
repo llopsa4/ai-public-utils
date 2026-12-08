@@ -8,7 +8,12 @@ import { Grid } from '../src/sim/grid';
 import { Stock } from '../src/sim/stock';
 import { Territory } from '../src/sim/territory';
 
-const fresh = () => new BuildWorld(Grid.fromData(map01), buildingsJson as BuildingsData);
+/** These tests are about the plain wooden wall: with no unlock data every tier is open and `wall` would build the best one. */
+const plainWalls = <T extends { isUnlocked: (id: string) => boolean }>(w: T): T => {
+  w.isUnlocked = (id) => id !== 'palisade' && id !== 'scrap_wall';
+  return w;
+};
+const fresh = () => plainWalls(new BuildWorld(Grid.fromData(map01), buildingsJson as BuildingsData));
 const idx = (w: BuildWorld, x: number, y: number) => y * w.grid.width + x;
 
 test('stock: pay is all-or-nothing and add respects the cap', () => {
@@ -150,4 +155,108 @@ test('removing a building frees its cells, rebuilds territory and flow', () => {
   assert.equal(w.buildingAt(hq.cx + 6, hq.cy + 1), undefined);
   w.remove(w.headquarters.id);
   assert.equal(w.blocked[idx(w, hq.cx, hq.cy)], 1);
+});
+
+test('storage shed: each standing shed adds 200 to the cap; losing one trims stock above it', () => {
+  const w = fresh();
+  const hq = w.headquarters;
+  assert.equal(w.stock.cap, 400);
+  w.stock.wood = 400;
+  const a = w.place('storage_shed', hq.cx + 4, hq.cy);
+  assert.equal(typeof a, 'object');
+  assert.equal(w.stock.cap, 600);
+  const b = w.place('storage_shed', hq.cx + 4, hq.cy + 3);
+  assert.equal(typeof b, 'object');
+  assert.equal(w.stock.cap, 800);
+  w.stock.add('wood', 1000);
+  w.stock.add('food', 1000);
+  assert.equal(w.stock.wood, 800);
+  assert.equal(w.stock.food, 800);
+  w.remove((a as { id: number }).id);
+  assert.equal(w.stock.cap, 600);
+  assert.equal(w.stock.wood, 600);
+  assert.equal(w.stock.food, 600);
+  w.stock.scrap = 100; // below the cap: untouched by the next loss
+  w.remove((b as { id: number }).id);
+  assert.equal(w.stock.cap, 400);
+  assert.equal(w.stock.scrap, 100);
+  assert.equal(w.stock.wood, 400);
+});
+
+/** A world where only the listed tiers beyond the wooden wall are researched. */
+function withTiers(...open: string[]) {
+  const w = fresh();
+  w.isUnlocked = (id) => id !== 'palisade' && id !== 'scrap_wall' ? true : open.includes(id);
+  w.stock.wood = 400;
+  w.stock.scrap = 400;
+  const hq = w.headquarters;
+  const row = (n: number): Array<[number, number]> => Array.from({ length: n }, (_, i) => [hq.cx + 4 + i, hq.cy] as [number, number]);
+  return { w, row };
+}
+
+test('wall tiers: new segments are built at the best tier researched', () => {
+  const { w, row } = withTiers();
+  assert.equal(w.placeLine('wall', row(1)), 1);
+  assert.equal(w.buildingAt(...row(1)[0])!.def.id, 'wall');
+  const p = withTiers('palisade');
+  const wood = p.w.stock.wood;
+  assert.equal(p.w.placeLine('wall', p.row(2)), 2);
+  const b = p.w.buildingAt(...p.row(2)[0])!;
+  assert.equal(b.def.id, 'palisade');
+  assert.equal(b.hp, 140);
+  assert.equal(p.w.stock.wood, wood - 10);
+  const s = withTiers('palisade', 'scrap_wall');
+  assert.equal(s.w.check('wall', ...s.row(1)[0]), null);
+  assert.equal(s.w.placeLine('wall', s.row(1)), 1);
+  assert.equal(s.w.buildingAt(...s.row(1)[0])!.def.id, 'scrap_wall');
+  assert.equal(s.w.stock.scrap, 396);
+});
+
+test('upgrade in place: pays the difference, raises max and current HP, breach cost follows', () => {
+  const { w, row } = withTiers();
+  w.placeLine('wall', row(1));
+  const [cx, cy] = row(1)[0];
+  const b = w.buildingAt(cx, cy)!;
+  w.setHp(b, 30);
+  const before = w.breach[idx(w, cx, cy)];
+  assert.equal(w.checkUpgrade(cx, cy), 'best', 'nothing better is researched yet');
+  w.isUnlocked = () => true; // palisade and scrap wall researched
+  const wood = w.stock.wood;
+  const scrap = w.stock.scrap;
+  assert.equal(w.upgrade(cx, cy), null);
+  assert.equal(b.def.id, 'scrap_wall');
+  assert.equal(b.hp, 30 + (300 - 60), 'current HP rises by the gain in max HP');
+  assert.equal(w.stock.wood, wood - 2, 'wood 4 - 2');
+  assert.equal(w.stock.scrap, scrap - 4);
+  assert.ok(w.breach[idx(w, cx, cy)] > before, 'a stronger wall costs more to breach');
+  assert.equal(w.breach[idx(w, cx, cy)], w.breachCost(b));
+  assert.equal(w.checkUpgrade(cx, cy), 'best');
+});
+
+test('upgrade refuses what cannot be upgraded', () => {
+  const { w } = withTiers('palisade', 'scrap_wall');
+  const hq = w.headquarters;
+  assert.equal(w.upgrade(hq.cx + 8, hq.cy + 8), 'none');
+  assert.equal(w.checkUpgrade(hq.cx, hq.cy), 'fixed', 'the Headquarters has no tiers');
+  const lock = withTiers();
+  lock.w.placeLine('wall', lock.row(1));
+  lock.w.isUnlocked = () => true;
+  lock.w.stock.wood = 0;
+  lock.w.stock.scrap = 0;
+  assert.equal(lock.w.upgrade(...lock.row(1)[0]), 'cost');
+  assert.equal(lock.w.buildingAt(...lock.row(1)[0])!.def.id, 'wall', 'nothing changed');
+});
+
+test('upgrade line: upgrades each wall in order and stops when the stock runs out', () => {
+  const { w, row } = withTiers();
+  w.placeLine('wall', row(4));
+  w.isUnlocked = () => true;
+  w.stock.wood = 100;
+  w.stock.scrap = 9; // two scrap walls at 4 scrap each
+  const r = w.upgradeLine(row(4));
+  assert.equal(r.done, 2);
+  assert.equal(r.fail, 'cost');
+  const ids = row(4).map(([x, y]) => w.buildingAt(x, y)!.def.id);
+  assert.deepEqual(ids, ['scrap_wall', 'scrap_wall', 'wall', 'wall']);
+  assert.equal(w.upgradeLine([]).done, 0);
 });

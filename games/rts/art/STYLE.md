@@ -6,13 +6,27 @@ draws only grey code stand-ins ([AGENTS.md](../AGENTS.md)). Decisions behind the
 
 ## Camera
 
-- **Straight down, orthographic.** Every image is drawn as seen from directly above, with no
-  perspective, no tilt and no visible walls or façades. Light comes from one fixed direction (top
-  left); shadows are added in code, not painted in, unless the manifest key says otherwise.
-- Buildings: roof and footprint only (roof material, vents, debris, patches).
-- Figures: separate parts (head, torso and shoulders, left arm, right arm, left foot, right foot,
-  optional clothing or gear layers), each on its own transparent image, drawn facing up (north) so
-  code can rotate them. No walk cycles, no directional sheets.
+### Buildings
+
+Draw buildings from the south, looking north at about 60° above horizontal (view B, DESIGN §1).
+Use orthographic projection and zero yaw. An east–west roof edge runs horizontally across the
+screen. The roof occupies most of the sprite, with the south face beneath it. The comparison's
+Storage shed has an open loading bay and stacked crates. The Workshop has a sawtooth roof and
+a chimney that rises above its outline.
+
+Keep the building on a transparent background. Match its width to the square ground footprint
+and anchor its lower centre to the footprint's south edge. The sprite height follows the building.
+Wall segments should join along both grid axes, and a ground-level trap should be low enough for a
+zombie walking over it to remain visible. Check role and silhouette on terrain at 1× and 0.4× zoom.
+
+### Terrain and figures
+
+Draw terrain and figures straight down at 90°, north up. Figures use separate transparent parts
+for head, torso and shoulders, arms, feet, and optional clothing or gear. Each part faces north
+so code can rotate and animate it.
+
+Light comes from the top left. The renderer adds cast shadows unless the manifest entry specifies
+painted shadows.
 
 ## Look
 
@@ -25,6 +39,6 @@ draws only grey code stand-ins ([AGENTS.md](../AGENTS.md)). Decisions behind the
 ## Files
 
 - One manifest key per image in `art/manifest.json` (created with the first art request, PLAN R10),
-  with size, anchor and status (`placeholder` / `final`).
+  with size, anchor and status (`placeholder` / `sample` / `final`).
 - Batches arrive in `art/inbox/<batch>/` (git-ignored); provenance goes to `art/PROVENANCE.md`.
 - Free tools only.

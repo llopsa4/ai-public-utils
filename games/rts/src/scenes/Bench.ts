@@ -6,6 +6,7 @@ import { CAMERA, type Bounds, type CameraState, clampCamera, minZoomFor, panBySc
 import { type FigureData, type PoseInput, FigState, Lod, loadFigures } from '../render/figure';
 import { drawHorde } from '../render/hordeDraw';
 import { FigureRenderer } from '../render/figures';
+import { buildingSprite } from '../render/buildingSprite';
 import { bakeTerrain } from '../render/terrain';
 import { type BenchSetup, type VariantSpeed, makeBench, setBenchCount, stepBench } from '../sim/benchSetup';
 import { Grid } from '../sim/grid';
@@ -42,7 +43,7 @@ interface Meter {
 }
 
 /**
- * `?bench` (DESIGN §9, PLAN R4): the horde on map01 walking to a stand-in Headquarters inside a wall
+ * `?bench` (DESIGN §9, PLAN R4): the horde on map01 walking to the Headquarters inside a wall
  * ring. On load it measures 100, 500, 1,000 and 2,500 zombies in turn and shows the table; then it
  * stays at 500. Keys 1–4 pick a count, R runs the series again, WASD and the wheel move the camera.
  */
@@ -76,10 +77,10 @@ export class Bench extends Phaser.Scene {
     const grid = Grid.fromData(map01);
     bakeTerrain(this, grid);
     this.setup = makeBench(grid);
-    this.drawWalls(grid.cell);
+    this.drawWalls(grid);
     this.figData = loadFigures(figuresJson);
     this.speeds = this.figData.variants.map((v) => ({ walk: v.gait.walkSpeed, runs: v.name === 'runner', runRatio: v.gait.runRatio }));
-    this.figures = new FigureRenderer(this, this.figData);
+    this.figures = new FigureRenderer(this, this.figData, grid);
     this.rng = new Rng(1);
     this.horde = new Horde(this.setup.world, BENCH_COUNTS[BENCH_COUNTS.length - 1]);
 
@@ -232,17 +233,20 @@ export class Bench extends Phaser.Scene {
     this.overlay.textContent = lines.join('\n');
   }
 
-  private drawWalls(cell: number): void {
-    const g = this.add.graphics().setDepth(50);
+  private drawWalls(grid: Grid): void {
+    const cell = grid.cell;
+    const g = this.add.graphics().setDepth(5);
     const { width } = this.setup.world;
     const hq = this.setup.hq;
     for (const i of this.setup.walls) {
       const x = i % width;
       const y = (i - x) / width;
       if (x >= hq.cx && x < hq.cx + hq.size && y >= hq.cy && y < hq.cy + hq.size) continue;
+      if (buildingSprite(this, grid, { id: 'wall', size: 1 }, x, y)) continue;
       g.fillStyle(WALL_RIM, 1).fillRect(x * cell, y * cell, cell, cell);
       g.fillStyle(WALL_FILL, 1).fillRect(x * cell + 3, y * cell + 3, cell - 6, cell - 6);
     }
+    if (buildingSprite(this, grid, { id: 'headquarters', size: hq.size }, hq.cx, hq.cy)) return;
     const s = hq.size * cell;
     g.fillStyle(WALL_RIM, 1).fillRect(hq.cx * cell, hq.cy * cell, s, s);
     g.fillStyle(HQ_FILL, 1).fillRect(hq.cx * cell + 4, hq.cy * cell + 4, s - 8, s - 8);

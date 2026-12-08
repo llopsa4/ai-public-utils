@@ -132,6 +132,7 @@ test('resource bar follows the economy and towers idle without food', async ({ p
     const wood0 = world.stock.wood;
     window.lp!.step!(180 * 20);
     const wood1 = world.stock.wood;
+    window.lp!.state!.unlocks.dawn(2); // the Watchtower opens at dawn 2 (R13)
     world.place('watchtower', hq.cx - 4, hq.cy + 5);
     world.stock.food = 0;
     window.lp!.step!(1);
@@ -198,6 +199,7 @@ test('night 1: towers shoot, zombies hit, the base repairs by day', async ({ pag
   const night = await page.evaluate(() => {
     const { world, clock } = window.lp!.state!;
     const hq = world.headquarters;
+    window.lp!.state!.unlocks.dawn(2); // the Watchtower opens at dawn 2 (R13)
     world.place('watchtower', hq.cx + 5, hq.cy - 1);
     window.lp!.step!(clock.dayTicks + clock.nightTicks - 20 - clock.tick); // to the end of night 1
     return { kills: window.lp!.state!.combat.kills, hp: world.headquarters.hp };
@@ -216,5 +218,72 @@ test('night 1: towers shoot, zombies hit, the base repairs by day', async ({ pag
   });
   expect(day.healed).toBe(true);
   expect(day.wood1).toBeLessThan(day.wood0 + 50); // paid something (production also adds wood)
+  expect(errors).toEqual([]);
+});
+
+// R13: the lean start greys the locked buttons with their unlock, a locked pick says why, and a dawn opens its list with a banner.
+test('locked buildings are greyed with their unlock and open at dawn', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+  });
+  await page.goto('/?debug&seed=5');
+  await page.waitForFunction(() => window.lp?.state !== undefined);
+  const label = (id: string) => page.locator(`[data-building="${id}"] small`);
+  await expect(label('sawmill')).toContainText('wood');
+  await expect(label('foragers_hut')).toContainText('wood');
+  await expect(label('wall')).toHaveText('Dawn 1');
+  await expect(label('scavenging_post')).toHaveText('Dawn 1');
+  await expect(label('watchtower')).toHaveText('Dawn 2');
+  await expect(label('storage_shed')).toHaveText('Dawn 3');
+
+  // Picking a locked building says why and selects nothing.
+  await page.click('[data-building="watchtower"]');
+  await expect(page.locator('#buildmenu')).toContainText('Unlocks at dawn 2');
+  expect(await page.evaluate(() => (window.lp!.game.scene.getScene('Game') as unknown as { selected: string | null }).selected)).toBeNull();
+
+  // Through night 1 to dawn 1: the wall and the Scavenging post open, with a banner.
+  await expect(page.locator('#clockbar .unlock')).toBeHidden();
+  await page.evaluate(() => {
+    window.lp!.state!.world.stock.wood = 400;
+    const { clock } = window.lp!.state!;
+    window.lp!.step!(clock.cycleTicks - clock.tick);
+  });
+  await expect(page.locator('#clockbar .unlock')).toContainText('Unlocked: Wooden wall, Scavenging post');
+  await page.waitForTimeout(150);
+  await expect(label('wall')).toContainText('wood');
+  await expect(label('watchtower')).toHaveText('Dawn 2');
+  await page.click('[data-building="wall"]');
+  expect(await page.evaluate(() => (window.lp!.game.scene.getScene('Game') as unknown as { selected: string | null }).selected)).toBe('wall');
+  expect(errors).toEqual([]);
+});
+
+// R14: the Research button appears with a Workshop, its panel starts research, the button shows progress.
+test('Workshop shows the Research button; the panel starts and finishes a research', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  await page.goto('/?debug');
+  await page.waitForFunction(() => window.lp?.state !== undefined);
+  const button = page.locator('[data-research="button"]');
+  await expect(button).toBeHidden();
+  await page.evaluate(() => {
+    const { world, unlocks } = window.lp!.state!;
+    unlocks.dawn(4);
+    world.stock.scrap = 300;
+    const hq = world.headquarters;
+    world.place('workshop', hq.cx + 4, hq.cy);
+  });
+  await expect(button).toBeVisible();
+  await button.click();
+  const start = page.locator('[data-research="panel"] [data-item="spike_trap"] button');
+  await expect(start).toBeVisible();
+  await start.click();
+  await expect(button).toContainText('Spike trap 0%');
+  await page.evaluate(() => window.lp!.step!(20 * 30));
+  await expect(button).toContainText('Spike trap 5');
+  await page.evaluate(() => window.lp!.step!(20 * 30));
+  await expect(page.locator('[data-research="panel"] [data-item="spike_trap"]')).toContainText('Researched');
+  expect(await page.evaluate(() => window.lp!.state!.unlocks.has('spike_trap'))).toBe(true);
   expect(errors).toEqual([]);
 });

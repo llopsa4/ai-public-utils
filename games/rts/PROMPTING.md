@@ -23,7 +23,8 @@ which one you assumed. Never move to a later stage (spec, code, final art) uninv
 
 ## Standing rules
 
-- **Overhead camera only** (DESIGN §1); every visual, effect and stand-in respects it.
+- Follow DESIGN §1 and the art guide for camera prompts. Buildings use the fixed high angle
+  chosen in view B. Terrain and figures use the overhead view.
 - **Desktop mouse and keyboard** (DESIGN §1).
 - **Simulation apart from drawing:** rules in `src/sim/` (no Phaser), numbers in `src/data/*.json`;
   scenes only draw and send orders.

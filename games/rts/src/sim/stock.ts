@@ -26,6 +26,12 @@ export class Stock {
     return true;
   }
 
+  /** Changes the cap; stock above the new cap is lost (DESIGN §12). */
+  setCap(cap: number): void {
+    this.cap = cap;
+    for (const r of RESOURCES) this[r] = Math.min(this[r], cap);
+  }
+
   /** Adds up to the cap; returns the amount actually stored. */
   add(r: Resource, amount: number): number {
     const stored = Math.max(0, Math.min(amount, this.cap - this[r]));

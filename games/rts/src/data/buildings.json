@@ -1,5 +1,5 @@
 {
-  "_note": "All numbers are tune (DESIGN §5, §6). size = footprint in cells (square). territory = radius in cells the building claims around its centre. range = production radius in cells (used by R6). stockCap = the most of each resource the stock holds (DESIGN §4: the Headquarters sets it). Costs are paid from stock.",
+  "_note": "All numbers are tune (DESIGN §5, §6, §7, §12). family + tier: buildings of one family are tiers of the same thing (walls); only tier 1 has a button, and placing it builds the best unlocked tier; the Upgrade tool raises a standing one in place for the cost difference. size = footprint in cells (square). territory = radius in cells the building claims around its centre. range = production radius in cells (used by R6). stockCap = the most of each resource the stock holds (DESIGN §4: the Headquarters sets it). Costs are paid from stock. walkable = zombies walk over it (no blocking, no path cost, never attacked); the Spike trap's damage and wear are in combat.json traps.",
   "stock": { "start": { "wood": 120, "scrap": 40, "food": 60 } },
   "headquarters": { "cell": { "cx": 45, "cy": 47 } },
   "placeableOn": ["grass", "field", "road"],
@@ -8,7 +8,12 @@
     { "id": "sawmill", "name": "Sawmill", "size": 2, "hp": 120, "territory": 3, "range": 6, "cost": { "wood": 30 } },
     { "id": "scavenging_post", "name": "Scavenging post", "size": 2, "hp": 120, "territory": 3, "range": 6, "cost": { "wood": 30 } },
     { "id": "foragers_hut", "name": "Forager's hut", "size": 2, "hp": 100, "territory": 3, "range": 6, "cost": { "wood": 20 } },
-    { "id": "wall", "name": "Wooden wall", "size": 1, "hp": 60, "territory": 0, "range": 0, "cost": { "wood": 2 }, "line": true },
-    { "id": "watchtower", "name": "Watchtower", "size": 2, "hp": 150, "territory": 4, "range": 0, "cost": { "wood": 20, "scrap": 40 } }
+    { "id": "wall", "name": "Wooden wall", "size": 1, "hp": 60, "territory": 0, "range": 0, "cost": { "wood": 2 }, "line": true, "family": "wall", "tier": 1 },
+    { "id": "watchtower", "name": "Watchtower", "size": 2, "hp": 150, "territory": 4, "range": 0, "cost": { "wood": 20, "scrap": 40 } },
+    { "id": "storage_shed", "name": "Storage shed", "size": 2, "hp": 100, "territory": 3, "range": 0, "cost": { "wood": 40 }, "stockCap": 200 },
+    { "id": "workshop", "name": "Workshop", "size": 2, "hp": 120, "territory": 3, "range": 0, "cost": { "wood": 40, "scrap": 30 }, "max": 1 },
+    { "id": "palisade", "name": "Palisade", "size": 1, "hp": 140, "territory": 0, "range": 0, "cost": { "wood": 5 }, "line": true, "family": "wall", "tier": 2 },
+    { "id": "scrap_wall", "name": "Scrap-plated wall", "size": 1, "hp": 300, "territory": 0, "range": 0, "cost": { "wood": 4, "scrap": 4 }, "line": true, "family": "wall", "tier": 3 },
+    { "id": "spike_trap", "name": "Spike trap", "size": 1, "hp": 30, "territory": 0, "range": 0, "cost": { "wood": 6, "scrap": 2 }, "line": true, "walkable": true }
   ]
 }

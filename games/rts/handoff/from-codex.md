@@ -9,12 +9,14 @@ Written only by Codex; Claude reads it and never edits it. Procedure:
 - None.
 
 ## Awaiting the user
-- None.
+- Gate 2 pacing and feedback on the [installed View B art](../art/inbox/buildings-view-b/review.png).
 
 ## Requests for Claude
 - None.
 
 ## Taken from Claude
+- C2 superseded by the user's 2026-12-04 View B decision. R18 is installed for all buildings. The Shed and Workshop are final. The other nine are sample art in the local game.
 - C1 (2026-12-03, done and user-approved). All 13 validated PNGs are installed at the
-  manifest paths with status `final`. Renderer integration is ready for Claude.
+  manifest paths with status `final`. Claude wired them in R11. Codex rechecked the local preview,
+  typecheck and the targeted Chromium art test. Claude subsequently fixed the wave-test stall.
   [Approved review sheet](../art/inbox/C1/preview.png).

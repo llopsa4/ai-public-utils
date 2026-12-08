@@ -1,0 +1,42 @@
+{
+  "name": "Rescue Sedge",
+  "_routes": "Blade patrols walk their route waypoints in order and loop. Patrol A circles the corridor as a pair, three tiles apart, leaving a gap; patrol B rings the pump floor. Lookouts hold their walkway posts. After the alarm each blade holds its post: patrol A the pump-floor door, patrol B the exit.",
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "p": "pump",
+    "O": "cover",
+    "W": "walkway",
+    "E": "entry",
+    "C": "cell",
+    "X": "exit"
+  },
+  "rows": [
+    "################",
+    "#.C..##WWWWWWW##",
+    "#....##ppppppp##",
+    "###.###ppOppOp##",
+    "E.....#ppOppOp##",
+    "E..O...ppppOpp.X",
+    "E...O..pppOppp.X",
+    "E.....#ppOppOp##",
+    "#######ppOppOp##",
+    "#######ppppppp##",
+    "#######WWWWWWW##",
+    "################"
+  ],
+  "turtles": [
+    { "id": "tide", "x": 0, "y": 4 },
+    { "id": "brick", "x": 0, "y": 5 },
+    { "id": "cog", "x": 0, "y": 6 },
+    { "id": "flip", "x": 0, "y": 7 }
+  ],
+  "guards": [
+    { "id": "blade-a1", "kind": "blade", "x": 5, "y": 4, "route": [[2, 4], [2, 7], [5, 7], [5, 4]], "post": [7, 5] },
+    { "id": "blade-a2", "kind": "blade", "x": 5, "y": 7, "route": [[5, 4], [2, 4], [2, 7], [5, 7]], "post": [7, 6] },
+    { "id": "blade-b1", "kind": "blade", "x": 8, "y": 5, "route": [[8, 2], [13, 2], [13, 9], [8, 9]], "post": [14, 5] },
+    { "id": "blade-b2", "kind": "blade", "x": 10, "y": 8, "route": [[10, 9], [8, 9], [8, 2], [13, 2], [13, 9]], "post": [14, 6] },
+    { "id": "lookout-n", "kind": "lookout", "x": 10, "y": 1 },
+    { "id": "lookout-s", "kind": "lookout", "x": 10, "y": 10 }
+  ]
+}
