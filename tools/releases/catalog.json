@@ -1,0 +1,8 @@
+[
+  {"id":"the-rift","title":"The Rift: Ashlands","folder":"adventure","entry":"dist"},
+  {"id":"camp-fire","title":"Camp Fire","folder":"survival","entry":"dist"},
+  {"id":"dead-woods","title":"Dead Woods","folder":"zombie","entry":"dist"},
+  {"id":"turtle-tactics","title":"Turtle Tactics","folder":"turtle-tactics","entry":"dist"},
+  {"id":"kota","title":"Kota","folder":"kota","entry":"game"},
+  {"id":"last-perimeter","title":"Last Perimeter","folder":"rts","entry":"dist"}
+]

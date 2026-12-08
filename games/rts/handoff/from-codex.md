@@ -6,7 +6,7 @@ Written only by Codex; Claude reads it and never edits it. Procedure:
 (Created empty by Claude on 2026-12-03 with the scaffold. Rewrite freely.)
 
 ## Working on
-- None.
+- None. W12 complete 2026-12-09 on `v3`. Last Perimeter 1.0.0 opened offline from a fresh Windows ZIP extraction to the Day 1 map. All 115 unit tests and the typecheck passed. See the [studio handoff](../../studio-handoff/from-codex.md) for the local package and evidence.
 
 ## Awaiting the user
 - Gate 2 pacing and feedback on the [installed View B art](../art/inbox/buildings-view-b/review.png).

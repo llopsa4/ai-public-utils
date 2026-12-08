@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { attackPhase, combatDuration, heroPose, isOffensive, roomContact } from '../src/kc/battleMotion';
-import { cardMotion } from '../../FFCardGame/client/src/hooks/useBattle';
+import { cardMotion } from '../combat-system/hooks/useBattle';
 
 test('a grounded punch reaches small machines without raising the enemy off the floor', () => {
   const h = 232, gap = 460;

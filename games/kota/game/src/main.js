@@ -12,17 +12,24 @@ import { CampScene } from './scenes/CampScene.js';
 import { RunScene } from './scenes/RunScene.js';
 
 const $ = (id) => document.getElementById(id);
+const desktop = location.protocol === 'game:';
+document.body.classList.toggle('desktop', desktop);
+if (desktop) {
+  const scaleHud = () => document.body.style.setProperty('--desktop-hud-scale', Math.min(1.5, Math.max(1, innerHeight / 720)));
+  scaleHud();
+  window.addEventListener('resize', scaleHud);
+}
 
 const settings = createSettings();
 const ui = createUI();
 const input = createInput({
-  surface: $('game'), buttons: $('buttons'),
+  surface: $('game'), buttons: $('buttons'), desktop,
   stickBase: document.querySelector('.stick-base'), stickKnob: document.querySelector('.stick-knob'),
 });
 input.setLeftHanded(settings.values.leftHanded);
 const audio = createAudio(settings);
 const hints = createHints({
-  settings,
+  settings, desktop,
   hintEl: $('hint'), textEl: $('hint-text'), skipEl: $('hint-skip'),
   bannerEl: $('banner'), titleEl: $('banner-title'), subEl: $('banner-sub'),
 });
@@ -79,6 +86,13 @@ window.addEventListener('resize', resizeCanvas);
 
 // Settings (saved on this device). The game pauses while the menu is open.
 let settingsSnap = null;
+function closeSettings() {
+  app.paused = false;
+  audio.music.setPaused(false);
+  ui.restore(settingsSnap);
+  settingsSnap = null;
+}
+
 function openSettings() {
   if (!settingsSnap) settingsSnap = ui.snapshot();
   app.paused = true;
@@ -87,13 +101,13 @@ function openSettings() {
   const options = [
     { label: `Sound: ${s.sound ? 'on' : 'off'}`, onClick: () => { settings.set('sound', !s.sound); openSettings(); } },
     { label: `Music: ${s.music ? 'on' : 'off'}`, detail: 'Plays during waves', onClick: () => { settings.set('music', !s.music); openSettings(); } },
-    { label: `Controls: ${s.leftHanded ? 'left-handed' : 'right-handed'}`, onClick: () => { settings.set('leftHanded', !s.leftHanded); openSettings(); } },
+    ...(!desktop ? [{ label: `Controls: ${s.leftHanded ? 'left-handed' : 'right-handed'}`, onClick: () => { settings.set('leftHanded', !s.leftHanded); openSettings(); } }] : []),
     { label: `Screen shake: ${s.reduceShake ? 'reduced' : 'normal'}`, onClick: () => { settings.set('reduceShake', !s.reduceShake); openSettings(); } },
     { label: `Hints: ${s.hints ? 'on' : 'off'}`, onClick: () => { settings.set('hints', !s.hints); openSettings(); } },
     fullscreenOk
       ? { label: `Fullscreen: ${s.fullscreen && inFullscreen() ? 'on' : 'off'}`, onClick: () => {
           if (inFullscreen()) { settings.set('fullscreen', false); fsExit(); } else { settings.set('fullscreen', true); autoFullscreenDone = true; enterFullscreen(); }
-          setTimeout(openSettings, 250);                   // the label updates once the browser has switched
+          setTimeout(() => { if (settingsSnap) openSettings(); }, 250);
         } }
       : { label: 'Fullscreen: not available', detail: 'On iPhone: Share, then Add to Home Screen', disabled: true, onClick: () => {} },
     { label: `Quality: ${s.quality === 'high' ? 'high' : 'light (faster)'}`, onClick: () => { settings.set('quality', s.quality === 'high' ? 'low' : 'high'); openSettings(); } },
@@ -101,10 +115,18 @@ function openSettings() {
   if (app.mode === 'run') {
     options.push({ label: 'Leave run', detail: 'Return to camp', onClick: () => { settingsSnap = null; game.scene.getScene('Run').leave(); } });
   }
-  options.push({ label: 'Back', onClick: () => { app.paused = false; audio.music.setPaused(false); ui.restore(settingsSnap); settingsSnap = null; } });
+  options.push({ label: 'Back', onClick: closeSettings });
   ui.show('Settings', 'Saved on this device.', options);
 }
 $('settings-btn').addEventListener('click', () => { if (!settingsSnap) openSettings(); });
+if (desktop) {
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'Escape' || event.repeat || app.mode !== 'run') return;
+    if (settingsSnap) closeSettings();
+    else openSettings();
+  });
+  window.addEventListener('blur', () => { if (app.mode === 'run' && !settingsSnap) openSettings(); });
+}
 settings.onChange((key, value) => {
   if (key === 'sound') audio.setEnabled(value);
   if (key === 'music') audio.music.setEnabled(value);

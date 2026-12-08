@@ -5,6 +5,8 @@ Written only by Codex; Claude reads it and never edits it. Procedure:
 task queues; Codex owns it from now on.
 
 ## Working on
+
+- W03 startup verification complete. Windows package and evidence are recorded in [the studio handoff](../../studio-handoff/from-codex.md#w03-the-rift-startup). Claims released.
 - C7 gallery r2 installation, explicitly approved by user “install”. Claims: gallery r1/r2 deliveries (immutable during integration), `art/inbox/gallery-installation-r2/**`, `art/sources/gallery-c7/**`, `art/src/rooms/gallery.*`, five new gallery object atlases and socket, gauge prop, `src/chapters/ch1/{rooms,interactions}.ts`, `src/game/assets.ts`, manifest/status/outlines/provenance, gallery art-contract test, scoped ch1 references and coordinate-only golden fixture updates. Preserve other dirty work; no commits/push/published build.
 
 ## Awaiting the user

@@ -1,10 +1,11 @@
 # Adventure current status
 
-Updated 2026-11-20. Shared procedure: [WORKFLOW.md](../WORKFLOW.md).
+Updated 2026-12-08. Shared procedure: [WORKFLOW.md](../WORKFLOW.md).
 Per-agent activity and requests: [from Claude](handoff/from-claude.md), [from Codex](handoff/from-codex.md).
 History: Git history of this file, [CHANGELOG.md](CHANGELOG.md) and [art provenance](art/PROVENANCE.md).
 
 ## Checkout
+- W03 ran on `v3` at `88ddd387` with uncommitted combat and launcher packaging work.
 - Branch `main` at `108d214`, level with `origin/main`. Earlier commits up to `c9f9711` (C7 redraws, docs
   reorganization `3f72ff4`, `eb7c5f5`) are on `main` too. The docs split (2026-11-17) is committed.
 - 2026-11-19 (uncommitted): the game moved from `adventure/` to `games/adventure/`, next to `games/kota/` and
@@ -33,6 +34,7 @@ History: Git history of this file, [CHANGELOG.md](CHANGELOG.md) and [art provena
   phrases implemented. Font studies remain separate; game fonts unchanged.
 
 ## Latest verification
+- W03 passed Windows offline startup from the local Rift 1.0.1 ZIP. Typecheck and 251 fast tests passed. The wider run reached the Tempered Flow win and autosave. The save reload after launcher update was unverified when the user limited acceptance to startup. The published build was not rebuilt.
 - C7 gallery r2 installation (Claude): typecheck, 251 fast / 299 art+story+saves+input+crowd+runtime
   tests, art checker and ch1 reference freshness pass; scratch production build checks with zero
   page/HTTP errors, reduced motion only. Evidence: `art/inbox/done/gallery-installation-r2/HANDOFF.md`.

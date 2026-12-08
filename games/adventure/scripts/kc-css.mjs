@@ -1,12 +1,12 @@
-// Copies Kiln Courier's stylesheet (../FFCardGame/style.css) into src/kc/kc.css, scoped under .kc.
+// Copies the internal combat-system stylesheet into src/kc/kc.css, scoped under .kc.
 //
 // Every selector is prefixed with `.kc` (`:root`, `html` and `body` become `.kc` itself), animation
 // names get a `kc-` prefix, the bundled fonts are replaced by the @fontsource packages of the same
 // families (Cinzel, Cormorant Garamond), and image URLs point at the small WebPs from art/kc.mjs.
-// Runs as part of `npm run build` (and `npm run dev`), so FFCardGame's style changes come along.
+// Runs as part of `npm run build` (and `npm run dev`).
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../../FFCardGame/style.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const src = readFileSync(new URL('../combat-system/style.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const out = new URL('../src/kc/kc.css', import.meta.url);
 
 let css = src.replace(/\/\*[\s\S]*?\*\//g, '');

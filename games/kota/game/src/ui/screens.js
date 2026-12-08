@@ -9,6 +9,7 @@ export function createUI() {
   const bossName = $('boss-name'), bossFill = $('boss-fill');
   const buttons = {};
   for (const el of document.querySelectorAll('.btn')) buttons[el.dataset.act] = el;
+  const cooldownControls = document.querySelectorAll('#buttons [data-act], #desktop-controls [data-act]');
 
   let last = null, visible = false;    // so a menu opened on top can restore the screen beneath
 
@@ -76,10 +77,11 @@ export function createUI() {
       expText.textContent = `Lv ${level}`;
     },
     setEmbers(n) { embersLabel.textContent = `Embers ${n}`; },
-    /** Cooldown fractions 0..1 (1 = just used) dim the buttons. */
-    setCooldowns({ dash, ability }) {
-      buttons.dash.style.opacity = String(1 - 0.6 * dash);
-      buttons.ability.style.opacity = String(1 - 0.6 * ability);
+    /** Cooldown fractions 0..1 (1 = just used) dim the controls. */
+    setCooldowns(cooldowns) {
+      for (const control of cooldownControls) {
+        control.style.opacity = String(1 - 0.6 * cooldowns[control.dataset.act]);
+      }
     },
     /** Label under the ability button (the hero's ability name). */
     setAbilityLabel(text) { buttons.ability.textContent = text; },

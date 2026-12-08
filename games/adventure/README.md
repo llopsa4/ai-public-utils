@@ -94,7 +94,7 @@ Without `?debug` nothing changes: chapter 1 ends with its end card, and chapter 
 
 ## Fights
 
-Fights use **Kiln Courier**'s card rules and battle screens from `../FFCardGame/client/src` in this repository, imported directly (as `@kc/...`, set in `tsconfig.json` and `vite.config.ts`), not copied. They load only when the first fight or the gear screen opens (`src/kc/mount.tsx`, the bridge, with `Armory.tsx`, the equip-only workshop).
+Fights use **Kiln Courier**'s card rules and battle screens from The Rift's `combat-system/` folder. Import these through `@kc/...` in game code. They load when the first fight or the gear screen opens (`src/kc/mount.tsx`, the bridge, with `Armory.tsx`, the equip-only workshop). For Windows releases, use [the shared release runbook](../../tools/releases/README.md).
 
 - Kiln Courier's battle screen takes optional settings for a host game: `brand` (the Cinderfold title), `rewards` (what the fight paid, in the victory dialog), `extraControls` (the Kiln Tonic button), and for its guided lesson an `encounter` and reworded `prompts`. The first fight is that lesson taught against chapter 1's Hatch Scavenger (`src/chapters/ch1/combat.ts`).
 - Fights play over the room they happen in (`src/game/room/fightBridge.ts`): the room stays on screen and slides up so its floor clears the card strip along the bottom; the fighters stand on that floor at their real size next to Mara (`ENEMY_HEIGHT`). On short screens the strip slims to one row of small cards without pictures.

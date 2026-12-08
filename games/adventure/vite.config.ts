@@ -25,8 +25,8 @@ function phaserFlags(): Plugin {
   };
 }
 
-/** Kiln Courier's source (the card rules and battle screens), shared with FFCardGame. */
-const KC = fileURLToPath(new URL('../FFCardGame/client/src', import.meta.url));
+/** The Rift's internal Kiln Courier card rules and battle screens. */
+const KC = fileURLToPath(new URL('./combat-system', import.meta.url));
 /**
  * Kiln Courier modules the adventure supplies itself: its small WebP art instead of Kiln Courier's
  * full-size PNGs, and the scavenger drawn in the lesson too (see each file's header).
@@ -71,7 +71,7 @@ export default defineConfig(({ command }) => ({
       { find: /^@kc\//, replacement: `${KC}/` },
       ...(command === 'build' ? [{ find: /^phaser$/, replacement: fileURLToPath(new URL('./src/phaser-custom.cjs', import.meta.url)) }] : []),
     ],
-    // One React for the adventure and Kiln Courier's files (FFCardGame has its own node_modules).
+    // One React for the adventure and the embedded battle screens.
     dedupe: ['react', 'react-dom'],
   },
   server: { fs: { allow: [fileURLToPath(new URL('.', import.meta.url)), KC] } },

@@ -5,6 +5,11 @@
 credentials.json
 secrets/
 node_modules/
+/launcher/bin/
+/launcher/obj/
+/tools/releases/out/
+/tools/releases/tests/bin/
+/tools/releases/tests/obj/
 __pycache__/
 
 # Local caches and generated test reports.

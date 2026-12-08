@@ -62,6 +62,12 @@
   #boss-fill { height: 100%; width: 100%; background: linear-gradient(180deg, #b8452f, #7a2a1e); }
   body.in-run.boss #boss { display: block; }
   body.in-run #hp, body.in-run #exp, body.in-run #embers, body.in-run #wave-label, body.in-run #buttons { display: block; }
+  #desktop-controls { display: none; }
+  body.desktop.in-run #buttons { display: none; }
+  body.desktop.in-run #desktop-controls { display: flex; align-items: center; gap: 8px; position: fixed; right: 16px; bottom: 12px;
+    color: var(--ink); background: #211b17; padding: 6px 10px; border-radius: 6px; font-size: 13px;
+    pointer-events: none; }
+  #desktop-controls [data-act] { border: 1px solid var(--ui-edge); border-radius: 4px; padding: 2px 6px; }
   #hint { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 7; display: none; align-items: center; gap: 10px;
     max-width: max(220px, min(420px, calc(100vw - 440px))); padding: 8px 12px; background: var(--hide); border: 1px solid var(--ui-edge); border-radius: 8px;
     font-size: 13px; text-align: center; pointer-events: none; }
@@ -121,6 +127,14 @@
   .card button.buy { background: rgba(217, 164, 65, 0.35); font-weight: 700; }
   .card button.armed { background: #b8452f; }
   .card button:disabled { opacity: 0.4; }
+  body.desktop :is(.opt, .card button, #settings-btn, #hint-skip):enabled:hover { border-color: var(--gold); }
+  body.desktop :is(.opt, .card button, #settings-btn, #hint-skip):focus-visible {
+    outline: 2px solid var(--gold); outline-offset: 2px;
+  }
+  body.desktop :is(#hp, #exp, #embers, #wave-label, #boss, #settings-btn, #desktop-controls, #hint, #banner) {
+    zoom: var(--desktop-hud-scale, 1);
+  }
+  body.desktop #hint { bottom: 58px; }
   .stats { font-size: 11px; background: rgba(30,20,14,0.5); border: 1px solid var(--ui-edge); border-radius: 8px; padding: 6px; }
   .stats-title { font-weight: 700; margin: 2px 0; color: var(--gold); }
   .stat { display: flex; justify-content: space-between; }
@@ -146,6 +160,11 @@
 <div id="game"></div>
 <div id="light"></div>
 <div id="hud"></div>
+<div id="desktop-controls">
+  <span>WASD / arrows · Move</span>
+  <span data-act="dash">Space · Dash</span>
+  <span data-act="ability">E · Ability</span>
+</div>
 <div id="hp"><div id="hp-fill"></div><div id="hp-text"></div></div>
 <div id="exp"><div id="exp-fill"></div><div id="exp-text"></div></div>
 <div id="embers"></div>

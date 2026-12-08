@@ -1,0 +1,13 @@
+{
+  "name": "releases",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "dotnet run --project tests"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.1"
+  }
+}

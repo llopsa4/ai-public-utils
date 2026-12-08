@@ -24,7 +24,11 @@ export const HINTS = {
   carried: 'You are carried home. Goods you earned stay with the camp.',
 };
 
-export function createHints({ settings, hintEl, textEl, skipEl, bannerEl, titleEl, subEl }) {
+export function createHints({ settings, desktop, hintEl, textEl, skipEl, bannerEl, titleEl, subEl }) {
+  const messages = desktop ? {
+    ...HINTS, move: 'Move with WASD or the arrow keys.', dash: 'Press Space to roll through threats.',
+    ability: 'Press E to use Ash Circle and knock back threats.'
+  } : HINTS;
   let seen = new Set();
   try { seen = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch { /* ignore */ }
   const save = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch { /* ignore */ } };
@@ -40,14 +44,14 @@ export function createHints({ settings, hintEl, textEl, skipEl, bannerEl, titleE
     const id = queue.shift();
     seen.add(id); save();
     current = { id, t: LIFE };
-    textEl.textContent = HINTS[id];
+    textEl.textContent = messages[id];
     skipEl.style.display = seen.size <= 1 ? '' : 'none';    // only the very first hint offers to skip
     hintEl.style.display = 'flex';
   }
 
   /** Show a hint once, if hints are on and it has not been seen. */
   function trigger(id) {
-    if (!settings.values.hints || !HINTS[id] || seen.has(id) || queue.includes(id) || current?.id === id) return;
+    if (!settings.values.hints || !messages[id] || seen.has(id) || queue.includes(id) || current?.id === id) return;
     queue.push(id); pump();
   }
   /** Show a hint after a delay (seconds of play). */

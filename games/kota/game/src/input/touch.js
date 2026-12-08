@@ -5,7 +5,7 @@ const STICK_RADIUS = 56;
 const ACTIONS = ['dash', 'ability'];
 const KEYS = { Space: 'dash', KeyE: 'ability' };
 
-export function createInput({ surface, buttons, stickBase, stickKnob }) {
+export function createInput({ surface, buttons, stickBase, stickKnob, desktop }) {
   const move = { x: 0, y: 0 };          // stick vector, length 0..1, y down
   const held = new Set();               // actions currently held
   const pressed = new Set();            // actions pressed since the last consume
@@ -32,7 +32,7 @@ export function createInput({ surface, buttons, stickBase, stickKnob }) {
   }
 
   surface.addEventListener('pointerdown', (e) => {
-    if (!active || stickId !== null || !onMoveSide(e.clientX)) return;
+    if (!active || stickId !== null || (desktop && e.pointerType === 'mouse') || !onMoveSide(e.clientX)) return;
     stickId = e.pointerId; origin = { x: e.clientX, y: e.clientY };
     try { surface.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     showStick(origin.x, origin.y, origin.x, origin.y);

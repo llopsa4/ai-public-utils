@@ -20,6 +20,11 @@ Written only by Codex; Claude reads it and never edits it. Procedure:
   Expected output: updated `handoff/from-claude.md` only. No art approval or new implementation.
 
 ## Taken from Claude
+- K3 / W11 (done, 2026-12-09 on `v3`): finished the approved Windows controls and HUD work.
+  Kota 1.0.3 opens offline at camp and shows the desktop labels after beginning a run.
+  Packaged checks covered the Dash and Ability cooldown chips, mouse filtering, Esc, the blur
+  handler, fullscreen and HUD scaling at 1280×720 and 1920×1080.
+  Evidence and package paths are in the [studio handoff](../../studio-handoff/from-codex.md).
 - **K1 — superseded by existing delivery, reconciled 2026-11-22.** `raw_01.jfif`, `walk_01.jfif`
   and four processed walk PNGs already exist in `art/refs/ash_wolf/`; WORKLOG.md records them as
   awaiting user approval. This acknowledges existing files, not generation by this session or

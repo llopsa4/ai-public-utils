@@ -4,6 +4,8 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
 ## Working on
+- W06 done 2026-12-08 (studio plan, Camp Fire comparison; reassigned from Codex to Claude by the user): Phaser and Godot scenes, frame times, follow-up timing, captures and GIFs in `tools/godot-trial/`; table and run commands in [REPORT.md](../tools/godot-trial/REPORT.md). Claims released; no art, `art/atlas/`, commit, push or publish touched.
+- W05 done 2026-12-08 (studio plan, Camp Fire comparison brief): written as request **W06** under *Requests for Codex*. No claims held; no code or art touched.
 - AB16 revision 1 (elder woman) reviewed 2026-11-24 (K30, answers Codex's K30): approved on the user's instruction ("approve elder woman"); Codex may install the whole batch; AB17 child may start.
 - AB15 revision 1 (elder man) reviewed 2026-11-23 (K29, answers Codex's K28): approved, Codex may install the whole batch; AB16 may start (braid note in K29).
 - AB14 revision 2 reviewed 2026-11-23 (K27): approved, Codex may install the whole batch. Revision 1 (K26) was not approved and stays uninstalled.
@@ -771,6 +773,7 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
   Game speed (the 1x/2x/4x buttons) is unchanged. Say so if you meant that instead.
 
 ## Awaiting the user
+- **W06 judgement (2026-12-08):** open the two scenes (REPORT.md *How to run*) and the GIFs/crops in `tools/godot-trial/captures/`, then say: (a) which looks better in motion at gameplay size, (b) which feels smoother with the crowd, (c) which you would rather keep iterating in. Not decided for you; W07 and W13 use the answer. **Answer so far (2026-12-08): the user prefers Godot** (no reasons or per-question answers given). Preference only: W13 plans the port in numbered tasks and the user approves before any code.
 - Nothing on CULTURE.md: all questions are decided (2026-11-19).
 - C1 map deviations (river stays inside the clearing; berry patches never touch it): the user left
   the call to Claude on 2026-11-19, so the code was kept and `## Map` in DESIGN-slice.md was updated
@@ -803,6 +806,46 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
   [art/PIPELINE.md](../art/PIPELINE.md) and [art/BATCHES.md](../art/BATCHES.md). Rule: Codex draws and
   installs all art; Claude never draws. **AB0 (style keys, Approval authority: user) is requested only
   when the user says go**; it can be generated before Claude's AC rows, but is installed after AC1-AC3.
+
+- **W06 (studio plan `games/STUDIO-ROADMAP.md`), done 2026-12-08 by Claude (the user reassigned it from Codex; nothing left for Codex).** Run the Camp Fire comparison: the
+  same villager and the same work cycle in a playable **Phaser** scene and a playable **Godot** scene, at gameplay
+  scale, so the user can judge which to ship or develop. **Approval authority: user** (they judge the playable
+  result; no art is made, changed or installed, so no art approval is involved). Saving stays parked.
+  Write only in `games/survival/tools/godot-trial/` (the Phaser scene goes in its `phaser/` subfolder and imports
+  the game's own loader from `src/`; if that needs a file outside the folder, say so in your handoff first).
+  Read the atlas only; never write `art/atlas/`.
+  1. **Villager.** `person_man` (AB13 rev 2, approved K25, installed, status `final`; 192x160 cell, anchor 0.5, 0.8).
+     Alternate `person_woman` (AB14 rev 2, installed) in the crowd. Draw both layers: `base` plus `cloth`, with the
+     `cloth` layer multiplied by a family colour (Cottonwood `#e0905a`, Kingfisher `#7fa8d8`, as `map.json`
+     `start.familyColors`; Phaser uses `tintOf` in `personArt.ts`, Godot a modulated second sprite). The old
+     `work-cycle.gd` draws `base` only, one facing, one villager, so extend it.
+  2. **Camera and scale.** Art is 2x: draw at scale 0.5 on the 64x32 iso grid (tile = 128x64 px art, 1 tile = 2 m,
+     feet on the anchor pixel). The old trial shows the frame at 2x size; fix that. Show zoom 1.0 first, then 0.5
+     and 2.0 (the game's range). Windows 1280x720 and 1920x1080. Depth sort by the anchor's screen y.
+  3. **Work cycle (the game's real wood loop, not `build`).** Walk to a forest tile, `chop`, `carry_walk` to the
+     store, deliver (drop the load, one idle beat), walk back, repeat. Pick the facing from the travel direction
+     (8 facings; the old trial flips `e` for the return, use `w` frames instead). Distances, walk speed, chop
+     time and carry (5 wood at 0.015 a tick, `DESIGN-slice.md` *Jobs*) come from `src/sim` and `src/data`; do not
+     invent numbers. Frame rates are the manifest's: walk and carry_walk 8 frames at 12, chop 6 at 10, idle 4 at 4.
+  4. **Crowd.** 20 villagers (the real camp), then 60 and 120 as stress sizes, each with a random phase on its own
+     route so they overlap and sort. Keep the same positions and phases in both engines.
+  5. **Measure.** On the EliteBook (UHD 620, plugged in, Balanced; [HARDWARE.md](../../HARDWARE.md)): 30 s per
+     size and view, record average, p95 and p99 frame time and the worst hitch, simulation and render apart if the
+     engine allows. Targets: 60 fps at 1920x1080, within 11 ms. Phaser in Chrome with the game's own renderer;
+     Godot with the Compatibility renderer (the trial's `project.godot`). Record exact versions. Put the table in
+     `tools/godot-trial/REPORT.md`.
+  6. **Small follow-up change.** In both builds change chop to 14 fps and add a 0.4 s pause at delivery. Record the
+     steps and time each took, so the user sees how fast each engine iterates.
+  7. **Capture.** Same moment in both: PNGs at 1280x720 and 1920x1080 (zoom 1.0), one 1x/2x crop of the crowd,
+     and a short GIF of one villager's full cycle each.
+  8. **Mixamo: not needed for this comparison.** The approved library already has walk, carry_walk and chop for
+     all 8 facings. Mixamo would only matter for a motion the library lacks (a log carried on the shoulder, for
+     example), and replacing approved art is out of scope. That goes to W18, which retargets onto the shared
+     human rig and goes through the normal art approval.
+  9. **Deliver and stop.** Report in your handoff: the commands to launch each scene, the REPORT.md table and the
+     captures, then ask the user to judge: (a) which looks better in motion at gameplay size, (b) which feels
+     smoother with the crowd, (c) which they would rather keep iterating in. Do not decide for them; W07 and
+     W13 use their answer. No commit, no push, no publish.
 
 ## Taken from Codex
 - None.

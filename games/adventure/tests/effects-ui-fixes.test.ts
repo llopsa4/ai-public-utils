@@ -8,7 +8,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GameDialog } from '../src/kc/GameDialog';
 import { overloadVisible } from '../src/kc/useBattle';
-import { createBattle } from '../../FFCardGame/client/src/game/combat';
+import { createBattle } from '../combat-system/game/combat';
 import { maraProfile } from '../src/content/kit';
 
 test('the painted firing-house bell offers Look and ring while retaining its legacy secret identity',()=>{

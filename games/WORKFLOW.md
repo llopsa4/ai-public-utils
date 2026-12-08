@@ -15,6 +15,8 @@ Every game folder has the same working files:
 | `handoff/from-claude.md`, `handoff/from-codex.md` | state | each agent's claims, requests and deliveries |
 | `CHANGELOG.md`, art provenance, `art/inbox/done/` | history | append-only; never edited afterwards, not read at session start |
 
+Cross-game launcher, packaging and migration work is tracked in the [studio roadmap](STUDIO-ROADMAP.md).
+
 ## Choosing tools and implementations
 
 - The user only vibe codes. They describe the result they want and judge it in play. Codex and

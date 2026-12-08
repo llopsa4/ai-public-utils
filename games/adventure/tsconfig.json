@@ -23,7 +23,7 @@
     ],
     "paths": {
       "@kc/*": [
-        "../FFCardGame/client/src/*"
+        "./combat-system/*"
       ]
     }
   },
