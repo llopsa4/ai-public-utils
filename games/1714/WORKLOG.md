@@ -5,9 +5,9 @@ and requests: [from Claude](handoff/from-claude.md), [from Codex](handoff/from-c
 Per-unit history lives in git log and the PLAN.md rows, not here.
 
 ## Mode
-- **Codex + Claude** since 2026-12-10 (default): Claude designs, researches the history and writes new
-  or tricky gameplay code; Codex sources and builds models in Blender and integrates them
-  ([modes](../WORKFLOW.md#modes-and-ownership)).
+- **Claude only (Codex paused)** since 2026-12-10, chosen by the user: Claude also does every Codex
+  task except image generation, which stays queued in Claude's handoff file
+  ([modes](../WORKFLOW.md#modes-and-ownership)). Before this the mode was Codex + Claude (default).
 
 ## Current state
 - P1 done (2026-12-10): DESIGN.md settled (§1–§19), PLAN.md rewritten for the first slice (Besòs front,
@@ -46,7 +46,22 @@ Per-unit history lives in git log and the PLAN.md rows, not here.
 - O0 done (2026-12-10): grilled the HUD overload; DESIGN §20 (guided introduction, staged reveal, cards that hold the
   clock, Guided/Full toggle, density pass) and PLAN rows O1–O5 recorded. No code yet.
 
+- P9 done (2026-12-10): user approved the curtain and Coronela. Curtain, bastions, breaches, three
+  infantry looks and bronze guns now display in the slice. The map uses instancing, close-up
+  animations and overview formation markers. Import and nine headless tests passed. The scenario
+  test still emits resource cleanup warnings at exit. An isolated Windows export booted, and its
+  four-column fixture measured 7.81 ms p95 at 1280×720 and 12.05 ms at 1920×1080 on the UHD 620.
+  At 1080p the 3D view renders at 1440×810 and the HUD stays native. See the [art and test notes](art/source/FIRST-LOOK.md).
+  Local changes on `v3` at `c015d0c4`. Art, scene wiring, rendering settings, P9 test and records
+  are dirty. A validation export is in `out/p9-validation/windows/`. The prior export is untouched.
+
+- O1 done (2026-12-10, Claude, Codex paused): density pass in `src/ui/hud.gd`. Work orders show only
+  with a work selected (nothing is selected at the start), posting only with a squad selected, a raid
+  button only once its parallel is being dug; hints are tooltips; decrees sit behind one Decrees
+  button (marked "new" when a decree becomes usable); the log shows the last lines and expands; Save,
+  Load and Load autosave are in one Menu (F5/F9 stay). `_test_hud_density` and all nine headless
+  tests pass; a 1280×720 screenshot was checked. Clicks by hand not tried. Local only, not committed.
+
 ## Next action
-- **User:** run the game (`godot --path .`) and try the HUD clicks; then play the slice (Gate 1).
-- **Claude:** O1 (density pass), then O2–O5 in PLAN.md, one unit per session.
-- **Codex:** P9 (first realistic models); the user approves the first wall and soldier before more.
+- **User:** play the slice and check feel, art and HUD (Gate 1).
+- **Claude:** O2 (tutorial state and data), then O3–O5 in PLAN.md, one unit per session.

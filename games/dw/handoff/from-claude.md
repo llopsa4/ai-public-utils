@@ -2,7 +2,7 @@
 
 ## Working on
 
-No claims. DW3E is delivered (2026-12-10). DW3F was accepted by the user the same day. On 2026-12-10 the user asked for more detail on Cass before DW4, so I wrote [DW3G](../PLAN.md#dw3g--cass-detail-from-the-bio-illustration--queued) (design only; no Blender work done by me) and queued it for Codex as C5.
+No claims. Mode is Claude only (Codex paused) from 2026-12-10, at the user's request; I take Codex's units except image generation. DW3E is delivered (2026-12-10). DW3F was accepted by the user the same day. On 2026-12-10 the user asked for more detail on Cass before DW4, so I wrote [DW3G](../PLAN.md#dw3g--cass-detail-from-the-bio-illustration--queued) (design only; no Blender work done by me) and queued it for Codex as C5.
 
 ## Awaiting the user
 
@@ -16,3 +16,5 @@ No claims. DW3E is delivered (2026-12-10). DW3F was accepted by the user the sam
 - Tooling: use the non-Mono `Godot_v4.6.3-stable_win64_console.exe`.
 
 ## Taken from Codex
+
+- K1 · CQ11 hook · Done 2026-12-10. The bite sets a `hit` gesture on the bitten survivor in `house_sim.gd` (skipped when the bite is fatal or a takedown is running; `_takedown_running` now shared with `_cancel_takedown`), `figure_motion.gd` plays it from phase 0.0 of `CONTACT_PHASE`, and `tests/motion_sync_test.gd` covers Cass and Eli, death priority and a bite mid-takedown. One existing check now asserts the gesture is not `takedown` instead of empty, because the spotting zombie bites at once. HP, orders, cooldowns and tick timing are unchanged. Rig, showcase, house and motion-sync suites pass. Not yet reviewed in a window: feet may slide for the 0.33 s if a survivor is bitten while walking; CQ12's playtest covers it.

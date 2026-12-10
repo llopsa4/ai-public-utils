@@ -5,7 +5,7 @@ extends RefCounted
 ## never leaves a half file. A slot that exists but is refused (older format, broken JSON) is kept
 ## aside as `slot_<n>.json.bad` before anything overwrites it.
 ##
-## Which slot the game plays: `selected` (set by the slot select, P16) or, until the menus exist,
+## Which slot the game plays: `selected` (set by the slot select, P16) or, for a cold start that skips the menus,
 ## the command line `-- --slot n`. No slot means nothing is saved.
 
 enum Status { EMPTY, OK, REFUSED }

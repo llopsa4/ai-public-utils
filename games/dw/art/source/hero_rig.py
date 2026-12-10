@@ -50,11 +50,13 @@ ACTION_POSES = {
 
 def bake_crowd_poses(rig, character, attach):
     """Sample the shamble as simplified rigid meshes for the instanced crowd."""
-    track = next(track for track in rig.animation_data.nla_tracks if track.name == "shamble")
-    track.mute = False
+    animation = rig.animation_data
+    strip = animation.nla_tracks["shamble"].strips[0]
+    animation.action = strip.action
+    animation.action_slot = strip.action_slot
     scene = bpy.context.scene
     for index in range(12):
-        frame = index * track.strips[0].frame_end / 12
+        frame = strip.action_frame_start + index * (strip.action_frame_end - strip.action_frame_start) / 12
         scene.frame_set(int(frame), subframe=frame % 1)
         graph = bpy.context.evaluated_depsgraph_get()
         evaluated = character.evaluated_get(graph)
@@ -65,7 +67,7 @@ def bake_crowd_poses(rig, character, attach):
         reduce.ratio = .38
         bpy.context.view_layer.objects.active = pose
         bpy.ops.object.modifier_apply(modifier=reduce.name)
-    track.mute = True
+    animation.action = None
     scene.frame_set(0)
 
 
@@ -713,7 +715,10 @@ class Figure:
         from quaternius_retarget import retarget_many
         data = self.rig.animation_data
         for name in profile.clips:
-            bpy.data.actions[name].name = "authored_" + name
-            data.nla_tracks[name].name = "authored_" + name
-            data.nla_tracks["authored_" + name].strips[0].name = "authored_" + name
+            track = data.nla_tracks.get(name)
+            if track is not None:
+                track.name = "authored_" + name
+                strip = track.strips[0]
+                strip.name = track.name
+                strip.action.name = track.name
         retarget_many(self.rig, [(name, name) for name in profile.clips], profile)

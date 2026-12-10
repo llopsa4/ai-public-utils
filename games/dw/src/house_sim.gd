@@ -282,6 +282,10 @@ func _step_zombie(zombie: Dictionary) -> void:
 					seen.hp = maxi(0, int(seen.hp) - int(tuning.bite.damage))
 					zombie.cooldown = roundi(float(tuning.bite.cooldown) / STEP)
 					_gesture(zombie, "attack")
+					# Animation only: a bitten survivor flinches on the damage tick, unless dying
+					# (the fall wins) or mid-takedown (the takedown continues).
+					if seen.hp > 0 and not _takedown_running(seen):
+						_gesture(seen, "hit")
 				return
 			if tick >= int(zombie.repath_tick):
 				zombie.path = route(zombie.p, zombie.goal)
@@ -358,10 +362,14 @@ func _gesture(actor: Dictionary, name: String, delay := 0) -> void:
 
 # Stop a takedown in progress (spotted, target moved off or died, new order). Animation only.
 func _cancel_takedown(actor: Dictionary) -> void:
-	if actor.gesture == "takedown" and actor.order.get("kind") == "takedown" and int(actor.order.get("left", 0)) > 0:
+	if _takedown_running(actor):
 		actor.gesture = ""
 		actor.gesture_tick = -100
 		actor.gesture_delay = 0
+
+
+func _takedown_running(actor: Dictionary) -> bool:
+	return actor.gesture == "takedown" and actor.order.get("kind") == "takedown" and int(actor.order.get("left", 0)) > 0
 
 
 func _emit(at: Vector2, radius: float, show_ring := true) -> void:

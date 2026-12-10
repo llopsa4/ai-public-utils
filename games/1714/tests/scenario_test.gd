@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_test_orders()
 	_test_outcomes()
 	_test_hud()
+	_test_hud_density()
 	_test_restart_and_save()
 	_test_unattended()
 	_test_scripted_play()
@@ -305,6 +306,60 @@ func _test_hud() -> void:
 	_check(camp.clock.is_paused(), "the speed buttons do nothing after the end")
 	hud.restart()
 	_check(not hud._overlay.visible and not scn.is_over(), "restart clears the end screen")
+	hud.free()
+
+
+func _test_hud_density() -> void:
+	var pair := _new()
+	var camp: Campaign = pair[0]
+	var scn: Scenario = pair[1]
+	var hud := Hud.new()
+	hud.bind(camp, scn)
+	# Nothing selected: no work orders, no posting, no raids, no decrees list.
+	_check(hud._selected_work() == "", "no work is selected at the start")
+	_check(not hud._work_actions.visible, "Repair, Upgrade and Build are hidden with no work selected")
+	_check(not hud._post_box.visible and not hud._sortie_box.visible, "posting and raids are hidden with no squad selected")
+	_check(not hud._decrees_panel.visible and hud._decrees_button.text == Loc.t("ui.decrees"), "the decrees list is closed and unmarked at the start")
+	hud._works.select(1)
+	hud.refresh()
+	_check(hud._work_actions.visible, "the work orders show once a work is selected")
+	hud._works.deselect_all()
+	hud.refresh()
+	_check(not hud._work_actions.visible, "and hide again when the selection is cleared")
+	# A squad selected: posting shows; a raid shows only against a parallel that exists.
+	hud._units.select(hud._unit_ids.find("reg_diputacio"), false)
+	hud.refresh()
+	_check(hud._post_box.visible, "posting shows with a squad selected")
+	_check(not hud._sortie_box.visible, "no raid button while no parallel exists")
+	_play(camp, scn, "1714-07-14")
+	hud.refresh()
+	var first := str(camp.siege.cfg.parallels[0].id)
+	_check(hud._sortie_buttons[first].visible and hud._sortie_box.visible, "the raid button appears once its parallel is being dug")
+	var last := str(camp.siege.cfg.parallels[camp.siege.cfg.parallels.size() - 1].id)
+	_check(not hud._sortie_buttons[last].visible, "a parallel that does not exist yet has no raid button")
+	hud._units.deselect_all()
+	hud.refresh()
+	_check(not hud._post_box.visible and not hud._sortie_box.visible, "posting and raids hide when the squad is deselected")
+	# The decrees list: one button, a marker for a newly usable decree, cleared on opening.
+	hud._decree_new["rationing"] = true
+	hud.refresh()
+	_check(hud._decrees_button.text == Loc.t("ui.decrees_new"), "a newly usable decree marks the Decrees button")
+	hud._toggle_decrees()
+	_check(hud._decrees_panel.visible and hud._decree_new.is_empty() and hud._decrees_button.text == Loc.t("ui.decrees"), "opening the list shows it and clears the marker")
+	hud._toggle_decrees()
+	_check(not hud._decrees_panel.visible, "the Decrees button closes the list again")
+	# The log: collapsed to a few lines, expanded on request.
+	var small: float = hud._bottom.offset_top
+	hud._toggle_log()
+	_check(hud._bottom.offset_top < small and hud._left.offset_bottom < -Hud.LOG_COLLAPSED, "expanding the log makes it taller and lifts the panels above it")
+	hud._toggle_log()
+	_check(is_equal_approx(hud._bottom.offset_top, small), "collapsing the log restores its height")
+	# One menu for Save and Load.
+	hud._set_speed(0)
+	hud._on_menu(Hud.MENU_SAVE)
+	_check(camp.saves.exists("manual_1"), "the menu's Save entry saves the game")
+	hud._on_menu(Hud.MENU_LOAD)
+	_check(hud._log.get_parsed_text().contains(Loc.t("ui.loaded")), "the menu's Load entry loads it")
 	hud.free()
 
 

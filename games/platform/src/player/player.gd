@@ -1,8 +1,7 @@
 class_name Player
 extends CharacterBody3D
 ## The hero body: reads input, steps PlayerMotor and Sword, moves on the z = 0 play plane, and
-## resolves strikes and hazards (src/combat/). Grey capsule stand-in until the knight (P9): it greys
-## out while dodging and blinks after a hit; a pale slab shows the sword's active frames.
+## resolves strikes and hazards (src/combat/).
 
 signal health_changed(points: int, max_points: int)
 signal died
@@ -37,13 +36,9 @@ var _dodge_was_held := false
 var _attack_was_held := false
 var _hitstop := 0.0
 var _hurt_blink := 0.0
-var _material: StandardMaterial3D
-var _slash: MeshInstance3D
-var _slash_mesh: BoxMesh
 var _display: HealthDisplay
 
-@onready var _mesh: MeshInstance3D = $Mesh
-@onready var _nose: Node3D = $Nose
+@onready var _visual = $Visual
 
 
 func _ready() -> void:
@@ -56,13 +51,11 @@ func _ready() -> void:
 	var data := PlayerMotor.load_data()
 	health = Health.new(int(data["max_health"]))
 	_hurtbox_size = Vector2(data["hurtbox_width"], data["hurtbox_height"])
-	_material = StandardMaterial3D.new()
-	_mesh.material_override = _material
-	_build_slash()
 	_display = HealthDisplay.new()
 	add_child(_display)
 	health_changed.connect(_display.show_health)
 	health_changed.emit(health.points, health.max_points)
+	sword.swing_started.connect(_on_swing_started)
 
 
 func _physics_process(delta: float) -> void:
@@ -83,7 +76,7 @@ func _physics_process(delta: float) -> void:
 
 	if _hitstop > 0.0:
 		_hitstop -= delta
-		_update_look()
+		_update_look(0.0)
 		return
 
 	var on_floor := is_on_floor()
@@ -99,7 +92,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	position.z = PLANE_Z
 	_resolve_combat()
-	_update_look()
+	_update_look(delta)
 
 
 func is_invulnerable() -> bool:
@@ -124,6 +117,10 @@ func take_damage(amount: int, from_x: float, to_safe := false) -> void:
 	sword.cancel(true)
 	_hurt_blink = motor.hurt_iframes
 	var emptied := health.damage(amount)
+	if not emptied:
+		var fx := Fx.of(self)
+		if fx != null:
+			fx.hero_hurt(center())
 	if to_safe and not emptied and last_safe != Vector3.INF:
 		position = last_safe
 		motor.velocity = Vector2.ZERO
@@ -151,10 +148,20 @@ func respawn(at: Vector3) -> void:
 	restore()
 
 
+func _on_swing_started() -> void:
+	var fx := Fx.of(self)
+	if fx != null:
+		fx.slash(self, sword)
+
+
 func _resolve_combat() -> void:
 	var bounced := false
 	if sword.is_active():
 		var result := Combat.strike(sword, center(), get_tree().get_nodes_in_group(Combat.TARGETS))
+		if result["hits"] > 0 or result["blocked"] > 0:
+			var fx := Fx.of(self)
+			if fx != null:
+				fx.strike_landed(result, sword.strike_vector())
 		if result["pogo"]:
 			motor.pogo(sword.pogo_height)
 			_sync_velocity()
@@ -164,7 +171,7 @@ func _resolve_combat() -> void:
 				var push := sword.block_recoil_speed if result["blocked"] > 0 else sword.recoil_speed
 				motor.recoil(-sword.facing * push)
 				_sync_velocity()
-			_hitstop = sword.hitstop
+			_hitstop = sword.hitstop if Settings.hitstop_enabled() else 0.0
 	if bounced:
 		return
 	var hazards := get_tree().get_nodes_in_group(Combat.HAZARDS)
@@ -212,31 +219,6 @@ func _sync_velocity() -> void:
 	velocity = Vector3(motor.velocity.x, motor.velocity.y, 0.0)
 
 
-func _build_slash() -> void:
-	_slash_mesh = BoxMesh.new()
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(1.0, 1.0, 0.95, 0.55)
-	_slash_mesh.material = m
-	_slash = MeshInstance3D.new()
-	_slash.mesh = _slash_mesh
-	_slash.top_level = true
-	_slash.visible = false
-	add_child(_slash)
-
-
-func _update_look() -> void:
-	_nose.position.x = 0.35 * motor.facing
-	var tint := Color(0.62, 0.62, 0.64)
-	if motor.is_dodging():
-		tint = Color(0.85, 0.85, 0.9)
-	elif motor.is_clinging():
-		tint = Color(0.55, 0.6, 0.7)
-	_material.albedo_color = tint
-	_mesh.visible = _hurt_blink <= 0.0 or int(_hurt_blink / BLINK) % 2 == 0
-	_slash.visible = sword.is_active()
-	if _slash.visible:
-		var box := sword.hitbox(center())
-		_slash_mesh.size = Vector3(box.size.x, box.size.y, 0.1)
-		_slash.global_position = Vector3(box.get_center().x, box.get_center().y, 0.6)
+func _update_look(delta: float) -> void:
+	var blink := _hurt_blink > 0.0 and int(_hurt_blink / BLINK) % 2 == 1
+	_visual.update_pose(self, delta, blink)

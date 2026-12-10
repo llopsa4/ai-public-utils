@@ -20,6 +20,7 @@ const TEXT_KEYS := [
 	"ui.siege.firing", "ui.siege.silent", "ui.siege.next", "ui.battle.pending", "ui.battle.row",
 	"ui.battle.held", "ui.battle.broken", "ui.battle.reserve", "ui.decree.on", "ui.decree.off",
 	"ui.decree.used", "ui.decree.cooling", "ui.restart", "ui.load_auto", "ui.no_autosave",
+	"ui.menu", "ui.decrees_new", "ui.log_more", "ui.log_less",
 	"sector.llevant", "sector.santa_clara", "sector.curtain", "sector.portal_nou",
 ]
 
@@ -28,6 +29,12 @@ signal work_selected(id: String)
 
 const REFRESH_SECONDS := 0.25
 const LOG_LINES := 200
+## Height of the event log panel, collapsed to the last few lines or expanded (DESIGN §20 density pass).
+const LOG_COLLAPSED := 84.0
+const LOG_EXPANDED := 260.0
+const MENU_SAVE := 0
+const MENU_LOAD := 1
+const MENU_LOAD_AUTO := 2
 
 var campaign: Campaign
 var scenario: Scenario
@@ -48,6 +55,21 @@ var _unit_rows: String = ""
 var _unit_detail: Label
 var _decree_buttons: Dictionary = {}   ## decree id -> Button
 var _log: RichTextLabel
+var _log_expanded: bool = false
+var _log_toggle: Button
+var _menu: MenuButton
+var _decrees_button: Button
+var _decrees_panel: PanelContainer
+var _decree_known: Dictionary = {}     ## decree id -> true once seen usable
+var _decree_new: Dictionary = {}       ## decrees that became usable since the list was last opened
+var _decrees_primed: bool = false
+var _left: PanelContainer
+var _right: PanelContainer
+var _bottom: PanelContainer
+var _work_actions: Control             ## Repair, Upgrade and Build: only with a work selected
+var _post_box: Control                 ## posting buttons: only with a squad selected
+var _sortie_box: Control               ## night raids: only with a squad selected and a parallel dug
+var _sortie_buttons: Dictionary = {}   ## parallel id -> Button
 var _banner: PanelContainer
 var _banner_label: Label
 var _overlay: Control
@@ -131,6 +153,7 @@ func _build() -> void:
 	_build_bottom()
 	_build_banner()
 	_build_overlay()
+	_layout()
 
 
 func _panel(l: float, t: float, r: float, b: float, al: float, at: float, ar: float, ab: float) -> PanelContainer:
@@ -184,12 +207,22 @@ func _build_top() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(spacer)
-	h.add_child(_button(Loc.t("ui.save"), save_game))
-	h.add_child(_button(Loc.t("ui.load"), load_game))
+	_decrees_button = _button(Loc.t("ui.decrees"), _toggle_decrees)
+	h.add_child(_decrees_button)
+	_menu = MenuButton.new()
+	_menu.text = Loc.t("ui.menu")
+	_menu.tooltip_text = "F5 / F9"
+	var popup := _menu.get_popup()
+	popup.add_item(Loc.t("ui.save"), MENU_SAVE)
+	popup.add_item(Loc.t("ui.load"), MENU_LOAD)
+	popup.add_item(Loc.t("ui.load_auto"), MENU_LOAD_AUTO)
+	popup.id_pressed.connect(_on_menu)
+	h.add_child(_menu)
 
 
 func _build_left() -> void:
 	var p := _panel(8, 48, 340, -156, 0, 0, 0, 1)
+	_left = p
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	v.add_child(_label(Loc.t("ui.works")))
@@ -200,21 +233,25 @@ func _build_left() -> void:
 	for w in campaign.forts.cfg.works:
 		_work_ids.append(str(w.id))
 		_works.add_item("")
-	_works.select(0)
 	_work_detail = _label()
 	_work_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_work_detail.custom_minimum_size = Vector2(0, 80)
 	v.add_child(_work_detail)
+	var actions := VBoxContainer.new()
+	_work_actions = actions
+	v.add_child(actions)
 	var row := HFlowContainer.new()
 	row.add_child(_button(Loc.t("ui.repair"), _on_repair))
 	row.add_child(_button(Loc.t("ui.upgrade"), _on_upgrade))
-	v.add_child(row)
-	v.add_child(_label(Loc.t("ui.build_hint")))
+	actions.add_child(row)
 	var build := HFlowContainer.new()
+	build.tooltip_text = Loc.t("ui.build_hint")
 	for t in campaign.forts.cfg.types:
 		if campaign.forts.type_def(t).kind == "inner":
-			build.add_child(_button(Loc.t("ui.build", {"name": Loc.t("structure.%s.name" % t)}), _on_build.bind(str(t))))
-	v.add_child(build)
+			var bb := _button(Loc.t("ui.build", {"name": Loc.t("structure.%s.name" % t)}), _on_build.bind(str(t)))
+			bb.tooltip_text = Loc.t("ui.build_hint")
+			build.add_child(bb)
+	actions.add_child(build)
 	v.add_child(HSeparator.new())
 	v.add_child(_label(Loc.t("ui.enemy")))
 	_enemy = _label()
@@ -224,28 +261,38 @@ func _build_left() -> void:
 
 func _build_right() -> void:
 	var p := _panel(-430, 48, -8, -156, 1, 0, 1, 1)
+	_right = p
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	v.add_child(_label(Loc.t("ui.units")))
 	_units = ItemList.new()
 	_units.select_mode = ItemList.SELECT_MULTI
 	_units.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_units.multi_selected.connect(func(_i, _s): _show_unit_detail())
+	_units.multi_selected.connect(func(_i, _s): _show_unit_detail(); _refresh_actions())
 	v.add_child(_units)
 	_unit_detail = _label()
 	_unit_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_unit_detail.custom_minimum_size = Vector2(0, 64)
 	v.add_child(_unit_detail)
-	v.add_child(_label(Loc.t("ui.post_hint")))
 	var posts := HFlowContainer.new()
+	posts.tooltip_text = Loc.t("ui.post_hint")
+	_post_box = posts
 	for s in campaign.army.sectors():
-		posts.add_child(_button(Loc.t("sector." + str(s)), _on_post.bind(str(s))))
-	posts.add_child(_button(Loc.t("post.reserve"), _on_post.bind(Army.RESERVE)))
+		var pb := _button(Loc.t("sector." + str(s)), _on_post.bind(str(s)))
+		pb.tooltip_text = Loc.t("ui.post_hint")
+		posts.add_child(pb)
+	var rb := _button(Loc.t("post.reserve"), _on_post.bind(Army.RESERVE))
+	rb.tooltip_text = Loc.t("ui.post_hint")
+	posts.add_child(rb)
 	v.add_child(posts)
-	v.add_child(_label(Loc.t("ui.sortie_hint")))
 	var raids := HFlowContainer.new()
+	raids.tooltip_text = Loc.t("ui.sortie_hint")
+	_sortie_box = raids
 	for pl in campaign.siege.cfg.parallels:
-		raids.add_child(_button(Loc.t("siege.parallel." + str(pl.id)), _on_sortie.bind(str(pl.id))))
+		var sb := _button(Loc.t("siege.parallel." + str(pl.id)), _on_sortie.bind(str(pl.id)))
+		sb.tooltip_text = Loc.t("ui.sortie_hint")
+		raids.add_child(sb)
+		_sortie_buttons[str(pl.id)] = sb
 	v.add_child(raids)
 	var raise := HFlowContainer.new()
 	raise.add_child(_button(Loc.t("ui.raise"), _on_raise))
@@ -253,30 +300,66 @@ func _build_right() -> void:
 
 
 func _build_bottom() -> void:
-	var p := _panel(8, -148, -8, -8, 0, 1, 1, 1)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
-	p.add_child(h)
-	var left := VBoxContainer.new()
-	h.add_child(left)
-	left.add_child(_label(Loc.t("ui.decrees")))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	left.add_child(grid)
+	_bottom = _panel(8, -148, -8, -8, 0, 1, 1, 1)
+	var v := VBoxContainer.new()
+	_bottom.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var title := _label(Loc.t("ui.log"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	_log_toggle = _button(Loc.t("ui.log_more"), _toggle_log)
+	head.add_child(_log_toggle)
+	_log = RichTextLabel.new()
+	_log.scroll_following = true
+	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(_log)
+	# The decrees list floats above the log; the top bar's Decrees button opens it.
+	_decrees_panel = _panel(348, 0, 618, 0, 0, 1, 0, 1)   # between the left and right panels
+	_decrees_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_decrees_panel.visible = false
+	var dv := VBoxContainer.new()
+	_decrees_panel.add_child(dv)
+	dv.add_child(_label(Loc.t("ui.decrees")))
 	for id in scenario.decrees.ids():
 		var b := _button(Loc.t("decree.%s.name" % id), _on_decree.bind(str(id)))
 		b.tooltip_text = Loc.t("decree.%s.desc" % id)
 		b.custom_minimum_size = Vector2(250, 0)
-		grid.add_child(b)
+		dv.add_child(b)
 		_decree_buttons[str(id)] = b
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(right)
-	right.add_child(_label(Loc.t("ui.log")))
-	_log = RichTextLabel.new()
-	_log.scroll_following = true
-	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(_log)
+
+
+## Sizes the log and everything that sits above it for its collapsed or expanded height.
+func _layout() -> void:
+	var h := LOG_EXPANDED if _log_expanded else LOG_COLLAPSED
+	_bottom.offset_top = -(h + 8.0)
+	_left.offset_bottom = -(h + 16.0)
+	_right.offset_bottom = -(h + 16.0)
+	_decrees_panel.offset_top = -(h + 16.0)
+	_decrees_panel.offset_bottom = -(h + 16.0)
+	_log_toggle.text = Loc.t("ui.log_less" if _log_expanded else "ui.log_more")
+
+
+func _toggle_log() -> void:
+	_log_expanded = not _log_expanded
+	_layout()
+
+
+func _toggle_decrees() -> void:
+	_decrees_panel.visible = not _decrees_panel.visible
+	if _decrees_panel.visible:
+		_decree_new.clear()
+	refresh()
+
+
+func _on_menu(id: int) -> void:
+	match id:
+		MENU_SAVE:
+			save_game()
+		MENU_LOAD:
+			load_game()
+		MENU_LOAD_AUTO:
+			load_autosave()
 
 
 func _build_banner() -> void:
@@ -402,6 +485,7 @@ func refresh() -> void:
 	_refresh_resources()
 	_refresh_works()
 	_refresh_units()
+	_refresh_actions()
 	_refresh_enemy()
 	_refresh_decrees()
 	_refresh_banner()
@@ -533,10 +617,33 @@ func _refresh_enemy() -> void:
 	_enemy.text = "\n".join(lines)
 
 
+## Shows an action only when it applies (DESIGN §20): work orders with a work selected, posting with a
+## squad selected, a night raid only against a parallel that exists.
+func _refresh_actions() -> void:
+	_work_actions.visible = _selected_work() != ""
+	var any_units := not _selected_units().is_empty()
+	_post_box.visible = any_units
+	var any_raid := false
+	for id in _sortie_buttons:
+		var g := campaign.siege
+		var exists: bool = g.parallels.has(id) and (g.is_complete(id) or g.progress(id) > 0.0)
+		_sortie_buttons[id].visible = exists
+		any_raid = any_raid or exists
+	_sortie_box.visible = any_units and any_raid
+
+
 func _refresh_decrees() -> void:
 	var d := scenario.decrees
 	var day := campaign.clock.day
 	for id in _decree_buttons:
+		var usable := d.can_enact(id, day) == ""
+		if not usable:
+			_decree_known.erase(id)
+			_decree_new.erase(id)
+		elif not _decree_known.has(id):
+			_decree_known[id] = true
+			if _decrees_primed and not _decrees_panel.visible:
+				_decree_new[id] = true
 		var base := Loc.t("decree.%s.name" % id)
 		var def := d.def(id)
 		var suffix := ""
@@ -548,6 +655,8 @@ func _refresh_decrees() -> void:
 			elif d.cooldown_left(id, day) > 0:
 				suffix = " (%s)" % Loc.t("ui.decree.cooling", {"days": d.cooldown_left(id, day)})
 		_decree_buttons[id].text = base + suffix
+	_decrees_primed = true
+	_decrees_button.text = Loc.t("ui.decrees_new" if not _decree_new.is_empty() else "ui.decrees")
 
 
 func _refresh_banner() -> void:

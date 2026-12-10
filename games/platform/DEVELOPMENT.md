@@ -32,13 +32,24 @@ godot --headless --path . --script res://tests/wall_jump_test.gd
 godot --headless --path . --script res://tests/slice_test.gd
 godot --headless --path . --script res://tests/save_test.gd
 godot --headless --path . --script res://tests/map_test.gd
-godot --path . -- --slot 1                 # play saving to slot 1 (2, 3); no --slot = no saving
+godot --headless --path . --script res://tests/settings_test.gd
+godot --headless --path . --script res://tests/theme_test.gd
+godot --headless --path . --script res://tests/knight_test.gd
+godot --headless --path . --script res://tests/screens_test.gd
+godot --headless --path . --script res://tests/fx_test.gd
+godot --path .                              # the game, from the title screen (main scene src/ui/title.tscn)
+godot --path . -- --slot 1                 # skip the menus: play saving to slot 1 (2, 3); no --slot = no saving
+godot --path . res://src/level/outskirts.tscn   # the slice directly, without the title (no saving)
 godot --path . res://src/main.tscn          # the old test room instead of the slice
 out/Platform.exe --resolution 1280x720 -- --measure   # frame times to %APPDATA%/Platform/frame_times.txt
 out/Platform.exe --fullscreen -- --measure
 New-Item -ItemType Directory -Force out
 godot --headless --path . --export-release "Windows Desktop" "out/Platform.exe"
 ```
+
+`-- --slot n` and `-- --measure` skip the title only on a cold start; coming back from the game always
+shows it. Godot consumes its own flags (`--fullscreen`, `--resolution`, `--quit-after`) and leaves
+them out of `OS.get_cmdline_args()`; only what follows `--` reaches `OS.get_cmdline_user_args()`.
 
 Use the installed `Godot_v4.6.3-stable_win64_console.exe` (WinGet package `GodotEngine.GodotEngine`) if `godot` is unavailable.
 **Do not use the `godot` on PATH here:** it is the Mono build and crashes on editor import (".NET: Assemblies not found"); this project is GDScript only.

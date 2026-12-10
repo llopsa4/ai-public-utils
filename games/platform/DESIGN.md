@@ -139,10 +139,30 @@ Settled 2026-12-10 (phase 1 grilling).
   Garamond, pale text on dark translucent panels, one accent colour for the selection. No painted
   frames or icons yet.
 
+## §14 Phase 2: polishing the first slice
+
+Settled 2026-12-10 (phase 2 grilling). The phase makes the existing castle outskirts slice look,
+sound and feel finished; no new areas, enemies, stats or relics.
+
+- **Scope, all four:** combat effects, level look, enemy and boss models, sound and music.
+- **Combat effects:** hit sparks, a visible slash trail, screen shake (the §13 setting finally takes
+  effect), and death and rest effects. Procedural (particles, meshes); no new asset files.
+- **Level look:** the grey boxes keep their collision and layout; they gain CC0 materials (Poly Haven)
+  and kit pieces (ramparts, arches, props) in the §10 dark-fantasy style, shown first as preview images.
+- **Enemy and boss models:** the hollow soldier, carrion bat, shield sentinel and Gate Warden become
+  animated Quaternius-based (or Blender) models with a rim light (§10); hurtboxes and attack timings
+  in `data/` stay as they are.
+- **Audio:** free CC0 sound effects (combat, movement, shrine, menus) on the Effects bus and a looping
+  track on the Music bus for the title, the outskirts and the Gate Warden fight. Sources are logged in
+  `art/PROVENANCE.md`.
+- **Review:** each asset group (level look, enemies) is approved by the user from preview images before
+  it is installed, as the knight was. Sound and effects are judged by playing.
+- **Budget:** the slice must stay within the §10 frame budget; frame time is re-measured at the end.
+
 ## Deferred
 
 Settled in P1 (2026-12-10) except these, which wait for later phases:
 
 - Story beyond the hero's premise (§9), later areas, their enemies and bosses.
 - Relic list, stat and level-up numbers, currency name, weapon upgrade values.
-- Credits screen; painted menu art; sound and music.
+- Credits screen; painted menu art. (Sound and music moved into §14.)

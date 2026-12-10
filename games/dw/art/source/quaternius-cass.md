@@ -9,6 +9,18 @@ blender --background --factory-startup --python-exit-code 1 --python art/source/
 Godot_v4.6.3-stable_win64_console.exe --headless --editor --path . --import
 ```
 
+## Eli locomotion and prone crawl (CQ9)
+
+Eli uses the same six UAL1 source actions as Cass through the shared retarget profile. Both rigs have the same local bone lengths. The 1.03 leg ratio also applies to Eli, whose height is set on his rig object. His prone crawl and prone idle are authored in Blender. His lure throw keeps its existing clip.
+
+Godot's planted-ankle samples measured 0.012 m of drift for walking (1.47 m stride), 0.049 m for sprinting (5.70 m), and 0.020 m for crouch walking (1.46 m). All three meet the 0.075 m limit used for Cass. The prone crawl uses a 0.50 m stride at Eli's existing 0.8 m/s crawl speed. The rig suite checks the prone poses and planted wrist, and exercises both animation sets. Set `USE_QUATERNIUS_ELI` to `false` in `src/house_world.gd` to restore Eli's authored locomotion, crawl, and fall.
+
+To rebuild only Eli from `games/dw`, run the command below and repeat the Godot import above.
+
+```powershell
+blender --background --factory-startup --python-exit-code 1 --python-expr "import sys; sys.path.insert(0, 'art/source'); from export_cast import rebuild; rebuild('Eli')"
+```
+
 ## Source and measurements
 
 Source: [`art/quaternius/ual1/AnimationLibrary_Godot_Standard.glb`](../quaternius/ual1/AnimationLibrary_Godot_Standard.glb), CC0, 6.7 MB. Target: Cass in [`hero_rig.py`](hero_rig.py) (`Figure("Cass")`, built into [`cass.glb`](../models/cass.glb)). Plan: [CQ](../../PLAN.md#cass-quaternius-motion-cq1cq7). Every Cass rebuild will import the 6.7 MB library and convert six clips.

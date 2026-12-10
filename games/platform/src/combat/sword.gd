@@ -5,6 +5,9 @@ extends RefCounted
 ## the swing starts: up when aiming up, down when aiming down in the air, otherwise to the side the
 ## hero faces. Numbers: data/weapons.json ("sword").
 
+## A swing just began; `dir` and `facing` are already its own (the slash trail reads them).
+signal swing_started
+
 enum Dir { SIDE, UP, DOWN }
 enum Phase { IDLE, STARTUP, ACTIVE, RECOVERY }
 
@@ -74,6 +77,19 @@ func is_swinging() -> bool:
 	return phase != Phase.IDLE
 
 
+## Fraction elapsed in the current phase, for synchronizing the visible blade.
+func phase_progress() -> float:
+	var duration := 0.0
+	match phase:
+		Phase.STARTUP:
+			duration = startup
+		Phase.ACTIVE:
+			duration = active
+		Phase.RECOVERY:
+			duration = recovery
+	return clampf(1.0 - _time / duration, 0.0, 1.0) if duration > 0.0 else 0.0
+
+
 ## Stops the swing (dodge or hurt). `drop_buffer` also forgets a queued press.
 func cancel(drop_buffer := false) -> void:
 	phase = Phase.IDLE
@@ -135,6 +151,7 @@ func _start(aim_y: float, on_floor: bool, facing_now: int) -> void:
 	_hit.clear()
 	phase = Phase.STARTUP
 	_time = startup
+	swing_started.emit()
 
 
 func _advance() -> void:

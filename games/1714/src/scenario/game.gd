@@ -28,3 +28,8 @@ func _ready() -> void:
 	if autostart:
 		scenario.start()
 		hud.refresh()
+	var art := get_node_or_null("../FrontArt") as FrontArt
+	var map := get_node_or_null("../FrontMap") as FrontMap
+	if art != null and map != null:
+		art.setup(map, campaign)
+		art.process_mode = Node.PROCESS_MODE_INHERIT

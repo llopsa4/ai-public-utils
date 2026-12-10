@@ -1,0 +1,28 @@
+{
+  "scale": 0.92,
+  "blend_seconds": 0.18,
+  "wall_press_offset": 0.12,
+  "loops": [
+    "idle",
+    "walk",
+    "run",
+    "quiet_walk",
+    "crouch_idle",
+    "crouch",
+    "crawl",
+    "crawl_idle",
+    "wall_press",
+    "aim"
+  ],
+  "natural_speed": {
+    "walk": 1.113,
+    "quiet_walk": 1.113,
+    "run": 3.147,
+    "crouch": 0.75,
+    "crawl": 0.45
+  },
+  "speed_scale_limits": [
+    0.4,
+    3.0
+  ]
+}

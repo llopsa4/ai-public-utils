@@ -1,0 +1,14 @@
+{
+  "jungle": {
+    "color": "#848c7a",
+    "begin": 11.0,
+    "end": 31.0,
+    "density": 0.82
+  },
+  "tunnel": {
+    "color": "#161a19",
+    "begin": 3.0,
+    "end": 20.0,
+    "density": 1.0
+  }
+}

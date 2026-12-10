@@ -15,11 +15,18 @@ const PROFILES := {
 		"authored": {},
 		"clips": ["idle", "walk", "run", "crouch_idle", "crouch", "fall", "crawl", "crawl_idle"],
 	},
+	"zombie": {
+		"live": {"shamble": 1.33},
+		"authored": {},
+		"clips": ["idle", "shamble"],
+	},
 }
 const LOOPS := ["idle", "crouch_idle", "crawl_idle", "walk", "run", "crouch", "crawl", "shamble", "chase"]
+const SCRATCH_INTERVAL_TICKS := 110
 # The simulation decides contact. The clip phase where the strike, release or grip shows:
 # throw and attack peak hand reach, bite head lunge, takedown the grip before the pull-down.
-const CONTACT_PHASE := {"throw": 0.34, "attack": 0.37, "bite": 0.31, "takedown": 0.70}
+# A survivor's hit reaction starts at the impact, on the bite's damage tick.
+const CONTACT_PHASE := {"throw": 0.34, "attack": 0.37, "bite": 0.31, "takedown": 0.70, "hit": 0.0}
 # Immediate actions take effect on their gesture tick, so the clip starts at contact and this
 # short blend reads as the strike. Delayed actions (takedown) play their wind-up over the delay.
 const ACTION_BLEND := 0.08
@@ -34,6 +41,7 @@ var _last_position: Vector2
 var _speed := 0.0
 var _phase := 0.0
 var _falling := false
+var _can_scratch := false
 var _stride_overrides: Dictionary = {}
 var _authored_clips: Array = []
 
@@ -41,6 +49,7 @@ var _authored_clips: Array = []
 func _init(animation_player: AnimationPlayer, at: Vector2, asset: String, use_quaternius: bool) -> void:
 	player = animation_player
 	_last_position = at
+	_can_scratch = asset == "zombie" and use_quaternius
 	if PROFILES.has(asset):
 		var profile: Dictionary = PROFILES[asset]
 		_stride_overrides = profile.live if use_quaternius else profile.authored
@@ -92,6 +101,13 @@ func pose(actor: Dictionary, position: Vector2, tick: int, alpha: float, dt: flo
 			return
 		if absf(turn) > 0.52:
 			_play("pivot_left" if turn < 0.0 else "pivot_right", 0.08)
+			player.advance(dt)
+			return
+		if _clip == "scratch" and player.is_playing():
+			player.advance(dt)
+			return
+		if _can_scratch and _clip == "idle" and posmod(tick + String(actor.id).hash(), SCRATCH_INTERVAL_TICKS) == 0:
+			_play("scratch", 0.12)
 			player.advance(dt)
 			return
 	if clip != _clip:

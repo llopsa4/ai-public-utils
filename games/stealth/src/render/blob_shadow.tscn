@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://src/render/blob_shadow.gdshader" id="1_shadow"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shadow"]
+shader = ExtResource("1_shadow")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_shadow"]
+material = SubResource("ShaderMaterial_shadow")
+size = Vector2(1.7, 1.35)
+
+[node name="BlobShadow" type="MeshInstance3D"]
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_shadow")

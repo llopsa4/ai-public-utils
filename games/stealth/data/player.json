@@ -1,0 +1,49 @@
+{
+  "radius": 0.3,
+  "acceleration": 22.0,
+  "turn_speed": 12.0,
+  "stances": {
+    "stand": {
+      "height": 1.7,
+      "eye": 1.55,
+      "speed": 3.4,
+      "quiet_speed": 1.7,
+      "noise": 7.0,
+      "quiet_noise": 2.5
+    },
+    "crouch": {
+      "height": 1.1,
+      "eye": 0.95,
+      "speed": 1.9,
+      "quiet_speed": 1.0,
+      "noise": 4.0,
+      "quiet_noise": 1.5
+    },
+    "crawl": {
+      "height": 0.7,
+      "eye": 0.45,
+      "speed": 0.9,
+      "quiet_speed": 0.5,
+      "noise": 2.0,
+      "quiet_noise": 0.8
+    }
+  },
+  "stance_order": [
+    "stand",
+    "crouch",
+    "crawl"
+  ],
+  "wall_press": {
+    "enter_dot": 0.6,
+    "speed_factor": 0.5,
+    "release_dot": -0.2
+  },
+  "first_person": {
+    "mouse_sensitivity": 0.0022,
+    "pitch_limit_degrees": 80.0
+  },
+  "view": {
+    "yaw_follow_speed": 1.8,
+    "yaw_follow_deadzone_degrees": 8.0
+  }
+}

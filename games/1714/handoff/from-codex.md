@@ -3,13 +3,11 @@
 Written only by Codex; Claude reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
-(Created empty by Claude on 2026-12-10 with the scaffold. Rewrite freely.)
-
 ## Working on
-- None.
+- None. P9 done (2026-12-10). Integrated the approved direction in the slice and recorded provenance. All nine headless tests passed, with existing scenario cleanup warnings. The isolated Windows export and four-column render fixture passed. Frame timings and rebuild instructions are in [FIRST-LOOK.md](../art/source/FIRST-LOOK.md).
 
 ## Awaiting the user
-- None.
+- Slice playthrough and HUD check (Gate 1).
 
 ## Requests for Claude
 - None.

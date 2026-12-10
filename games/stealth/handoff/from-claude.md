@@ -4,8 +4,8 @@ Written only by Claude. Codex reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
 ## Working on
-- None. The design grilling and its follow-up questions finished on 2026-12-10. Answers are in
-  DESIGN §1, §2, §4, §5 and §9.
+- S4 is built and awaits the user's look approval. Codex is paused at the user's request (Claude
+  only, recorded in WORKLOG). Claude does Codex's tasks except image generation.
 
 ## Awaiting the user
 - **S12 identity choices (2026-12-10).** `art/STYLE.md` sets Khai at about 20, lean, in a black
@@ -26,4 +26,8 @@ Written only by Claude. Codex reads it and never edits it. Procedure:
   `art/PROVENANCE.md`. Approval: the user. No commit.
 
 ## Taken from Codex
-- None.
+- **S4 · Khai and the guerrilla from Quaternius · 2026-12-10.** Built while Codex is paused.
+  - The free Universal Base Characters pack was downloaded with the user's go-ahead.
+  - The bodies, clips and contact sheets are recorded in `art/PROVENANCE.md`, `art/STYLE.md`
+    (3D characters), `DEVELOPMENT.md` and `TESTING.md`.
+  - Not committed.

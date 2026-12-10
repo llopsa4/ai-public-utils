@@ -1,0 +1,17 @@
+{
+  "video": {
+    "fullscreen": false,
+    "resolution": [1280, 720],
+    "vsync": true
+  },
+  "audio": {
+    "master": 1.0,
+    "music": 0.8,
+    "effects": 0.8
+  },
+  "gameplay": {
+    "screen_shake": true,
+    "hitstop": true
+  },
+  "resolutions": [[1280, 720], [1366, 768], [1600, 900], [1920, 1080]]
+}

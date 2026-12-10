@@ -1,6 +1,6 @@
 # Platform current status
 
-Updated 2026-12-10 (P15 map done; P14 key rebinding done; P13 save system done; P10 done in grey boxes; Gate 1 approved by the user; P9 waits for Codex). Shared procedure: [WORKFLOW.md](../WORKFLOW.md). Per-agent activity
+Updated 2026-12-10 (Phase 1 complete: Gate 2 approved). Shared procedure: [WORKFLOW.md](../WORKFLOW.md). Per-agent activity
 and requests: [from Claude](handoff/from-claude.md), [from Codex](handoff/from-codex.md).
 Per-unit history lives in git log and the PLAN.md rows, not here.
 
@@ -56,7 +56,7 @@ Per-unit history lives in git log and the PLAN.md rows, not here.
   tower (wall-jump shaft), Upper rampart and Postern walk (back west; a hole drops beside the
   shrine). 11 enemies + Warden. `RoomCamera` pans the camera bounds between rooms and snaps on
   respawn. Lighting per §10: dark background, ambient, depth fog, cool moon, two backdrop layers,
-  warm shrine light; no rim light yet (left for the P9 hero and enemy looks).
+  warm shrine light. P9 adds rim light to the hero.
   `src/main.tscn` still runs the old test room (tests use it). `tests/slice_test.gd` plays start →
   Warden → gate tower → upper rampart → postern drop with scripted input (ordinary enemies cleared
   first). All nine suites pass.
@@ -92,12 +92,66 @@ Per-unit history lives in git log and the PLAN.md rows, not here.
   rebindable). `MapView.toggle()` pauses the game and restores the previous pause state on close;
   `open()`/`close()` are for the P16 pause menu's Map entry; Esc, pad Start and B close it.
   `tests/map_test.gd`; all twelve suites pass. Looked at in a window (screenshot): draws as designed.
-  P1–P8 committed (3ab1ae9d on v3); P10, P13, P14 and P15 changes are uncommitted. Export refreshed with P10 (`out/Platform.exe`).
+  Platform through P15 is committed at `v3` HEAD `c015d0c4`.
+- P9 done: the approved 1,788-triangle knight and ten animation clips are installed in the
+  outskirts and test room through `src/player/hero.tscn`. The hero retains the 0.8 × 1.8 m hurtbox.
+  Godot import and all 14 headless suites passed. The pose test also passed at 1280 × 720 on the
+  UHD 620, including the three active strike windows. Screenshot: `out/p9-installed/outskirts.png`. Source, rebuild steps and
+  approval are recorded in `art/source/knight.md` and `art/PROVENANCE.md`.
+- P11 done: `art/ui/menu_theme.tres` uses EB Garamond (OFL), pale text, dark translucent panels
+  and a gold focus edge. Godot 4.6.3 import and all 13 headless suites passed. A 1280 × 720
+  outskirts preview passed a scripted keyboard focus check on the UHD 620. Gamepad navigation
+  and screen integration are part of P16. The user approved the menu look on 2026-12-10. P9/P11 assets, code, tests and records are uncommitted.
+  Published output was not rebuilt.
+
+- P12 done (built by Claude as a user-assigned exception): `Settings` (`src/ui/settings.gd`,
+  defaults in `data/settings.json`): `video` (fullscreen, resolution from a list of four, vsync),
+  `audio` (master, music, effects 0..1 on buses from `default_bus_layout.tres`) and `gameplay`
+  (hitstop, screen_shake) in `user://settings.json` beside the `controls` section (each writer keeps
+  the other's). `Settings.ensure()` runs from `Main._ready`; `set_value(section, key, value)`
+  validates, applies and saves; `reset(section)`; bad or hand-edited values fall back to defaults. A
+  `--resolution`/`--fullscreen`/`--windowed` flag wins at startup. `Player` skips the hitstop freeze
+  when it is off; screen shake is stored only. `tests/settings_test.gd`; all 15 suites pass. Checked
+  in a real window: resolution, vsync, fullscreen and back apply. Fullscreen uses the desktop size.
+
+- P16 done (built by Claude at the user's request, "make p16 and p17 yourself"): `src/ui/title.tscn`
+  is the main scene: `Title` (foggy outskirts view, frozen, camera drifting along the road) over
+  `TitleMenu` (Start → three slots, Delete with a Cancel-first confirmation; Settings; Quit).
+  `PauseMenu` (Esc or pad Start; Resume, Map, Settings, Quit to title, which saves first) is added
+  by `Main` to every level; the map hides it while open and returns to it. Shared: `MenuScreen`
+  (pages, back stack, focus memory, the P11 theme), `ChoiceRow` (left/right and Enter), and
+  `SettingsPages` (Video, Audio, Gameplay on `Settings`; Controls on `Controls` and `Rebinder`,
+  Delete clears a key). Godot 4.6 ships no pad events on `ui_accept`/`ui_cancel`, so `MenuScreen`
+  adds A and B. `-- --slot n` and `-- --measure` on a cold start still skip the menus.
+  `tests/screens_test.gd` walks title → slots → delete → settings → rebind → game → pause → map →
+  quit to title with scripted input and sweeps every page for focus reachability; all 16 suites
+  pass. Looked at in a window (screenshots of every screen). Pad navigation is tested through the
+  `ui_*` actions, not with a physical pad.
+- P17 done (same request): `export_presets.cfg` now also packs `art/ui/*.txt` (the EB Garamond
+  licence). Exported from an empty folder to one `Platform.exe`, then driven with real key presses:
+  it opens to the title; a change of master volume went to `%APPDATA%/Platform/settings.json`;
+  starting slot 1 and quitting to title wrote `%APPDATA%/Platform/saves/slot_1.json` (play time
+  10.7 s); a second launch showed the slot, continued it and closing the window saved 20.1 s. The
+  test files were deleted afterwards. A saved 1600×900 window size applies with no flags.
+  Frame time, exported, AC power, vsync off, `-- --measure` tour of all rooms: 1280×720 avg 2.31 ms,
+  p95 3.88, p99 4.69, max 13.59; 1920×1080 fullscreen avg 5.37 ms, p95 9.56, p99 10.63, max 25.06.
+  Within the 11 ms p95 aim. Found and fixed a P12 bug on the way: Godot consumes `--fullscreen` and
+  `--resolution` itself, so `Settings` never saw them in `OS.get_cmdline_args()` and overrode the
+  window; it now judges by the window Godot opened (`Settings._video_on_command_line`).
+
+- P18 done (feel awaits the user): procedural combat effects in `src/fx/`, numbers in `data/fx.json`.
+  `Fx` (one node beside the hero, `Fx.of(hero)` finds or makes it; no scene edits) spawns one-shot
+  `CPUParticles3D` bursts that free themselves: hit sparks along the blow, blue block sparks flying
+  back, red hurt sparks, enemy death (grey puff, harder shake for a boss), hero death, and shrine
+  rest (gold motes plus a warm light pulse). `SlashTrail` is an arc on the hero drawn from the sword's
+  hitbox ellipse during the active frames, then fading (cosmetic only; the knight view's older sweep
+  box is untouched). `ScreenShake` moves the camera's own `h_offset`/`v_offset` (so `SideCamera` is
+  unchanged), reads `Settings.screen_shake_enabled()` every frame, and puts the picture back when
+  off or paused. Hooks: `Combat.strike` also returns `points` and `blocked_points`, `Sword` has a
+  `swing_started` signal, `Player` and `ShrineLoop` call `Fx`. The settings page note no longer says
+  shake does nothing. `tests/fx_test.gd`; all 17 suites pass. Looked at in a window (screenshot of
+  a strike on the dummy): sparks and arc draw; spark sizes were then enlarged from 0.09 to 0.14.
+  Not measured for frame time (P27 does that).
 
 ## Next action
-- Gate 1 approved by the user 2026-12-10. Phase 1 (front end and saving) grilled and settled:
-  DESIGN §13, PLAN P11–P17 + Gate 2. P13, P14 and P15 are done; Claude has no open unit before Gate 2.
-  **Codex:** P11, then P12, then P16 (screens), P17.
-- **Codex:** P9 (Quaternius knight hero). The hero node now exists in two scenes
-  (`src/main.tscn`, `src/level/outskirts.tscn`); give it the knight in both, or ask Claude to move
-  the hero into its own scene first.
+- Gate 2 approved 2026-12-10: Phase 1 is complete. Phase 2 (polish the first slice) is grilled and planned: DESIGN §14, PLAN P18–P27. P18 is built; the user judges its feel by playing (tune `data/fx.json`). Next: P19 (Codex, sound effects), then P20 (Sonnet, audio wiring).

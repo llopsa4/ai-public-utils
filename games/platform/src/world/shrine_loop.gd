@@ -68,6 +68,9 @@ func rest_at(shrine: Shrine) -> void:
 	_hero.last_safe = _hero.position
 	_reset_enemies()
 	_display.show_message("Rested")
+	var fx := Fx.of(_hero)
+	if fx != null:
+		fx.rest(Vector2(shrine.position.x, shrine.position.y + shrine.size.y * 0.32))
 	rested.emit(shrine)
 
 
@@ -128,6 +131,9 @@ func _try_recover() -> void:
 
 
 func _on_slain(enemy: Enemy) -> void:
+	var fx := Fx.of(_hero)
+	if fx != null:
+		fx.enemy_death(enemy.center(), enemy.is_boss())
 	wallet.add(int(_drops.get(enemy.kind, 0)))
 	if enemy.data.get("unlocks", "") == Abilities.WALL_JUMP:
 		_display.show_message("Wall cling and wall jump learned")
@@ -135,6 +141,9 @@ func _on_slain(enemy: Enemy) -> void:
 
 func _on_hero_died() -> void:
 	var fell_at := _hero.center()
+	var fx := Fx.of(_hero)
+	if fx != null:
+		fx.hero_death(fell_at)
 	var amount := wallet.take_all()
 	place_remains(_floor_under(fell_at), amount)
 	if amount > 0:

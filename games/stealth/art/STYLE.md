@@ -71,6 +71,21 @@ colour within a few metres.
 
 Alert colours belong to the HUD units (S5, S7) and are not set here.
 
+## 3D characters (S4)
+
+- **Body:** the Quaternius Universal Base Characters Superhero male, unchanged. The user chose the
+  muscular build over a slimmed one on 2026-12-10. The portraits keep their approved build.
+- **Height in game:** scaled to 0.92, about 1.67 m.
+- **Textures:** one 256×256 skin texture per character, with the clothes painted in. The gear uses
+  an 8×8 palette. Filtering is nearest. There are no normal or roughness maps.
+- **Khai:** black cadre shirt `#26231F` with long sleeves, dark khaki trousers `#4A4234`, a checked
+  scarf (`#1A1A1A` and `#D8D4C8`), a canvas strap `#8A7A56`, parted black hair `#15120F`, and bare
+  feet with dark soles.
+- **Guerrilla:** dark jungle-green shirt `#3C4630` with rolled sleeves, black trousers rolled to
+  mid-calf, a soft jungle hat `#4A5236`, khaki chest pouches and a dark belt, and buzzed hair.
+- Shirt and trousers must stay different enough to read apart at 854×480.
+- Rebuild with `art/source/build_characters.py` (see [DEVELOPMENT.md](../DEVELOPMENT.md)).
+
 ## Portraits (DESIGN §15)
 
 ### Format
@@ -79,8 +94,9 @@ Alert colours belong to the HUD units (S5, S7) and are not set here.
   at 1080p).
 - **Framing:** head and shoulders in three-quarter view. The eyes sit about 40% from the top, and
   the shoulders are cut by the bottom edge.
-- **Facing:** Khai (FERRYMAN) sits on the left of the radio screen and faces right. The caller sits on
-  the right and faces left. Every expression of one character keeps the same facing and framing.
+- **Facing:** Khai (FERRYMAN) sits on the left of the radio screen and faces right. Callers sit on
+  the right and generally face left. Hale faces screen-right in all three approved portraits.
+  Every expression of one character keeps the same facing and framing.
 - **Style:** painted pixel art. It is a hand-painted portrait reduced to a pixel grid. Shading is in
   small painted colour clusters, with a dark outline only where a form needs separating. The palette
   is about 32 colours per portrait, with no dithering patterns and no blur.
@@ -158,7 +174,8 @@ white American in his late forties, in field uniform at a radio post.
 > jaw, clean-shaven, short greying side-parted hair, lines around the eyes, pale skin tanned and
 > weathered by the sun. He wears a 1968 olive-green jungle fatigue shirt with the sleeves rolled, a
 > small subdued black oak-leaf rank badge on the collar, no readable name tape, and a radio headset
-> with one earpiece pushed back. He faces toward the left of the image.
+> with one earpiece pushed back. His shoulders sit naturally and his head turns toward the right
+> edge of the image.
 
 **Expression lines:**
 

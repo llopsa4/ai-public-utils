@@ -8,7 +8,7 @@ conversation or a handoff file until the user accepts them. Sections are referen
 
 - *Red Earth* (folder `stealth/`) is a single-player 3D stealth-action game for the Windows
   desktop. The title refers to the red laterite clay the tunnels are dug into, and to the cause Khai
-  ends up joining. It plays like the first *Metal Gear Solid*: a lone infiltrator, a high camera,
+  ends up joining. It plays like the first *Metal Gear Solid*: a lone infiltrator, a trailing camera,
   guards with alert states, text radio calls, boss fights and in-engine cutscenes.
 - **Original game.** Only the mechanics and the general style are borrowed. Do not copy *Metal Gear*
   names, characters, story, locations, or the look of the codec screen or radar. Keep clear of
@@ -92,8 +92,8 @@ All names are final, as of 2026-12-10.
 
 ## §7 Camera
 
-- A high-angle camera follows him, as in MGS1. Each area sets its own tilt and distance: lower in
-  tunnels, higher in open jungle.
+- An elevated third-person camera follows behind Khai, looking ahead in the direction he faces.
+  Each area sets its own tilt and distance: lower in tunnels, higher in open jungle.
 - **F** toggles a first-person view with mouse-look, for scouting and precise shots.
 
 ## §8 Controls

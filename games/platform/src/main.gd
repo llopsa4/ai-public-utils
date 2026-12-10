@@ -1,7 +1,7 @@
 extends Node3D
 ## Wires a level (the test room or the castle outskirts), the hero, the side camera and the death
 ## loop together. A level with rooms (Outskirts) gets a RoomCamera and a map (WorldMap, MapView). With a save slot chosen
-## (SaveSlots.chosen(): the slot select, or `-- --slot n` for now) a SaveKeeper loads and autosaves it.
+## (SaveSlots.chosen(): the slot select, or `-- --slot n` on a cold start) a SaveKeeper loads and autosaves it.
 
 @onready var room: TestRoom = $TestRoom if has_node("TestRoom") else $Level
 @onready var hero: Player = $Hero
@@ -14,9 +14,12 @@ var keeper: SaveKeeper
 ## The map of a level with rooms, and its screen (Tab / pad Back).
 var world_map: WorldMap
 var map_view: MapView
+## Esc / pad Start: Resume, Map, Settings, Quit to title.
+var pause_menu: PauseMenu
 
 
 func _ready() -> void:
+	Settings.ensure()
 	hero.position = spawn_point()
 	loop = ShrineLoop.new()
 	add_child(loop)
@@ -46,6 +49,9 @@ func _ready() -> void:
 			var probe := FrameProbe.new()
 			add_child(probe)
 			probe.setup(room, hero)
+	pause_menu = PauseMenu.new()
+	pause_menu.setup(keeper, map_view)
+	add_child(pause_menu)
 
 
 func spawn_point() -> Vector3:

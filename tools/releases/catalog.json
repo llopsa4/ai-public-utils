@@ -4,5 +4,9 @@
   {"id":"dead-woods","title":"Dead Woods","folder":"zombie","entry":"dist"},
   {"id":"turtle-tactics","title":"Turtle Tactics","folder":"turtle-tactics","entry":"dist"},
   {"id":"kota","title":"Kota","folder":"kota","entry":"game"},
-  {"id":"last-perimeter","title":"Last Perimeter","folder":"rts","entry":"dist"}
+  {"id":"last-perimeter","title":"Last Perimeter","folder":"rts","entry":"dist"},
+  {"id":"red-earth","title":"Red Earth","folder":"stealth","entry":"godot"},
+  {"id":"1714","title":"1714","folder":"1714","entry":"godot"},
+  {"id":"platform","title":"Platform","folder":"platform","entry":"godot"},
+  {"id":"dead-woods-3d","title":"Dead Woods 3D","folder":"dw","entry":"godot"}
 ]

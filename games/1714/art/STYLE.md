@@ -19,5 +19,10 @@ Realistic (DESIGN §5), approached as in DESIGN §17: realism from materials, li
   one warm directional light with soft shadows.
 - **People:** simple period-correct low-poly bodies built in Blender and instanced per squad;
   Quaternius characters only as a rig and animation base; faces and hands minimal.
-- **Budgets:** polygon and texture limits are set here after the first measured scene (PLAN P9).
+- **P9 budgets:** up to 2,200 triangles and one surface per infantry figure, 700 triangles for the
+  gun, 250 per bastion state and 50 per curtain tile. The walls share one set of three 1K maps.
+  At close zoom a sector animates at most one figure per side and instances the rest. The
+  overview uses coloured formation markers and turns off directional shadows. The directional
+  shadow map is 2048 pixels. The 3D viewport is capped at 810 pixels high with the HUD at native
+  resolution.
 - **First look:** the first wall and the first soldier are approved by the user before more are built.

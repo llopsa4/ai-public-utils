@@ -121,11 +121,33 @@ func _verify_cast() -> void:
 		if is_scout:
 			_verify_eli(player, skeleton, foot)
 		else:
-			_check_plant(player, skeleton, foot, "shamble", 1.04, 0.08, 0.65)
-			var hips := skeleton.find_bone("Hips")
-			var down := _bone_at(player, skeleton, "fall", hips, 1.0)
-			var settled := _bone_at(player, skeleton, "fall", hips, 0.95)
-			_check(down.y < 0.17 and down.distance_to(settled) < 0.02, "zombie fall settles near the ground")
+			_verify_zombie(player, skeleton, foot)
+
+
+func _verify_zombie(player: AnimationPlayer, skeleton: Skeleton3D, foot: int) -> void:
+	for clip in ["idle", "scratch", "authored_idle", "authored_shamble"]:
+		_check(player.has_animation(clip), "Zombie imports " + clip)
+	if not failures.is_empty():
+		return
+	_check_plant(player, skeleton, foot, "shamble", 1.33, 0.05, 0.25)
+	_check_plant(player, skeleton, foot, "authored_shamble", 1.04, 0.08, 0.65)
+	var hips := skeleton.find_bone("Hips")
+	var down := _bone_at(player, skeleton, "fall", hips, 1.0)
+	var settled := _bone_at(player, skeleton, "fall", hips, 0.95)
+	_check(down.y < 0.17 and down.distance_to(settled) < 0.02, "zombie fall settles near the ground")
+	var zombie: Dictionary = scene.sim.actors.z4.duplicate(true)
+	var interval := World.FigureMotion.SCRATCH_INTERVAL_TICKS
+	var scratch_tick := posmod(-String(zombie.id).hash(), interval) + interval
+	for live in [true, false]:
+		var motion := World.FigureMotion.new(player, zombie.p, "zombie", live)
+		motion.pose(zombie, zombie.p, scratch_tick - 1, 0.0, Sim.STEP)
+		_check(player.assigned_animation == ("idle" if live else "authored_idle"), "zombie starts idle")
+		motion.pose(zombie, zombie.p, scratch_tick, 0.0, Sim.STEP)
+		_check(player.assigned_animation == ("scratch" if live else "authored_idle"),
+			"only the live zombie scratches on its scheduled tick")
+		motion.pose(zombie, zombie.p + Vector2(0.25, 0), scratch_tick + 1, 0.0, Sim.STEP)
+		_check(player.assigned_animation == ("shamble" if live else "authored_shamble"),
+			"zombie movement interrupts idle or scratch with the appropriate gait")
 
 
 func _verify_eli(player: AnimationPlayer, skeleton: Skeleton3D, foot: int) -> void:

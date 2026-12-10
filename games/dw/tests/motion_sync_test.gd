@@ -17,6 +17,7 @@ func _start() -> void:
 	_takedown_interruptions()
 	_lure_release()
 	_bite_contact()
+	_hit_reactions()
 	_pause_and_retry()
 	for failure in failures:
 		printerr("FAIL: " + failure)
@@ -100,7 +101,8 @@ func _takedown_interruptions() -> void:
 	_frames(8)
 	_check(sim.actors.z3.hp > 0 and _player("fighter").assigned_animation != "takedown",
 		"spotted takedown leaves the takedown clip within a tick")
-	_check(sim.actors.fighter.gesture == "", "spotted takedown clears the gesture")
+	# The spotting zombie may bite at once, which sets a hit gesture; the takedown one must be gone.
+	_check(sim.actors.fighter.gesture != "takedown", "spotted takedown clears the gesture")
 	# A new order replaces the takedown.
 	_stage_takedown()
 	sim = scene.sim
@@ -161,6 +163,66 @@ func _bite_contact() -> void:
 	var contact := player.get_animation("bite").length * Motion.CONTACT_PHASE.bite
 	_check(player.assigned_animation == "bite" and absf(player.current_animation_position - contact) <= Sim.STEP + FRAME,
 		"bite lunge shows on the damage tick")
+
+
+# CQ11: a bitten survivor flinches on the damage tick; only animation changes.
+func _hit_reactions() -> void:
+	for pair in [["fighter", Vector2(25, 39)], ["scout", Vector2(40, 43)]]:
+		var id: String = pair[0]
+		_fresh()
+		var sim: Sim = scene.sim
+		var zombie: Dictionary = sim.actors.z3
+		sim.actors[id].p = pair[1]
+		sim.actors[id].prev = pair[1]
+		zombie.p = pair[1] + Vector2.LEFT
+		zombie.prev = zombie.p
+		zombie.facing = Vector2.RIGHT
+		var hp: int = sim.actors[id].hp
+		var bitten := false
+		for index in 60:
+			_frames(1)
+			if int(sim.actors[id].hp) < hp:
+				bitten = true
+				break
+		_check(bitten, "%s is bitten" % id)
+		var survivor: Dictionary = sim.actors[id]
+		_check(survivor.gesture == "hit" and int(survivor.gesture_tick) == sim.tick, "%s's hit is on the damage tick" % id)
+		_check(hp - int(survivor.hp) == 15 and int(zombie.cooldown) > 0, "%s: bite damage and cooldown are unchanged" % id)
+		var player := _player(id)
+		_check(player.assigned_animation == "hit" and player.current_animation_position <= Sim.STEP + FRAME,
+			"%s's hit starts at the impact" % id)
+		_frames(30)
+		_check(player.assigned_animation == "idle", "%s blends back to idle after the hit" % id)
+	# Death beats the hit.
+	_fresh()
+	var sim: Sim = scene.sim
+	sim.actors.fighter.p = Vector2(25, 39)
+	sim.actors.fighter.prev = sim.actors.fighter.p
+	sim.actors.z3.p = Vector2(24, 39)
+	sim.actors.z3.prev = sim.actors.z3.p
+	sim.actors.z3.facing = Vector2.RIGHT
+	sim.actors.fighter.hp = 10
+	for index in 60:
+		_frames(1)
+		if int(sim.actors.fighter.hp) == 0:
+			break
+	_check(sim.actors.fighter.hp == 0 and sim.actors.fighter.gesture != "hit", "a fatal bite is not a hit")
+	_frames(2)
+	_check(_player("fighter").assigned_animation == "fall", "a fatal bite plays the fall")
+	# A takedown in progress is not interrupted by another zombie's bite.
+	_stage_takedown()
+	sim = scene.sim
+	sim.actors.z4.p = Vector2(26, 39)
+	sim.actors.z4.prev = sim.actors.z4.p
+	sim.actors.z4.facing = Vector2.LEFT
+	var hp: int = sim.actors.fighter.hp
+	for index in 20:
+		_frames(1)
+	_check(int(sim.actors.fighter.hp) < hp, "a second zombie bites Cass mid-takedown")
+	_check(sim.actors.fighter.gesture == "takedown" and _player("fighter").assigned_animation == "takedown",
+		"a bite does not replace the takedown")
+	_frames(60)
+	_check(sim.actors.z3.hp == 0, "the takedown still lands after the bite")
 
 
 func _pause_and_retry() -> void:

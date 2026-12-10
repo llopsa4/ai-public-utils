@@ -6,7 +6,10 @@ const FigureMotion = preload("res://src/figure_motion.gd")
 const ACTOR_ASSETS := {"fighter": "cass", "scout": "eli", "zombie": "zombie"}
 const USE_QUATERNIUS_CASS := true
 const USE_QUATERNIUS_ELI := true
-const QUATERNIUS_ENABLED := {"cass": USE_QUATERNIUS_CASS, "eli": USE_QUATERNIUS_ELI}
+const USE_QUATERNIUS_ZOMBIE := true
+const QUATERNIUS_ENABLED := {
+	"cass": USE_QUATERNIUS_CASS, "eli": USE_QUATERNIUS_ELI, "zombie": USE_QUATERNIUS_ZOMBIE,
+}
 const CROWD_SIZE := 60
 const CROWD_POSES := 12
 

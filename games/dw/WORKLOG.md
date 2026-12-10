@@ -1,6 +1,8 @@
 # Dead Woods 3D worklog
 
-Mode is Codex + Claude. The project is local Windows and uses real-time stylized 3D on a fixed isometric camera. See [PLAN](PLAN.md) for the slice and campaign queue.
+Mode is **Claude only (Codex paused)**, selected by the user on 2026-12-10; Claude also does Codex tasks except image generation, and the pause does not approve any pending art. The project is local Windows and uses real-time stylized 3D on a fixed isometric camera. See [PLAN](PLAN.md) for the slice and campaign queue.
+
+Current on `v3` at `c015d0c4`. The user approved DW3G. CQ9 and CQ10 are complete. CQ11 is complete: the runtime hook (`hit` gesture on the bite tick, `figure_motion.gd` branch, four new checks in `tests/motion_sync_test.gd`) is in the working tree and the rig, showcase, house and motion-sync suites pass (2026-12-10). CQ12 (verify, benchmark, local playtest build) is next. Godot reimported and played both clips, and the existing rig, house and motion-sync suites passed before the hook. Cass and Eli's Blender sources and GLBs, retarget profile and notes have local edits alongside CQ10's zombie assets, motion wiring and tests. No active claims or new Windows export. The 1080p crowd p99 median from CQ10 was 29.87 ms. [CQ10 measurements](art/source/cast-motion.md#cq10-zombie-motion) · [CQ11 clip handoff](art/source/cast-motion.md#cq11-survivor-hit-clips). The combined cast playtest and export follow the hook in CQ12.
 
 The old Phaser project is the reference. The approved art exceptions are the original dialogue portraits and bio images. The first delivery is the Mission 1 house encounter. Campaign expansion follows the user's visual and gameplay review.
 

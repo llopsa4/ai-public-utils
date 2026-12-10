@@ -1,0 +1,45 @@
+{
+  "bursts": {
+    "hit": {
+      "amount": 12, "lifetime": 0.28, "speed": [3.0, 7.0], "spread": 55.0, "gravity": -14.0,
+      "size": 0.14, "aim": "blow",
+      "color": [1.0, 0.92, 0.6, 1.0], "fade": [1.0, 0.4, 0.1, 0.0]
+    },
+    "block": {
+      "amount": 10, "lifetime": 0.22, "speed": [4.0, 8.0], "spread": 70.0, "gravity": -10.0,
+      "size": 0.11, "aim": "back",
+      "color": [0.8, 0.9, 1.0, 1.0], "fade": [0.4, 0.6, 1.0, 0.0]
+    },
+    "hurt": {
+      "amount": 14, "lifetime": 0.35, "speed": [2.5, 6.0], "spread": 120.0, "gravity": -12.0,
+      "size": 0.14, "aim": "up",
+      "color": [1.0, 0.35, 0.2, 1.0], "fade": [0.6, 0.05, 0.05, 0.0]
+    },
+    "enemy_death": {
+      "amount": 26, "lifetime": 0.8, "speed": [1.5, 4.5], "spread": 180.0, "gravity": 1.5,
+      "size": 0.2, "aim": "up",
+      "color": [0.6, 0.52, 0.66, 0.9], "fade": [0.2, 0.17, 0.26, 0.0]
+    },
+    "hero_death": {
+      "amount": 40, "lifetime": 1.1, "speed": [1.0, 5.0], "spread": 180.0, "gravity": 2.0,
+      "size": 0.18, "aim": "up",
+      "color": [0.75, 0.88, 1.0, 1.0], "fade": [0.3, 0.4, 0.9, 0.0]
+    },
+    "rest": {
+      "amount": 30, "lifetime": 1.6, "speed": [0.4, 1.6], "spread": 35.0, "gravity": 0.8,
+      "size": 0.1, "aim": "up",
+      "color": [1.0, 0.8, 0.4, 1.0], "fade": [1.0, 0.55, 0.15, 0.0]
+    }
+  },
+  "trail": {
+    "color": [0.85, 0.92, 1.0], "alpha": 0.9, "inner_alpha": 0.1, "inner_ratio": 0.5,
+    "fade_time": 0.12, "segments": 14, "tail_fraction": 0.85, "z": 0.7,
+    "arcs": {"side": [70.0, -50.0], "up": [20.0, 160.0], "down": [200.0, 340.0]}
+  },
+  "shake": {
+    "max_offset": 0.6, "decay": 2.2,
+    "hit": 0.35, "block": 0.3, "hurt": 0.7,
+    "enemy_death": 0.5, "boss_death": 0.95, "hero_death": 0.85
+  },
+  "rest_light": {"color": [1.0, 0.72, 0.3], "energy": 3.0, "range": 7.0, "time": 1.0, "z": 0.8}
+}
