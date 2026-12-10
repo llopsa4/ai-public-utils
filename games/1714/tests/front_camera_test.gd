@@ -70,13 +70,14 @@ func _initialize() -> void:
 	cam.pan_ground(Vector2(-100000, -100000))
 	_check(cam.focus.is_equal_approx(inner.position), "pan clamps at the near corner")
 
-	# Dragging down moves the view toward the Besòs (preset B looks straight out, +z).
-	cam.apply_preset(1)
+	# The view looks out toward the Besòs (+z); dragging grabs the ground.
+	_check(cam.heading().y > 0.0, "camera looks out toward the Besòs")
 	cam.focus = Vector2.ZERO
 	cam.drag_pixels(Vector2(0, 100), 720)
-	_check(cam.focus.y > 0.0 and is_zero_approx(snappedf(cam.focus.x, 0.001)), "drag down pans outward")
+	_check(cam.focus.normalized().dot(cam.heading()) > 0.999, "drag down pans forward, away from the city")
+	cam.focus = Vector2.ZERO
 	cam.drag_pixels(Vector2(100, 0), 720)
-	_check(cam.focus.x > 0.0, "drag right pans toward -right (the sea is screen-right)")
+	_check(cam.focus.normalized().dot(-cam.right_dir()) > 0.999, "drag right pans to screen-left")
 
 	cam.free()
 	map.free()

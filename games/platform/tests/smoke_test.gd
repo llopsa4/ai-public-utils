@@ -14,7 +14,7 @@ func _run() -> void:
 		"Compatibility renderer"
 	)
 	var scene_path: String = ProjectSettings.get_setting("application/run/main_scene")
-	_check(scene_path == "res://src/main.tscn", "main scene path")
+	_check(scene_path == "res://src/level/outskirts.tscn", "main scene is the castle outskirts slice")
 	var packed := load(scene_path) as PackedScene
 	_check(packed != null, "main scene loads")
 	if packed != null:

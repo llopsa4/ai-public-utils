@@ -5,6 +5,8 @@ const Sim = preload("res://src/house_sim.gd")
 const FigureMotion = preload("res://src/figure_motion.gd")
 const ACTOR_ASSETS := {"fighter": "cass", "scout": "eli", "zombie": "zombie"}
 const USE_QUATERNIUS_CASS := true
+const USE_QUATERNIUS_ELI := true
+const QUATERNIUS_ENABLED := {"cass": USE_QUATERNIUS_CASS, "eli": USE_QUATERNIUS_ELI}
 const CROWD_SIZE := 60
 const CROWD_POSES := 12
 
@@ -258,7 +260,7 @@ func _figure(asset: String, at: Vector2) -> Dictionary:
 	var root := _asset(asset, world_point(at))
 	var player := root.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	var skeleton := root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	var motion := FigureMotion.new(player, at, asset == "cass", USE_QUATERNIUS_CASS)
+	var motion := FigureMotion.new(player, at, asset, QUATERNIUS_ENABLED.get(asset, false))
 	var parts := {"root": root, "skeleton": skeleton, "motion": motion}
 	for piece: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

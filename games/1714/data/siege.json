@@ -1,0 +1,37 @@
+{
+	"_note": "Siege AI (PLAN P7; DESIGN §10). Placeholder numbers, tuned by playing. Sourced (HISTORY.md): first parallel opened the night of 12-13 Jul 1714 by about 2,500 sappers; second parallel complete 16 Jul; a third dug close to the wall, with mines under bastions and walls; the attack faces the Santa Clara-Portal Nou stretch; mid-July 84 large cannons and 24 mortars; Bourbon pieces of 36 and 24 lb; the 12 Aug assault opened with a mine at Portal Nou and aimed at both bastions and the Bretxa Reial (curtain); the night of 13 Aug attack on Santa Clara alone with 8,200 men backed by 6,000 in the trenches. The 12 Aug total of 16,000 is El Temps's disputed figure. INVENTED here: the third parallel's date and length of work, battery build days, all damage figures, the fire factors per parallel, the catch-up rate, the mine timings and damage, and how an assault splits its men.",
+	"sappers": {
+		"work_per_day": 1.0,
+		"catch_up": 1.2
+	},
+	"parallels": [
+		{ "id": "first", "work": 1, "plan": "1714-07-13", "fire_factor": 0.2 },
+		{ "id": "second", "work": 3, "plan": "1714-07-16", "fire_factor": 0.5 },
+		{ "id": "third", "work": 10, "plan": "1714-07-26", "fire_factor": 1.0 }
+	],
+	"damage_per_gun": { "cannon": 2.0, "mortar": 0.5 },
+	"batteries": [
+		{ "id": "mortars", "parallel": "first", "kind": "mortar", "guns": 24, "build_days": 1, "targets": ["santa_clara", "curtain", "portal_nou"] },
+		{ "id": "santa_clara_battery", "parallel": "second", "kind": "cannon", "guns": 42, "build_days": 1, "targets": ["santa_clara", "curtain"] },
+		{ "id": "portal_nou_battery", "parallel": "second", "kind": "cannon", "guns": 42, "build_days": 1, "targets": ["portal_nou", "curtain"] },
+		{ "id": "breach_battery", "parallel": "third", "kind": "cannon", "guns": 28, "build_days": 2, "targets": ["curtain", "santa_clara", "portal_nou"] }
+	],
+	"mines": {
+		"after": "third",
+		"days": 8,
+		"detect_days": 3,
+		"damage": 600,
+		"targets": ["portal_nou", "santa_clara", "curtain"]
+	},
+	"assaults": [
+		{ "beat": "assault_12_aug", "men": 16000, "night": false, "targets": ["santa_clara", "curtain", "portal_nou"] },
+		{ "beat": "santa_clara_battle", "men": 8200, "reserve": 6000, "night": true, "targets": ["santa_clara"] }
+	],
+	"assault_rules": {
+		"weight_breached": 3,
+		"weight_battered": 2,
+		"weight_standing": 1,
+		"battered_below": 0.25,
+		"unready_frac": 0.5
+	}
+}

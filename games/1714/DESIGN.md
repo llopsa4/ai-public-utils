@@ -33,6 +33,8 @@ them. Sections are referenced as `§n` from [PLAN.md](PLAN.md).
 ## §4 View
 
 - Isometric: a fixed-angle 3D camera looking down on the battlefield.
+- Angle (chosen by playing the greybox, 2026-12-10): classic isometric, orthographic, 35.26° above the
+  ground and turned 45°, so the wall runs diagonally across the screen. Pan and zoom only; no rotation.
 
 ## §5 Look
 
@@ -108,6 +110,23 @@ them. Sections are referenced as `§n` from [PLAN.md](PLAN.md).
   or battery), a small cavalry for sorties, and civilian labour gangs (carry earth, repair, haul
   supplies, tend the wounded).
 - The attackers use the same scale: infantry columns, sappers, gun batteries and engineers.
+- **Combat is fought by sector** (chosen 2026-12-10): squads are posted to a work (Llevant, Santa
+  Clara, the curtain, Portal Nou) or kept in reserve; they stand on their posts and do not walk
+  freely. An assault is fought in rounds of in-game minutes: the defenders fire while the columns
+  cross the glacis and ditch, then hand-to-hand at the breach or on the wall. A breach lets more
+  attackers in at once and gives the defenders less advantage; inner defenses add to it. During an
+  assault the player sends reserves in (they take a few rounds to arrive) or pulls squads back.
+  Losses wear cohesion: a squad that breaks flees to the reserve; a column that breaks retreats.
+- **A taken sector can be won back** (chosen 2026-12-10): a column that finds no defenders holds the
+  sector and is fed from the assault's reserve; squads sent there counterattack until the assault
+  ends (dawn for a night attack). Still held then, the sector is lost.
+- **Sorties are night raids** (chosen 2026-12-10): chosen squads raid one parallel at night and come
+  back the next morning with a report (days of digging wrecked, men lost on each side). Cavalry and
+  regulars do best; nearer parallels are easier to reach but better guarded. Gunners do not raid.
+- **Bombardment wears the garrisons** (chosen 2026-12-10): squads posted on a bombarded work lose a
+  trickle of men and cohesion each day; squads in reserve are safe and recover.
+- Fit men not in a squad are the labour gangs: they build and repair. A Coronela levy company can be
+  raised from them.
 
 ## §14 Language
 
@@ -160,9 +179,43 @@ them. Sections are referenced as `§n` from [PLAN.md](PLAN.md).
 - **Gate 1** ends the slice: the user plays it; it ends when Santa Clara is held or lost on 13–14
   August.
 
+## §20 Guided introduction and lighter HUD
+
+Settled by grilling on 2026-12-10 (one question at a time). The slice's HUD showed everything from day
+one; the user found it overwhelming.
+
+- **Where:** inside the slice (12 July–14 August), no separate tutorial scenario.
+- **Trigger:** each element is unlocked by a dated siege event (or the first day, or the first damage).
+  At that moment the clock stops with a card until the player does the step once or presses "Got it".
+- **Order of reveal:** (1) 12 Jul, paused: map, date, clock and speeds only; the log as narration;
+  camera pan and zoom, start the clock. (2) First day passes: the resources strip. (3) 13 Jul, first
+  parallel: the Enemy panel and clicking works on the map. (4) First bombardment damage: the Works
+  panel with Repair. (5) Before 16 Jul: the Squads panel and posting. (6) 16 Jul, batteries open:
+  Upgrade and Build. (7) About 20 Jul, food and morale pressure: decrees one at a time (rationing,
+  requisition, workshops). (8) After the third parallel on 26 Jul: sorties. (9) Just before the
+  breaches and assaults: mobilisation (Raise). Exact days are tuned in `data/`.
+- **Cards:** a small non-modal card beside the new element with a pulsing highlight, one or two
+  sentences and a "Got it" button; keyed Catalan and English text (§14).
+- **Do once, or explain:** do once (cheap, reversible): start the clock, camera, select a work, repair,
+  post a squad. Explain with "Got it" (costly or irreversible): Upgrade, Build, sorties, decrees,
+  mobilisation. A "do once" step that is impossible at that moment falls back to "Got it", so the
+  clock never sticks.
+- **Toggle:** "Guided / Full interface" in the menu, at any time. Full shows everything and stops the
+  cards. The flag, the unlocked elements and the cards seen are saved with the game; saves from
+  before this feature load as Full.
+- **Help:** a menu entry lists the cards already shown and reopens one, without pausing or unlocking
+  anything.
+- **Locked elements are completely hidden**, not greyed.
+- **Density pass (same job):** an action shows only when it applies. Repair, Upgrade and Build only
+  with a work selected (Build only where it applies); posting buttons only with a squad selected; a
+  sortie button only once its parallel exists; hint lines become tooltips; decrees behind one "Decrees"
+  button with a marker when a new one is available; the log shows the last few lines and expands on
+  click; Save and Load behind one menu button (F5 and F9 stay).
+- **Not decided:** card wording, exact unlock days, pulse style: tuned by playing.
+
 ## Deferred
 
-- The exact camera angle and the approval of the first look: decided by playing in PLAN P3 and P9.
+- The approval of the first look: decided by playing in PLAN P9.
 - Numbers (costs, damage, rates, morale effects): tuned in `data/` by playing.
 - Spanish and other languages: later, through the keyed text files (§14).
 - The city core, the 11 September climax and the epilogues: after Gate 1.

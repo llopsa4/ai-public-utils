@@ -19,6 +19,7 @@ rules; nothing in one game's guides applies to another.
 | Platform (`platform/`) | [platform/AGENTS.md](platform/AGENTS.md) | 3D side-view platformer for Windows (Godot, Blender, Quaternius); Codex + Claude |
 | 1714 (`1714/`) | [1714/AGENTS.md](1714/AGENTS.md) | isometric realistic base-defense game for Windows about the 1714 war in Catalonia (Godot, Blender); Codex + Claude |
 | Odiyan (`odiyan/`) | [odiyan/AGENTS.md](odiyan/AGENTS.md) | 3D tactical espionage game for Windows (Godot, Blender, Quaternius); Codex + Claude |
+| Red Earth (`stealth/`) | [stealth/AGENTS.md](stealth/AGENTS.md) | PS1-inspired 3D stealth-action game for Windows, set in the Vietnam War (Godot, Blender, Quaternius); Codex + Claude |
 
 **Target hardware:** the desktop games are developed and played on one low-power laptop (Intel
 i7-8550U, integrated UHD 620, 24 GB RAM). Read [HARDWARE.md](HARDWARE.md) for the specs and the

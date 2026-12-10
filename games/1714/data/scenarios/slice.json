@@ -1,0 +1,18 @@
+{
+	"_note": "The first playable slice (PLAN P10; DESIGN §19): the Besòs-side front, 12 July to 14 August 1714. Placeholder numbers, tuned by playing. HISTORY.md records no convoy dates for July 1714, so none are invented: instead the slice starts with its own stores (INVENTED, sized so the city feeds itself to about 10 August and the player has to ration, requisition or break the siege's pressure to avoid the worst). The decrees follow DESIGN §11 (Consell de Cent and Tres Comuns orders); their sizes are INVENTED. The mobilisation of men over 14 is historical (HISTORY.md, late Aug-early Sep 1714), here offered earlier at a morale cost.",
+	"start_paused": true,
+	"resources": {
+		"start": { "food": 900000 },
+		"convoys": []
+	},
+	"outcome": {
+		"key_battle": "santa_clara_battle",
+		"key_sector": "santa_clara"
+	},
+	"decrees": [
+		{ "id": "mobilise", "kind": "mobilise", "men": 1500 },
+		{ "id": "rationing", "kind": "toggle" },
+		{ "id": "requisition", "kind": "grant", "gain": { "food": 70000 }, "event": "requisition", "once": true },
+		{ "id": "workshops", "kind": "grant", "cost": { "materials": 120 }, "gain": { "powder": 500 }, "cooldown_days": 10 }
+	]
+}

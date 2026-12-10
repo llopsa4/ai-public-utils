@@ -7,7 +7,13 @@ extends Node3D
 
 const DATA_PATH := "res://data/test_room.json"
 
+## The level data this builds from; a level built on this one sets its own before _ready.
+var data_path := DATA_PATH
+## Colour of the grey boxes.
+var box_color := Color(0.55, 0.55, 0.57)
 var bounds := Rect2()
+## The area's name (level data "name"), shown on the save slot.
+var area_name := "Test room"
 var spawn := Vector2.ZERO
 ## Built from the data; ShrineLoop resets the enemies and lights the shrines.
 var enemies: Array[Enemy] = []
@@ -15,13 +21,14 @@ var shrines: Array[Shrine] = []
 
 
 func _ready() -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	var data := load_data()
 	var b: Dictionary = data["bounds"]
 	bounds = Rect2(b["x"], b["y"], b["width"], b["height"])
 	spawn = Vector2(data["spawn"][0], data["spawn"][1])
+	area_name = str(data.get("name", area_name))
 	var depth: float = data["depth"]
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.55, 0.55, 0.57)
+	material.albedo_color = box_color
 	for box: Dictionary in data["boxes"]:
 		_add_box(box, depth, material)
 	for d: Dictionary in data.get("dummies", []):
@@ -35,9 +42,13 @@ func _ready() -> void:
 			add_child(enemy)
 	var shrine_config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world.json"))["shrine"]
 	for s: Dictionary in data.get("shrines", []):
-		var shrine := Shrine.new(Vector2(s["x"], s["y"]), shrine_config)
+		var shrine := Shrine.new(Vector2(s["x"], s["y"]), shrine_config, str(s.get("id", "shrine_%d" % shrines.size())))
 		shrines.append(shrine)
 		add_child(shrine)
+
+
+func load_data() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(data_path))
 
 
 func _add_box(box: Dictionary, depth: float, material: Material) -> void:

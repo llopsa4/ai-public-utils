@@ -1,0 +1,50 @@
+{
+	"_note": "Placeholder numbers (DESIGN 'Deferred': tuned by playing). Food is in rations (one person-day). Convoy dates are not sourced in HISTORY.md, so none are invented here.",
+	"resources": ["food", "powder", "materials", "manpower", "morale"],
+	"start": {
+		"food": 600000,
+		"powder": 3000,
+		"materials": 1500,
+		"manpower": 6500,
+		"morale": 70,
+		"reserve_men": 8000,
+		"dependents": 20000
+	},
+	"daily_income": {"food": 0, "powder": 0, "materials": 20},
+	"food_per_man_day": 1.0,
+	"food_per_dependent_day": 0.75,
+	"food_low_days": 14,
+	"food_critical_days": 5,
+	"powder_low": 600,
+	"morale": {
+		"min": 0,
+		"max": 100,
+		"calm_recovery": 0.4,
+		"food_low": -0.5,
+		"food_critical": -2,
+		"food_empty": -5,
+		"powder_low": -0.5,
+		"powder_empty": -2,
+		"mobilise_per_100": -1.0
+	},
+	"starvation": {
+		"manpower_frac": 0.02,
+		"reserve_frac": 0.02,
+		"dependents_frac": 0.03
+	},
+	"rationing": {"food_factor": 0.75, "morale_per_day": -0.3},
+	"collapse": {
+		"min_manpower": 500,
+		"hungry_days": 7
+	},
+	"events": {
+		"bombardment_day": -1,
+		"breach_opened": -4,
+		"sector_lost": -8,
+		"assault_repelled": 6,
+		"santa_clara_victory": 15,
+		"convoy_arrived": 3,
+		"requisition": -4
+	},
+	"convoys": []
+}

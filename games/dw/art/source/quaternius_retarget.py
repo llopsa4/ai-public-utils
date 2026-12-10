@@ -14,12 +14,12 @@ Method, per baked frame:
   way the source knee bends.
 """
 from pathlib import Path
+from typing import NamedTuple
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 LIBRARY = Path(__file__).resolve().parent.parent / "quaternius" / "ual1" / "AnimationLibrary_Godot_Standard.glb"
-LEG_RATIO = 1.03
 FPS = 30
 Y = Vector((0, 1, 0))
 
@@ -41,6 +41,18 @@ CLIPS = {
     "crouch_idle": ("Crouch_Idle_Loop", 0.0),
     "crouch": ("Crouch_Fwd_Loop", 0.5),
     "fall": ("Death01", None),
+}
+
+
+class MotionProfile(NamedTuple):
+    leg_ratio: float
+    clips: dict
+
+
+# Both figures share local bone lengths. Eli's height scale is on the rig object.
+PROFILES = {
+    "Cass": MotionProfile(1.03, CLIPS),
+    "Eli": MotionProfile(1.03, CLIPS),
 }
 
 
@@ -143,7 +155,7 @@ def _leg(hip, ankle, pole, thigh, shin):
     return hip + axis * along + bend.normalized() * max(0.0, thigh * thigh - along * along) ** .5
 
 
-def _frame(rig, offsets, source):
+def _frame(rig, offsets, source, leg_ratio):
     """Cass world rotations and Hips head for one source pose (rig armature space)."""
     bones = rig.data.bones
     inverse = rig.matrix_world.inverted()
@@ -153,7 +165,7 @@ def _frame(rig, offsets, source):
     def source_hip(side):
         return inverse @ source[f"DEF-thigh.{side}"][1]
 
-    hips_head = (source_hip("L") + source_hip("R")) / 2 * LEG_RATIO
+    hips_head = (source_hip("L") + source_hip("R")) / 2 * leg_ratio
     rest_hips = bones["Hips"]
     hips = Matrix.Translation(hips_head) @ world["Hips"].to_matrix().to_4x4()
     for side, letter in (("Left", "R"), ("Right", "L")):
@@ -162,7 +174,7 @@ def _frame(rig, offsets, source):
         source_hip_point = source_hip(letter)
         source_knee = inverse @ source[f"DEF-shin.{letter}"][1]
         source_ankle = inverse @ source[f"DEF-foot.{letter}"][1]
-        ankle = hip + (source_ankle - source_hip_point) * LEG_RATIO
+        ankle = hip + (source_ankle - source_hip_point) * leg_ratio
         knee = _leg(hip, ankle, source_knee - source_hip_point, upper.length, lower.length)
         for name, start, end in ((side + "UpperLeg", hip, knee), (side + "LowerLeg", knee, ankle)):
             aim = world[name] @ Y
@@ -186,7 +198,7 @@ def _basis(rig, world, hips_head):
     return rotations, location
 
 
-def _bake(rig, library, offsets, clip_name, new_name, shift):
+def _bake(rig, library, offsets, clip_name, new_name, shift, leg_ratio):
     start, end = library.play(clip_name)
     frames = round(end - start)
     action = bpy.data.actions.new(new_name)
@@ -199,7 +211,7 @@ def _bake(rig, library, offsets, clip_name, new_name, shift):
             source_frame = start + frame
         else:
             source_frame = start + ((frame / frames + shift) % 1.0) * frames
-        world, hips_head = _frame(rig, offsets, library.sample(source_frame))
+        world, hips_head = _frame(rig, offsets, library.sample(source_frame), leg_ratio)
         rotations, location = _basis(rig, world, hips_head)
         for joint in rig.pose.bones:
             joint.rotation_mode = "QUATERNION"
@@ -224,7 +236,7 @@ def _bake(rig, library, offsets, clip_name, new_name, shift):
     return action
 
 
-def retarget_many(rig, pairs):
+def retarget_many(rig, pairs, profile=PROFILES["Cass"]):
     """Bake several clips with one library import. pairs: [(clip_name, new_name)].
 
     clip_name is a live name from CLIPS (which supplies the Quaternius action and phase
@@ -233,8 +245,8 @@ def retarget_many(rig, pairs):
     with Library() as library:
         offsets = _offsets(rig, library.rest())
         for clip_name, new_name in pairs:
-            source, shift = CLIPS.get(clip_name, (clip_name, 0.0))
-            actions.append(_bake(rig, library, offsets, source, new_name, shift))
+            source, shift = profile.clips.get(clip_name, (clip_name, 0.0))
+            actions.append(_bake(rig, library, offsets, source, new_name, shift, profile.leg_ratio))
     return actions
 
 

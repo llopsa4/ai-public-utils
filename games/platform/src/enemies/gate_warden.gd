@@ -9,7 +9,7 @@ extends Enemy
 ##            be in the air when it lands, or far away.
 ## Every attack glows orange during its windup; each ends in a recovery that is the opening to
 ## strike. Armored: it never flinches. Defeat unlocks wall cling and wall jump (data "unlocks") for
-## the session and it stays down: resting or dying no longer brings it back.
+## good and it stays down: resting or dying no longer brings it back, and the save remembers both.
 
 enum State { DORMANT, APPROACH, WINDUP, LEAP, ACTIVE, RECOVER }
 enum Attack { CLEAVE, LUNGE, SLAM }
@@ -123,7 +123,11 @@ func defeat() -> void:
 		Abilities.grant(data["unlocks"])
 
 
-## Once beaten it stays down; before that, a reset puts it back to sleep at full health.
+func is_boss() -> bool:
+	return true
+
+
+## Once beaten it stays down (also across saves, SaveKeeper); before that, a reset puts it back to sleep at full health.
 func reset() -> void:
 	if defeated:
 		return

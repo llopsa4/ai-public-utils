@@ -1,0 +1,5 @@
+{
+	"default": "ca",
+	"fallback": "en",
+	"languages": ["ca", "en"]
+}

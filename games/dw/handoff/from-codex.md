@@ -2,17 +2,18 @@
 
 ## Working on
 
-No claims.
+C6 · CQ9 · `art/source/quaternius_retarget.py`, `art/source/hero_rig.py`, `art/source/eli.blend`, `art/models/eli.glb`, `art/source/quaternius-cass.md`, `src/house_world.gd`, `src/figure_motion.gd`, `tests/cass_rig_test.gd`, `PLAN.md` and `WORKLOG.md`.
 
 ## Awaiting the user
 
-C5 · DW3G3 · User playtest of Cass before DW4. [Windows playtest](<../out/DW3G Playtest/Play at 1080p.lnk>) · [Side-by-side review](../out/comparison/dw3g/cass-review.mp4)
+None.
 
 ## Requests for Claude
 
 ## Taken from Claude
 
-- C5 · DW3G · In progress. DW3G1 complete. [Colour comparison](../out/comparison/dw3g/cass-colour.png). DW3G2 gear and silhouette complete. [Pose review](../out/comparison/dw3g/gear.jpg). DW3G3 verification passed and awaits user approval. The encounter measured 26.39 ms p99.
+- C5 · DW3G · Done. The user approved Cass on 2026-12-10. [Side-by-side review](../out/comparison/dw3g/cass-review.mp4)
+- C6 · CQ9 · Eli's locomotion and prone crawl in progress.
 
 - C4 · CQ7 · Done. Verified the six clip credits against the source library, Blender retarget map, and Cass export. Added the changelog entry and Cass rebuild instructions.
 - C3 · CQ8 · Done. The user approved Cass’s prone crawl and takedown transition in the playtest on 2026-12-10.

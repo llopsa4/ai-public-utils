@@ -4,9 +4,18 @@ const Sim = preload("res://src/house_sim.gd")
 const STRIDES := {
 	"walk": 1.31, "run": 2.10, "crouch": 1.32, "crawl": 0.78, "shamble": 1.04, "chase": 1.53,
 }
-const CASS_QUATERNIUS_STRIDES := {"walk": 1.47, "run": 5.70, "crouch": 1.46, "crawl": 0.52}
-const CASS_AUTHORED_STRIDES := {"walk": 1.24, "crawl": 0.52}
-const CASS_REPLACED_CLIPS := ["idle", "walk", "run", "crouch_idle", "crouch", "fall"]
+const PROFILES := {
+	"cass": {
+		"live": {"walk": 1.47, "run": 5.70, "crouch": 1.46, "crawl": 0.52},
+		"authored": {"walk": 1.24, "crawl": 0.52},
+		"clips": ["idle", "walk", "run", "crouch_idle", "crouch", "fall"],
+	},
+	"eli": {
+		"live": {"walk": 1.47, "run": 5.70, "crouch": 1.46, "crawl": 0.50},
+		"authored": {},
+		"clips": ["idle", "walk", "run", "crouch_idle", "crouch", "fall", "crawl", "crawl_idle"],
+	},
+}
 const LOOPS := ["idle", "crouch_idle", "crawl_idle", "walk", "run", "crouch", "crawl", "shamble", "chase"]
 # The simulation decides contact. The clip phase where the strike, release or grip shows:
 # throw and attack peak hand reach, bite head lunge, takedown the grip before the pull-down.
@@ -26,17 +35,17 @@ var _speed := 0.0
 var _phase := 0.0
 var _falling := false
 var _stride_overrides: Dictionary = {}
-var _is_cass: bool
-var _use_authored_clips := false
+var _authored_clips: Array = []
 
 
-func _init(animation_player: AnimationPlayer, at: Vector2, is_cass: bool, use_quaternius: bool) -> void:
+func _init(animation_player: AnimationPlayer, at: Vector2, asset: String, use_quaternius: bool) -> void:
 	player = animation_player
 	_last_position = at
-	_is_cass = is_cass
-	if is_cass:
-		_use_authored_clips = not use_quaternius
-		_stride_overrides = CASS_QUATERNIUS_STRIDES if use_quaternius else CASS_AUTHORED_STRIDES
+	if PROFILES.has(asset):
+		var profile: Dictionary = PROFILES[asset]
+		_stride_overrides = profile.live if use_quaternius else profile.authored
+		if not use_quaternius:
+			_authored_clips = profile.clips
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for name in LOOPS:
 		player.get_animation(_animation_name(name)).loop_mode = Animation.LOOP_LINEAR
@@ -69,7 +78,7 @@ func pose(actor: Dictionary, position: Vector2, tick: int, alpha: float, dt: flo
 				_action_tick = actor.gesture_tick
 				var blend := ACTION_BLEND
 				if gesture == "takedown":
-					blend = PRONE_TAKEDOWN_BLEND if _is_cass and _clip in ["crawl", "crawl_idle"] else TAKEDOWN_BLEND
+					blend = PRONE_TAKEDOWN_BLEND if _clip in ["crawl", "crawl_idle"] else TAKEDOWN_BLEND
 				_play(gesture, blend)
 			# Advance the blend while keeping the pose on the simulation clock.
 			var elapsed := minf(dt, clip_time)
@@ -124,7 +133,7 @@ func _play(clip: String, blend: float) -> void:
 
 
 func _animation_name(clip: String) -> String:
-	if _use_authored_clips and clip in CASS_REPLACED_CLIPS:
+	if clip in _authored_clips:
 		return "authored_" + clip
 	return clip
 

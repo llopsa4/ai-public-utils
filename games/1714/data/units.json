@@ -1,0 +1,81 @@
+{
+	"_note": "Defenders and combat (PLAN P8; DESIGN §13). Placeholder numbers, tuned by playing. Sourced (HISTORY.md): the Coronela as guild companies grouped in six battalions (Santíssima Trinitat, Immaculada Concepció, Santa Eulàlia, Sant Sever, Santa Madrona, la Mercè); the tailors' and jar-makers' companies at Portal Nou on 12 Aug; the carpenters' and bowl-makers' companies, about 170 men, at Santa Clara on the night of 13 Aug; regiments Diputació, Barcelona and Santa Eulàlia; cavalry regiments Sant Miquel (cuirassiers) and La Fe. INVENTED here: every squad size and post except the 170 at Santa Clara, the artillery crews as one squad per work, all combat factors, the frontages, the hours the assaults start and end, the sortie guards and the bombardment losses. Fit men not in a squad are the labour gangs: they do the building and repair jobs.",
+	"types": {
+		"coronela": { "quality": 0.6, "fire": 1.0, "melee": 1.0, "sortie": 0.6, "can_sortie": true, "raise_men": 100 },
+		"regular": { "quality": 0.85, "fire": 1.2, "melee": 1.2, "sortie": 1.0, "can_sortie": true },
+		"artillery": { "quality": 0.8, "fire": 10.0, "melee": 0.3, "sortie": 0.0, "can_sortie": false, "powder_per_round": 1.0 },
+		"cavalry": { "quality": 0.85, "fire": 0.3, "melee": 1.0, "sortie": 2.0, "can_sortie": true }
+	},
+	"squads": [
+		{ "id": "cor_sastres", "type": "coronela", "men": 90, "post": "portal_nou" },
+		{ "id": "cor_gerrers", "type": "coronela", "men": 90, "post": "portal_nou" },
+		{ "id": "cor_fusters", "type": "coronela", "men": 85, "post": "santa_clara" },
+		{ "id": "cor_escudellers", "type": "coronela", "men": 85, "post": "santa_clara" },
+		{ "id": "cor_trinitat", "type": "coronela", "men": 300, "post": "curtain" },
+		{ "id": "cor_sant_sever", "type": "coronela", "men": 300, "post": "llevant" },
+		{ "id": "cor_concepcio", "type": "coronela", "men": 300, "post": "reserve" },
+		{ "id": "cor_merce", "type": "coronela", "men": 300, "post": "reserve" },
+		{ "id": "reg_diputacio", "type": "regular", "men": 400, "post": "reserve" },
+		{ "id": "reg_barcelona", "type": "regular", "men": 400, "post": "reserve" },
+		{ "id": "reg_santa_eulalia", "type": "regular", "men": 400, "post": "reserve" },
+		{ "id": "art_llevant", "type": "artillery", "men": 40, "post": "llevant" },
+		{ "id": "art_santa_clara", "type": "artillery", "men": 40, "post": "santa_clara" },
+		{ "id": "art_curtain", "type": "artillery", "men": 40, "post": "curtain" },
+		{ "id": "art_portal_nou", "type": "artillery", "men": 40, "post": "portal_nou" },
+		{ "id": "cav_sant_miquel", "type": "cavalry", "men": 250, "post": "reserve" },
+		{ "id": "cav_la_fe", "type": "cavalry", "men": 300, "post": "reserve" }
+	],
+	"sector_x": { "llevant": -490, "santa_clara": -190, "curtain": 0, "portal_nou": 190 },
+	"cohesion": {
+		"max": 100,
+		"rout_below": 20,
+		"sortie_min": 50,
+		"recover_reserve": 10,
+		"recover_posted": 4,
+		"per_loss_frac": 120,
+		"raised_start": 60
+	},
+	"bombardment": { "loss_frac": 0.004, "cohesion": 2 },
+	"mine": { "loss_frac": 0.1, "cohesion": 20 },
+	"combat": {
+		"round_minutes": 10,
+		"move_rounds": 2,
+		"approach_rounds_standing": 6,
+		"approach_rounds_breached": 3,
+		"fire_kill": 0.25,
+		"melee_kill": 0.1,
+		"return_fire": 0.1,
+		"attacker_quality": 0.8,
+		"attacker_fire": 0.5,
+		"attacker_melee": 1.0,
+		"frontage_standing": 150,
+		"frontage_breached": 400,
+		"defender_frontage": 800,
+		"bonus_standing": 3.0,
+		"bonus_breached": 1.5,
+		"bonus_held": 1.3,
+		"inner_bonus": 0.15,
+		"inner_bonus_max": 0.6,
+		"night_fire": 0.6,
+		"attacker_per_loss": 100,
+		"attacker_break_below": 25,
+		"reserve_feed": 150,
+		"powder_per_100_men": 0.2,
+		"no_powder_fire": 0.2
+	},
+	"assaults": {
+		"assault_12_aug": { "start_hour": 4, "hours": 12, "victory_event": "assault_repelled" },
+		"santa_clara_battle": { "start_hour": 22, "hours": 10, "victory_event": "santa_clara_victory" }
+	},
+	"sortie": {
+		"guard": { "first": 600, "second": 1200, "third": 2500 },
+		"reach": { "first": 0.6, "second": 0.8, "third": 1.0 },
+		"days_per_ratio": 2.0,
+		"max_days": 4.0,
+		"loss_frac": 0.08,
+		"enemy_loss_frac": 0.05,
+		"powder": 5,
+		"cohesion_won": 5,
+		"cohesion_lost": 15
+	}
+}

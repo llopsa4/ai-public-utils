@@ -24,10 +24,18 @@ godot --headless --path . --script res://tests/smoke_test.gd
 godot --headless --path . --script res://tests/camera_test.gd
 godot --headless --path . --script res://tests/player_test.gd
 godot --headless --path . --script res://tests/combat_test.gd
+godot --headless --path . --script res://tests/controls_test.gd
 godot --headless --path . --script res://tests/enemies_test.gd
 godot --headless --path . --script res://tests/world_test.gd
 godot --headless --path . --script res://tests/warden_test.gd
 godot --headless --path . --script res://tests/wall_jump_test.gd
+godot --headless --path . --script res://tests/slice_test.gd
+godot --headless --path . --script res://tests/save_test.gd
+godot --headless --path . --script res://tests/map_test.gd
+godot --path . -- --slot 1                 # play saving to slot 1 (2, 3); no --slot = no saving
+godot --path . res://src/main.tscn          # the old test room instead of the slice
+out/Platform.exe --resolution 1280x720 -- --measure   # frame times to %APPDATA%/Platform/frame_times.txt
+out/Platform.exe --fullscreen -- --measure
 New-Item -ItemType Directory -Force out
 godot --headless --path . --export-release "Windows Desktop" "out/Platform.exe"
 ```

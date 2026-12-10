@@ -63,15 +63,44 @@ func _physics_process(_delta: float) -> void:
 
 ## Full health, respawn point here, enemies back.
 func rest_at(shrine: Shrine) -> void:
-	active_shrine = shrine
-	respawn_point = shrine.respawn_point()
-	for s: Shrine in _shrines:
-		s.set_lit(s == shrine)
+	_make_active(shrine)
 	_hero.restore()
 	_hero.last_safe = _hero.position
 	_reset_enemies()
 	_display.show_message("Rested")
 	rested.emit(shrine)
+
+
+## A loaded game continues at its last shrine: respawn point and lit orb, without the rest itself.
+func continue_at(shrine: Shrine) -> void:
+	_make_active(shrine)
+	_hero.position = respawn_point
+	_hero.last_safe = _hero.position
+
+
+func shrine_by_id(id: String) -> Shrine:
+	for s: Shrine in _shrines:
+		if s.id == id:
+			return s
+	return null
+
+
+## Puts Remains in the world (a death, or a loaded game); replaces any old pile.
+func place_remains(centre: Vector2, amount: int) -> void:
+	if remains != null:
+		remains.queue_free()
+		remains = null
+	if amount <= 0:
+		return
+	remains = Remains.new(centre, amount, _remains_size)
+	add_child(remains)
+
+
+func _make_active(shrine: Shrine) -> void:
+	active_shrine = shrine
+	respawn_point = shrine.respawn_point()
+	for s: Shrine in _shrines:
+		s.set_lit(s == shrine)
 
 
 ## Currency amount lying in the world as Remains, 0 if none.
@@ -107,12 +136,8 @@ func _on_slain(enemy: Enemy) -> void:
 func _on_hero_died() -> void:
 	var fell_at := _hero.center()
 	var amount := wallet.take_all()
-	if remains != null:
-		remains.queue_free()
-		remains = null
+	place_remains(_floor_under(fell_at), amount)
 	if amount > 0:
-		remains = Remains.new(_floor_under(fell_at), amount, _remains_size)
-		add_child(remains)
 		remains_dropped.emit(amount)
 	_hero.respawn(respawn_point)
 	_reset_enemies()

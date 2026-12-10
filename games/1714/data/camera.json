@@ -1,5 +1,5 @@
 {
-  "_note": "Isometric camera (PLAN P3). Orthographic; size is the visible height in metres. Presets are candidate angles for the user to choose by playing (DESIGN Deferred); Tab cycles them. pitch is degrees above the ground, yaw is degrees of turn from looking straight out at the Besòs.",
+  "_note": "Isometric camera (PLAN P3). Orthographic; size is the visible height in metres. The angle was chosen by the user on 2026-12-10 (DESIGN §4). pitch is degrees above the ground, yaw is degrees of turn from looking straight out at the Besòs.",
   "start_focus": [-40, 140],
   "start_size": 520,
   "min_size": 40,
@@ -9,11 +9,7 @@
   "pan_speed": 0.8,
   "edge_scroll": true,
   "edge_scroll_px": 6,
-  "hint": "Tab: next angle",
   "presets": [
-    { "name": "A  classic isometric (pitch 35°, yaw 45°)", "pitch": 35.264, "yaw": 45 },
-    { "name": "B  facing the Besòs (pitch 35°, yaw 0°)", "pitch": 35.264, "yaw": 0 },
-    { "name": "C  higher (pitch 50°, yaw 30°)", "pitch": 50, "yaw": 30 },
-    { "name": "D  lower (pitch 28°, yaw 20°)", "pitch": 28, "yaw": 20 }
+    { "name": "classic isometric", "pitch": 35.264, "yaw": 45 }
   ]
 }

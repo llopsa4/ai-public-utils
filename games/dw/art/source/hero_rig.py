@@ -13,8 +13,8 @@ HIPS = Vector((0, 0, 0.96))
 THIGH = 0.431
 SHIN = 0.421
 ANKLE = HIPS.z - THIGH - SHIN
-CASS_PRONE_DURATION = 0.63
-CASS_PRONE_STRIDE = 0.52
+PRONE_DURATION = 0.63
+PRONE_STRIDES = {"Cass": 0.52, "Eli": 0.50}
 PROFILES = {
     "Cass": ((0.085, 0.132, 0.112), (0.145, 0.147, 0.080), (0.51, 0.315, 0.211), (0.145, 0.052, 0.028), 1.0, 1.0),
     "Eli": ((0.155, 0.241, 0.326), (0.065, 0.097, 0.142), (0.56, 0.367, 0.251), (0.169, 0.105, 0.059), 0.91, 1.035),
@@ -554,13 +554,14 @@ class Figure:
 
         # Pull back at travel speed, then lift the hand and reach forward again.
         contact = .64
-        span = CASS_PRONE_STRIDE * contact
+        stride = PRONE_STRIDES[self.role]
+        span = stride * contact
         for index, side in enumerate(("Left", "Right")):
             sign = 2 * index - 1
             cycle = (ratio + .5 * index) % 1
             reach, wrist_lift = .035 * sign, 0
             if moving and cycle < contact:
-                reach = cycle * CASS_PRONE_STRIDE - span * .5
+                reach = cycle * stride - span * .5
             elif moving:
                 t = (cycle - contact) / (1 - contact)
                 reach = (.5 - t*t*(3 - 2*t)) * span
@@ -663,10 +664,10 @@ class Figure:
                  "takedown": 1, "throw": .76, "bite": .66, "attack": .6,
                  "pivot_left": .31, "pivot_right": .31}
         clips.update({key: value[0] for key, value in GAITS.items()})
-        if self.role == "Cass":
+        if self.role in PRONE_STRIDES:
             clips["authored_crawl"] = clips["crawl"]
             clips["authored_crawl_idle"] = clips["crawl_idle"]
-            clips["crawl"] = CASS_PRONE_DURATION
+            clips["crawl"] = PRONE_DURATION
         action_data = self.rig.animation_data
         for name, duration in clips.items():
             action = bpy.data.actions.new(name)
@@ -678,7 +679,7 @@ class Figure:
                     joint.rotation_mode = "QUATERNION"
                     joint.rotation_quaternion = Quaternion()
                 ratio = frame / frames
-                if self.role == "Cass" and name in ("crawl", "crawl_idle"):
+                if self.role in PRONE_STRIDES and name in ("crawl", "crawl_idle"):
                     self._prone(ratio, name == "crawl")
                 elif name in ("authored_crawl", "authored_crawl_idle"):
                     self._crawl(ratio if name == "authored_crawl" else None)
@@ -700,18 +701,19 @@ class Figure:
             strip = track.strips.new(name, 0, action)
             strip.action_slot = slot
             track.mute = True
-        if self.role == "Cass":
-            self._quaternius_clips()
+        from quaternius_retarget import PROFILES as motion_profiles
+        if self.role in motion_profiles:
+            self._quaternius_clips(motion_profiles[self.role])
         for joint in self.rig.pose.bones:
             joint.location = (0, 0, 0)
             joint.rotation_quaternion = Quaternion()
 
-    def _quaternius_clips(self):
-        """Cass only: keep the authored locomotion as authored_*, add CC0 Quaternius clips under the live names."""
-        from quaternius_retarget import CLIPS, retarget_many
+    def _quaternius_clips(self, profile):
+        """Retain the authored alternatives before baking the live set."""
+        from quaternius_retarget import retarget_many
         data = self.rig.animation_data
-        for name in CLIPS:
+        for name in profile.clips:
             bpy.data.actions[name].name = "authored_" + name
             data.nla_tracks[name].name = "authored_" + name
             data.nla_tracks["authored_" + name].strips[0].name = "authored_" + name
-        retarget_many(self.rig, [(name, name) for name in CLIPS])
+        retarget_many(self.rig, [(name, name) for name in profile.clips], profile)

@@ -1,0 +1,56 @@
+{
+	"_note": "Placeholder numbers (PLAN P6; DESIGN 'Deferred': tuned by playing). Metres and a 5 m grid. Sourced (HISTORY.md): Santa Clara was built 'with little stone and too much earth' (so it starts weaker); Villarroel's traverse behind the Bretxa Reial from 14 Jul 1714 (zig-zag bank crowned by a trench). INVENTED here: the barricade and retrenchment pieces, the stone-facing and countermine upgrade levels, all costs and hit points. Labour is fit men committed to a job: reserved while it runs, returned when it ends, never spent. Palisades and the bronze battery with magazine (DESIGN 11) come with P8.",
+	"grid": { "cell": 5, "zone_x": [-600, 480], "zone_z": [-150, -20] },
+	"demolish_refund": 0.5,
+	"works": [
+		{ "id": "llevant", "type": "bastion", "start_hp_frac": 0.85 },
+		{ "id": "santa_clara", "type": "bastion", "start_hp_frac": 0.7 },
+		{ "id": "curtain", "type": "curtain", "start_hp_frac": 0.8 },
+		{ "id": "portal_nou", "type": "bastion", "start_hp_frac": 0.85 }
+	],
+	"types": {
+		"bastion": {
+			"kind": "work",
+			"repair": { "cost_per_hp": 0.25, "hp_per_day": 60, "labour": 80 },
+			"levels": [
+				{ "max_hp": 1000 },
+				{ "max_hp": 1500, "cost": { "materials": 400 }, "labour": 150, "days": 8 },
+				{ "max_hp": 1500, "cost": { "materials": 250 }, "labour": 100, "days": 6, "flags": ["countermine"] }
+			]
+		},
+		"curtain": {
+			"kind": "work",
+			"repair": { "cost_per_hp": 0.25, "hp_per_day": 60, "labour": 80 },
+			"levels": [
+				{ "max_hp": 1200 },
+				{ "max_hp": 1800, "cost": { "materials": 500 }, "labour": 150, "days": 10 },
+				{ "max_hp": 1800, "cost": { "materials": 300 }, "labour": 100, "days": 6, "flags": ["countermine"] }
+			]
+		},
+		"barricade": {
+			"kind": "inner",
+			"size": [1, 1],
+			"repair": { "cost_per_hp": 0.1, "hp_per_day": 50, "labour": 10 },
+			"levels": [
+				{ "max_hp": 150, "cost": { "materials": 10 }, "labour": 10, "days": 1 }
+			]
+		},
+		"retrenchment": {
+			"kind": "inner",
+			"size": [3, 1],
+			"repair": { "cost_per_hp": 0.15, "hp_per_day": 50, "labour": 20 },
+			"levels": [
+				{ "max_hp": 300, "cost": { "materials": 40 }, "labour": 30, "days": 2 }
+			]
+		},
+		"traverse": {
+			"kind": "inner",
+			"size": [4, 1],
+			"repair": { "cost_per_hp": 0.15, "hp_per_day": 50, "labour": 30 },
+			"levels": [
+				{ "max_hp": 400, "cost": { "materials": 60 }, "labour": 40, "days": 3 },
+				{ "max_hp": 650, "cost": { "materials": 40 }, "labour": 30, "days": 2 }
+			]
+		}
+	}
+}

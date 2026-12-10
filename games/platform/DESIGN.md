@@ -34,7 +34,8 @@ them. Sections are referenced as `§n` from [PLAN.md](PLAN.md).
 - One hand-built, interconnected world (not procedurally generated).
 - Abilities, once unlocked, are permanent and open new paths through the world.
 - Death returns the hero to the last shrine and drops the currency they carried; reaching the spot
-  where they died recovers it.
+  where they died recovers it. Dying a second time before recovering it loses the old pile.
+- Resting at a shrine or dying brings the ordinary enemies back; a defeated boss stays down.
 - RPG layer: character levels or stats, plus a gear build.
 - Roguelike flavour: random relic or upgrade choices offered at shrines.
 
@@ -56,6 +57,9 @@ them. Sections are referenced as `§n` from [PLAN.md](PLAN.md).
   3. Double jump.
   4. Spell / sub-weapon slot (§6).
   5. A late breaker ability, such as a ground slam that smashes cracked floors.
+- Wall cling: hold toward a wall while falling to slide down slowly; it restores the air dodge.
+  Wall jump: jump off the wall, up and away from it.
+- Unlocks are kept in the save slot (§13).
 
 ## §8 Weapons
 
@@ -102,7 +106,38 @@ them. Sections are referenced as `§n` from [PLAN.md](PLAN.md).
   - Shield sentinel: blocks from the front; beaten from behind or from above.
 - Hazard: iron spike pits. Contact costs health and returns the hero to the last safe ledge.
 - Miniboss: the Gate Warden, an armored knight with a three-attack pattern; defeating it unlocks
-  wall cling and wall jump (§7, §11).
+  wall cling and wall jump (§7, §11). It wakes when the hero comes near, never flinches and cycles,
+  in a fixed order, each attack telegraphed and followed by an opening:
+  - Cleave: a low, wide sweep in front; jump over it or dodge back.
+  - Lunge: a long forward thrust; jump over it or dodge through.
+  - Slam: leaps to the hero and sends a shockwave along the floor; be in the air when it lands.
+
+## §13 Front end and saving
+
+Settled 2026-12-10 (phase 1 grilling).
+
+- **Saving:** autosave when resting at a shrine, gaining an unlock, defeating a boss and on quit
+  (including quit to title). No manual save. Continuing starts at the last shrine rested at, with
+  full health.
+- **A save holds:** unlocked abilities, defeated bosses, the last shrine rested at, carried
+  currency, the dropped remains (place and amount), the map rooms revealed and play time (counted
+  only while playing, not paused). Not saved: ordinary enemies, health, the hero's exact position.
+  RPG stats and relics join the save when they are designed.
+- **Slots:** three. Each shows the area, play time and currency, or "New game" when empty; a used
+  slot can be deleted after a confirmation.
+- **Main menu:** title over a dark, foggy view of the outskirts; Start (opens the slots), Settings,
+  Quit. No credits screen yet.
+- **Pause** (Esc, pad Start) stops the game: Resume, Map, Settings, Quit to title (autosaves first).
+- **Settings,** saved in their own file apart from the slots:
+  - Video: fullscreen or windowed, resolution (at least 1280×720 and 1920×1080), vsync.
+  - Audio: master, music and effects volume (placeholders until there is sound).
+  - Controls: rebind keyboard keys and gamepad buttons; reset to defaults.
+  - Gameplay: screen shake on/off (takes effect once there is shake), hitstop on/off.
+- **Map:** rooms are revealed by entering them; drawn as room rectangles with doors, the hero's
+  position, the shrine, bosses and the dropped remains. Opened from pause or with Tab / pad Back.
+- **Menu look:** text-only menus in a free (OFL) dark-fantasy serif font such as Cinzel or EB
+  Garamond, pale text on dark translucent panels, one accent colour for the selection. No painted
+  frames or icons yet.
 
 ## Deferred
 
@@ -110,4 +145,4 @@ Settled in P1 (2026-12-10) except these, which wait for later phases:
 
 - Story beyond the hero's premise (§9), later areas, their enemies and bosses.
 - Relic list, stat and level-up numbers, currency name, weapon upgrade values.
-- Map and menu screens, saving.
+- Credits screen; painted menu art; sound and music.

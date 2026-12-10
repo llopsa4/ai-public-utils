@@ -110,12 +110,27 @@ func blocks(_direction: Vector2, _origin: Vector2) -> bool:
 
 
 func defeat() -> void:
+	set_down()
+	slain.emit(self)
+
+
+## Out of the fight without paying or unlocking anything (a saved boss loading as beaten).
+func set_down() -> void:
 	defeated = true
 	remove_from_group(Combat.TARGETS)
 	remove_from_group(Combat.HAZARDS)
 	visible = false
 	process_mode = Node.PROCESS_MODE_DISABLED
-	slain.emit(self)
+
+
+## Bosses stay down once beaten and their defeat is saved.
+func is_boss() -> bool:
+	return false
+
+
+## Name of this enemy in a save: the placement's "id", else its type.
+func save_id() -> String:
+	return str(data.get("id", kind))
 
 
 ## Back to the spawn with full health (shrine rest or the hero dying).

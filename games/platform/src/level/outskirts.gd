@@ -1,0 +1,85 @@
+class_name Outskirts
+extends TestRoom
+## The castle outskirts slice (DESIGN §11, §12), built from data/levels/outskirts.json with the same
+## grey-box builder as the test room. The world is one continuous space split into named rooms; the
+## camera keeps to the room the hero is in (RoomCamera). Lighting per DESIGN §10: a dark, muted
+## night with depth fog, a cool moon, layered castle silhouettes behind the play plane and a warm
+## glow at the shrine.
+
+const LEVEL_PATH := "res://data/levels/outskirts.json"
+
+## Camera rooms: name and rectangle on the play plane.
+var rooms: Array[Dictionary] = []
+
+var _lighting: Dictionary
+
+
+func _init() -> void:
+	data_path = LEVEL_PATH
+	var data := load_data()
+	_lighting = data["lighting"]
+	box_color = _color(_lighting["box"])
+	for r: Dictionary in data["rooms"]:
+		rooms.append({"name": r["name"], "rect": Rect2(r["x"], r["y"], r["w"], r["h"])})
+
+
+func _ready() -> void:
+	super()
+	_build_environment()
+	_build_backdrop(load_data().get("backdrop", []))
+	for s: Shrine in shrines:
+		var glow := OmniLight3D.new()
+		glow.light_color = _color(_lighting["shrine_light"])
+		glow.omni_range = _lighting["shrine_light_range"]
+		glow.light_energy = 1.4
+		glow.position = Vector3(s.position.x, s.position.y + 1.0, 1.2)
+		add_child(glow)
+
+
+## The room containing `point`, or {} when none does.
+func room_at(point: Vector2) -> Dictionary:
+	for r: Dictionary in rooms:
+		if (r["rect"] as Rect2).has_point(point):
+			return r
+	return {}
+
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = _color(_lighting["background"])
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = _color(_lighting["ambient"])
+	env.ambient_light_energy = _lighting["ambient_energy"]
+	env.fog_enabled = true
+	env.fog_light_color = _color(_lighting["fog"])
+	env.fog_density = _lighting["fog_density"]
+	var world := WorldEnvironment.new()
+	world.environment = env
+	add_child(world)
+	var moon := DirectionalLight3D.new()
+	moon.name = "Moon"
+	moon.light_color = _color(_lighting["moon"])
+	moon.light_energy = _lighting["moon_energy"]
+	moon.rotation_degrees = Vector3(-35.0, -30.0, 0.0)
+	add_child(moon)
+
+
+## Flat silhouettes of ramparts and towers behind the play plane; the fog fades the far layer.
+func _build_backdrop(layers: Array) -> void:
+	for layer: Dictionary in layers:
+		var material := StandardMaterial3D.new()
+		material.albedo_color = _color(layer["color"])
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		for p: Array in layer["pieces"]:
+			var mesh := MeshInstance3D.new()
+			var b := BoxMesh.new()
+			b.size = Vector3(float(p[1]) - float(p[0]), float(p[3]) - float(p[2]), 1.0)
+			b.material = material
+			mesh.mesh = b
+			mesh.position = Vector3((float(p[0]) + float(p[1])) * 0.5, (float(p[2]) + float(p[3])) * 0.5, layer["z"])
+			add_child(mesh)
+
+
+static func _color(c: Array) -> Color:
+	return Color(c[0], c[1], c[2])

@@ -76,10 +76,10 @@ func _verify() -> void:
 	var stand_height := _bone_at(player, skeleton, prefix + "idle", hips, 0.3).y
 	var crouch_height := _bone_at(player, skeleton, prefix + "crouch_idle", hips, 0.3).y
 	_check(stand_height - crouch_height > 0.24, "crouch visibly lowers Cass's center of mass")
-	_verify_prone(player, skeleton, hips, crouch_height)
+	_verify_prone(player, skeleton, hips, crouch_height, 0.52)
 
 
-func _verify_prone(player: AnimationPlayer, skeleton: Skeleton3D, hips: int, crouch_height: float) -> void:
+func _verify_prone(player: AnimationPlayer, skeleton: Skeleton3D, hips: int, crouch_height: float, stride: float) -> void:
 	var chest := skeleton.find_bone("Chest")
 	var head := skeleton.find_bone("Head")
 	var hand := skeleton.find_bone("LeftHand")
@@ -92,14 +92,14 @@ func _verify_prone(player: AnimationPlayer, skeleton: Skeleton3D, hips: int, cro
 				clip + " keeps the pelvis near the ground and well below crouch")
 			_check(torso.y > 0.10 and torso.y < 0.20 and torso.z - pelvis.z > 0.27,
 				clip + " keeps the torso low and horizontal")
-			_check(neck.y > torso.y and neck.z > torso.z, clip + " keeps Cass's head raised and forward")
+			_check(neck.y > torso.y and neck.z > torso.z, clip + " keeps the head raised and forward")
 	var first := _bone_at(player, skeleton, "crawl", hand, 0.08)
 	var last := _bone_at(player, skeleton, "crawl", hand, 0.58)
 	var recovered := _bone_at(player, skeleton, "crawl", hand, 0.82)
 	_check(first.y > 0.03 and first.y < 0.08 and absf(first.y - last.y) < 0.015,
 		"prone crawl keeps the pulling wrist close to the ground")
-	_check(first.distance_to(last + Vector3(0, 0, 0.52 * 0.5)) < 0.025,
-		"the pulling hand anchors against Cass's crawl stride")
+	_check(first.distance_to(last + Vector3(0, 0, stride * 0.5)) < 0.025,
+		"the pulling hand anchors against the crawl stride")
 	_check(recovered.y > first.y + 0.05, "the wrist lifts between pulls")
 
 
@@ -119,14 +119,46 @@ func _verify_cast() -> void:
 			continue
 		var foot := skeleton.find_bone("LeftFoot")
 		if is_scout:
-			_check_plant(player, skeleton, foot, "walk", 1.31, 0.08, 0.52)
-			_check_plant(player, skeleton, foot, "run", 2.10, 0.08, 0.34)
+			_verify_eli(player, skeleton, foot)
 		else:
 			_check_plant(player, skeleton, foot, "shamble", 1.04, 0.08, 0.65)
 			var hips := skeleton.find_bone("Hips")
 			var down := _bone_at(player, skeleton, "fall", hips, 1.0)
 			var settled := _bone_at(player, skeleton, "fall", hips, 0.95)
 			_check(down.y < 0.17 and down.distance_to(settled) < 0.02, "zombie fall settles near the ground")
+
+
+func _verify_eli(player: AnimationPlayer, skeleton: Skeleton3D, foot: int) -> void:
+	for clip in ["idle", "walk", "run", "crouch_idle", "crouch", "crawl_idle", "crawl", "fall"]:
+		_check(player.has_animation(clip) and player.has_animation("authored_" + clip), "Eli imports both versions of " + clip)
+	if not failures.is_empty():
+		return
+	_check_plant(player, skeleton, foot, "walk", 1.47, 0.08, 0.25)
+	_check_plant(player, skeleton, foot, "run", 5.70, 0.65, 0.75, 0.07)
+	_check_plant(player, skeleton, foot, "crouch", 1.46, 0.08, 0.25)
+	_check_plant(player, skeleton, foot, "authored_walk", 1.31, 0.08, 0.52)
+	_check_plant(player, skeleton, foot, "authored_run", 2.10, 0.08, 0.34)
+	var hips := skeleton.find_bone("Hips")
+	var crouch := _bone_at(player, skeleton, "crouch_idle", hips, 0.3).y
+	_verify_prone(player, skeleton, hips, crouch, 0.50)
+	for live in [true, false]:
+		var eli: Dictionary = scene.sim.actors.scout.duplicate(true)
+		var motion := World.FigureMotion.new(player, eli.p, "eli", live)
+		var prefix := "" if live else "authored_"
+		_check(player.assigned_animation == prefix + "idle", "Eli starts in " + prefix + "idle")
+		for gait: String in ["walk", "run", "crouch", "crawl"]:
+			eli.stance = "walk" if gait == "run" else gait
+			var speed: float = scene.sim.characters.scout.speed[gait]
+			eli.p += Vector2.RIGHT * speed * Sim.STEP
+			motion.pose(eli, eli.p, 1, 0.0, Sim.STEP)
+			_check(player.assigned_animation == prefix + gait, "Eli selects " + prefix + gait)
+			for tick in range(2, 7):
+				motion.pose(eli, eli.p, tick, 0.0, Sim.STEP)
+			var idle := "idle" if gait in ["walk", "run"] else gait + "_idle"
+			_check(player.assigned_animation == prefix + idle, "Eli stops in " + prefix + idle)
+		eli.hp = 0
+		motion.pose(eli, eli.p, 7, 0.0, Sim.STEP)
+		_check(player.assigned_animation == prefix + "fall", "Eli selects " + prefix + "fall")
 
 
 func _check_plant(player: AnimationPlayer, skeleton: Skeleton3D, foot: int, clip: String,

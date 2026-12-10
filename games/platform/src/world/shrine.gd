@@ -6,6 +6,8 @@ extends Node3D
 
 const GROUP := "shrine"
 
+## Name in a save: the placement's "id", else "shrine_<n>" by order in the level data.
+var id := ""
 var base: Vector2
 var size := Vector2(1.0, 2.4)
 var reach := 1.4
@@ -14,7 +16,8 @@ var _orb_material: StandardMaterial3D
 var _lit := false
 
 
-func _init(floor_point: Vector2, config: Dictionary) -> void:
+func _init(floor_point: Vector2, config: Dictionary, shrine_id: String = "") -> void:
+	id = shrine_id
 	base = floor_point
 	size = Vector2(config["size"][0], config["size"][1])
 	reach = float(config["reach"])
