@@ -15,7 +15,12 @@
     "art:validate": "node scripts/art/validate.mjs",
     "art:standins": "node scripts/art/standins.mjs",
     "art:pack": "node scripts/art/pack.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "godot:sync": "node scripts/parity/sync.mjs",
+    "godot:check": "node scripts/parity/sync.mjs --check",
+    "godot:golden": "node --import tsx scripts/parity/record.ts",
+    "godot:fixtures": "node --import tsx scripts/parity/render-ref.ts && node --import tsx scripts/parity/stores-ref.ts godot/tests/fixtures/render-stores.txt",
+    "godot:test": "node scripts/parity/godot-test.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"

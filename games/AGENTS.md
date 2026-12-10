@@ -12,9 +12,13 @@ rules; nothing in one game's guides applies to another.
 | Kota (`kota/`) | [kota/AGENTS.md](kota/AGENTS.md) | Brotato-style 2D top-down arena survivor for smartphones and tablets about Dakota culture (Lakota and Nakota later); Codex + Claude |
 | Survival (`survival/`) | [survival/AGENTS.md](survival/AGENTS.md) | desktop Stronghold-style camp-management game about a fictional Dakota camp; Codex + Claude |
 | Dead Woods (`zombie/`) | [zombie/AGENTS.md](zombie/AGENTS.md) | desktop isometric zombie survival: camp hub + Commandos-style stealth missions; Codex + Claude |
+| Dead Woods 3D (`dw/`) | [dw/AGENTS.md](dw/AGENTS.md) | standalone Godot and Blender remake for Windows; Codex + Claude |
 | Last Perimeter (`rts/`) | [rts/AGENTS.md](rts/AGENTS.md) | desktop north-up zombie-survival RTS with high-angle buildings; independent of Dead Woods; Codex + Claude |
 | FFCardGame (`FFCardGame/`) | its private, gitignored `AGENTS.md` | card-combat subgame serving Adventure |
 | Turtle Tactics (`turtle-tactics/`) | [turtle-tactics/AGENTS.md](turtle-tactics/AGENTS.md) | top-down turn-based squad tactics with original turtle ninjas, allies and a canal-boathouse hideout; Codex + Claude |
+| Platform (`platform/`) | [platform/AGENTS.md](platform/AGENTS.md) | 3D side-view platformer for Windows (Godot, Blender, Quaternius); Codex + Claude |
+| 1714 (`1714/`) | [1714/AGENTS.md](1714/AGENTS.md) | isometric realistic base-defense game for Windows about the 1714 war in Catalonia (Godot, Blender); Codex + Claude |
+| Odiyan (`odiyan/`) | [odiyan/AGENTS.md](odiyan/AGENTS.md) | 3D tactical espionage game for Windows (Godot, Blender, Quaternius); Codex + Claude |
 
 **Target hardware:** the desktop games are developed and played on one low-power laptop (Intel
 i7-8550U, integrated UHD 620, 24 GB RAM). Read [HARDWARE.md](HARDWARE.md) for the specs and the

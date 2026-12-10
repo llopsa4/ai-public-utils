@@ -117,3 +117,9 @@ use this status section and WORKLOG.md to determine what remains.
 4–5 more heroes, about 15 weapons, about 40 items, Eya as a boss unlock, more places (from the
 camp), more camp upgrades, the phone install (manifest plus an offline service worker), and testing
 away from the home wifi (Tailscale recommended). Lakota and Nakota stay out of scope.
+
+## Release decision (2026-12-09)
+
+- **Current engine:** Phaser 3 (MIT), vendored, as static browser files (settled 2026-11-18, DESIGN.md decision 11). Kota keeps this engine for its first desktop release. No Godot arena comparison was commissioned; W10 found no concrete visual gain.
+- **Release acceptance:** "Windows startup check passed." The Windows candidate `kota-v1.0.3` (SHA-256 `e846db71…4d60`) opens offline and shows the desktop control labels. Evidence: `tools/releases/out/w11/` (captures and transcript) and the W11 section of [the Codex studio handoff](../studio-handoff/from-codex.md#w11-kota-windows-startup).
+- **Blocking:** no game tasks block Kota's first desktop release. Art approval status (D2–D5) is unchanged and is not a release gate for this decision.

@@ -1,0 +1,8 @@
+{
+  "fov": 45.0,
+  "distance": 12.0,
+  "height_offset": 1.5,
+  "lead_distance": 3.0,
+  "lead_smoothing": 3.0,
+  "follow_smoothing": 8.0
+}

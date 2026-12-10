@@ -4,6 +4,10 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
 ## Working on
+- **MS1 · Mara side-view profile brief, complete (2026-12-09).** User chose **slight three-quarter**
+  (feet and legs in profile, torso about 25° toward the viewer, as `master.png`). Prompt written to
+  `art/inbox/mara-side-view/r1/PROMPTS.md`; no generation, runtime edits or installation. Next: MS2
+  (Codex). Claims released.
 - **Taken over from Codex: C7 gallery r2 installation, complete (2026-11-17)** while Codex is paused
   (mode in WORKLOG.md). Codex's claim in its own file is stale; Codex reconciles it on return.
   Claude did the mirrored wiring (stairhead (102,286), user decision), outlines, manifest/status,

@@ -1,0 +1,45 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/map/front_map.gd" id="1_map"]
+[ext_resource type="Script" path="res://src/camera/iso_camera.gd" id="2_cam"]
+
+[sub_resource type="Environment" id="Env_1"]
+background_mode = 1
+background_color = Color(0.62, 0.66, 0.70, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.70, 0.74, 0.80, 1)
+ambient_light_energy = 0.3
+tonemap_mode = 3
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_1")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.866025, 0.383022, -0.321394, 0, 0.642788, 0.766044, 0.5, 0.663414, -0.556670, 0, 100, 0)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 0.8
+shadow_enabled = true
+directional_shadow_max_distance = 1500.0
+
+[node name="FrontMap" type="Node3D" parent="."]
+script = ExtResource("1_map")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+script = ExtResource("2_cam")
+map_path = NodePath("../FrontMap")
+sun_path = NodePath("../Sun")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="AngleLabel" type="Label" parent="Hud"]
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 900.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+
+[connection signal="preset_changed" from="Camera3D" to="Hud/AngleLabel" method="set_text"]

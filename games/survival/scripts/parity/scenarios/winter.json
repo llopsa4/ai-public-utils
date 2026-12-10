@@ -1,0 +1,22 @@
+{
+  "season": "winter",
+  "zoom": 1,
+  "add": [
+    { "type": "tipi", "x": 41, "y": 50, "built": 0.2 },
+    { "type": "tipi", "x": 44, "y": 51, "built": 0.5 },
+    { "type": "tipi", "x": 47, "y": 52, "built": 0.8 },
+    { "type": "gathering_spot", "x": 50, "y": 51 },
+    { "type": "drying_rack", "x": 53, "y": 50 },
+    { "type": "fire_pit", "x": 44, "y": 45 },
+    { "type": "hunting_lodge", "x": 54, "y": 43 },
+    { "type": "spirit_lodge", "x": 40, "y": 41 },
+    { "type": "trap", "x": 56, "y": 47 },
+    { "type": "barricade", "x": 40, "y": 54 },
+    { "type": "barricade", "x": 41, "y": 54 },
+    { "type": "barricade", "x": 42, "y": 54 },
+    { "type": "barricade", "x": 43, "y": 54 },
+    { "type": "barricade", "x": 44, "y": 54 },
+    { "type": "barricade", "x": 44, "y": 55 },
+    { "type": "barricade", "x": 44, "y": 56, "built": 0.5 }
+  ]
+}

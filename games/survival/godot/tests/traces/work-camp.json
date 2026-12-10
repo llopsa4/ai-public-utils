@@ -1,0 +1,70 @@
+{
+  "mode": "work", "seed": 1, "ticks": 4200,
+  "setup": {
+    "store": { "food": 300, "wood": 200, "hides": 40 },
+    "upgrades": ["healers", "scouts", "warriors", "builders", "barricades"],
+    "buildings": [
+      { "type": "healers_lodge", "x": 54, "y": 43 },
+      { "type": "scouts_lodge", "x": 40, "y": 40 },
+      { "type": "horse_corral", "x": 54, "y": 52 },
+      { "type": "lancers_lodge", "x": 42, "y": 53 },
+      { "type": "drying_rack", "x": 44, "y": 51 }
+    ]
+  },
+  "orders": [
+    { "tick": 0, "orders": [
+      { "type": "assign", "ids": [1, 2, 3], "job": "chop", "tile": [40, 46] },
+      { "type": "assign", "ids": [11, 13, 7], "job": "gather", "tile": [37, 46] },
+      { "type": "place", "building": "store", "at": [40, 49], "builders": [15, 16, 12] },
+      { "type": "place", "building": "gathering_spot", "at": [38, 42] },
+      { "type": "hunt", "ids": [4, 5], "animal": 4 }
+    ] },
+    { "tick": 100, "orders": [
+      { "type": "place", "building": "barricade", "at": [44, 38], "line": [[45, 38], [46, 38], [47, 38]], "builders": [6] }
+    ] },
+    { "tick": 150, "orders": [
+      { "type": "cancel", "building": 15 }
+    ] },
+    { "tick": 300, "orders": [
+      { "type": "assign", "ids": [1], "building": 6 },
+      { "type": "assign", "ids": [2, 8], "building": 9 },
+      { "type": "assign", "ids": [13], "building": 5 },
+      { "type": "assign", "ids": [11], "building": 7 },
+      { "type": "assign", "ids": [3], "building": 8 }
+    ] },
+    { "tick": 1500, "orders": [
+      { "type": "assign", "ids": [1, 2], "building": 11 },
+      { "type": "assign", "ids": [3, 4, 5], "building": 99 },
+      { "type": "assign", "ids": [6, 14], "building": 6 }
+    ] },
+    { "tick": 2000, "orders": [
+      { "type": "hunt", "ids": [3, 15], "animal": 7 },
+      { "type": "draft", "ids": [4, 5, 9], "on": true },
+      { "type": "move", "ids": [4, 5], "to": [50, 40] },
+      { "type": "stance", "ids": [4, 5], "stance": "chase" }
+    ] },
+    { "tick": 2400, "orders": [
+      { "type": "draft", "ids": [4, 5], "on": false },
+      { "type": "move", "ids": [9, 10, 7, 8], "to": [44, 40] },
+      { "type": "move", "ids": [16], "to": [0, 0] }
+    ] },
+    { "tick": 2900, "orders": [
+      { "type": "cancel", "building": 14 },
+      { "type": "assign", "ids": [1, 2, 3, 20], "job": "chop", "tile": [46, 50] },
+      { "type": "assign", "ids": [4], "job": "gather", "tile": [56, 47] },
+      { "type": "hunt", "ids": [20, 7], "animal": 999 }
+    ] },
+    { "tick": 3500, "orders": [
+      { "type": "speed", "value": 2 },
+      { "type": "pause", "on": true },
+      { "type": "buy", "upgrade": "tools" },
+      { "type": "buy", "upgrade": "nonsense" }
+    ] },
+    { "tick": 3600, "orders": [
+      { "type": "pause", "on": false },
+      { "type": "speed", "value": 3 },
+      { "type": "assign", "ids": [3, 4, 5], "job": "chop", "tile": [39, 48] },
+      { "type": "hunt", "ids": [6, 14, 17], "animal": 10 }
+    ] }
+  ]
+}

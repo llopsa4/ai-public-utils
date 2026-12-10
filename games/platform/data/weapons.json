@@ -1,0 +1,20 @@
+{
+  "sword": {
+    "damage": 1,
+    "startup": 0.03,
+    "active": 0.09,
+    "recovery": 0.16,
+    "attack_buffer": 0.12,
+    "side_reach": 1.9,
+    "side_height": 1.1,
+    "side_offset_y": 0.15,
+    "up_width": 1.5,
+    "up_reach": 2.0,
+    "down_width": 1.4,
+    "down_reach": 2.0,
+    "recoil_speed": 6.0,
+    "block_recoil_speed": 10.0,
+    "pogo_height": 2.6,
+    "hitstop": 0.05
+  }
+}

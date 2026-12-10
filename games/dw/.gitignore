@@ -1,0 +1,6 @@
+.godot/
+/out/*
+!/out/.gdignore
+*.blend1
+*.blend2
+/art/mixamo/

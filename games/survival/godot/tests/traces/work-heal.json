@@ -1,0 +1,14 @@
+{
+  "mode": "work", "seed": 1, "ticks": 2500,
+  "setup": {
+    "store": { "food": 0, "wood": 50, "hides": 0, "pemmican": 0 },
+    "upgrades": ["healers"],
+    "buildings": [ { "type": "healers_lodge", "x": 54, "y": 43 } ]
+  },
+  "orders": [
+    { "tick": 0, "orders": [
+      { "type": "assign", "ids": [1, 2], "building": 5 },
+      { "type": "assign", "ids": [3, 4, 5], "job": "chop", "tile": [40, 46] }
+    ] }
+  ]
+}

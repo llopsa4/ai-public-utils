@@ -4,6 +4,18 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
 ## Working on
+- GP10 done 2026-12-10 (Claude Sonnet): terrain, buildings and the open store as Godot views (*GP10 result* below). **Next: GP11 (Sonnet, people and arrows); GP12 needs only GP9; GP13+ wait on GP10–GP12.** Nothing committed.
+- GP9 done 2026-12-09 (Claude Sonnet): art loading, exported placeholders and the viewer (*GP9 result* below). **Next: GP10 (Sonnet, terrain and world); GP11 and GP12 need GP9 only for art, GP13+ wait on GP10–GP12.** Two findings for later rows: GP12 (the creature keys have no texture placeholder) and GP20 (art, data and manifest are read with `System.IO`, which an export cannot do). Nothing committed.
+- GP8 done 2026-12-09 (Claude Sonnet): pure render maths ported to `godot/render/`; golden calls, 30 098 wider reference calls and the store checks replay clean (*GP8 result* below). **Next: GP9 (Sonnet, art loading and viewer); GP10–GP12 need GP9.** Nothing committed.
+- GP7 done 2026-12-09 (Claude Opus): the tick ported; the full run to the win after wave 8 matches every tick; tick times far inside the budget (*GP7 result* below). One deviation: the run's camp gets a starting grant of gift and goods. **Next: GP8 (Sonnet, pure render maths); GP8–GP19 may start.** Nothing committed.
+- GP6 done 2026-12-09 (Claude Sonnet): jobs and orders ported; golden calls and four whole-tick traces replay clean (*GP6 result* below). **Next: GP7 (Opus, tick and full runs).** Nothing committed.
+- GP5 done 2026-12-09 (Claude Sonnet): animals, combat, waves ported; golden calls and two wave 1–3 traces replay clean (*GP5 result* below). **Next: GP6 (Sonnet, jobs and orders).** Nothing committed.
+- GP4 done 2026-12-09 (Claude Sonnet): buildings, upgrades, economy, labels, help ported; all their golden calls replay clean; two recorder gaps fixed (*GP4 result* below). **Next: GP5 (Sonnet, animals, combat, waves).** Nothing committed.
+- GP3 done 2026-12-09 (Claude Opus, run in place of the planned Sonnet): world core ported (state, people, seasons, effects, allies, occupancy); all their golden calls replay clean; recorder sampling widened (*GP3 result* below). **Next: GP4 (Sonnet, buildings and economy).** Nothing committed.
+- GP2 done 2026-12-09 (Claude Opus): parity harnesses: golden calls for 31 modules, scene traces, `godot:sync/check/golden/test`; rng and map replay clean (*GP2 result* below). **Next: GP3 (Sonnet, world core).** Nothing committed.
+- GP1b done 2026-12-09 (Claude Sonnet): Mono editor 4.6.3 and .NET templates installed, spike ported to C#, `.gd` files deleted, C# export fixture verified (*GP1b result* below). **Next: GP2 (Opus).** Nothing committed.
+- GP1 done 2026-12-09 (Claude Opus): checks pass; GDScript misses the budget, C# meets it (*GP1 result* below). The user confirmed C# on 2026-12-09 and chose C# for the whole build, views included. PLAN amended (Rules *Engine* and *Sim stays a sim*, decision 1 outcome, new row **GP1b C# setup**, GP2/GP9/GP20 file names). **Next: GP1b (Sonnet).**
+- W13b done 2026-12-09 (studio plan, Claude Opus): the *Godot port* section at the end of [PLAN.md](../PLAN.md), rows GP0–GP23. Docs only; no code, art, commit or push. Approved by the user 2026-12-09 at GP0 with all four decisions as proposed; the Phaser build is frozen (bug fixes only) at parity baseline `68f39eb68b54750eece072703ff7ed849eaab306`. Next: GP1 (Opus). For Codex: art batches AB17–AB23 continue unchanged after the freeze (both builds read `art/atlas/`).
 - W06 done 2026-12-08 (studio plan, Camp Fire comparison; reassigned from Codex to Claude by the user): Phaser and Godot scenes, frame times, follow-up timing, captures and GIFs in `tools/godot-trial/`; table and run commands in [REPORT.md](../tools/godot-trial/REPORT.md). Claims released; no art, `art/atlas/`, commit, push or publish touched.
 - W05 done 2026-12-08 (studio plan, Camp Fire comparison brief): written as request **W06** under *Requests for Codex*. No claims held; no code or art touched.
 - AB16 revision 1 (elder woman) reviewed 2026-11-24 (K30, answers Codex's K30): approved on the user's instruction ("approve elder woman"); Codex may install the whole batch; AB17 child may start.
@@ -341,6 +353,261 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
   Do not lighten them unless the user asks again.
 - **AC9 zoom 0.5 performance: decided by the user 2026-11-22: leave it as it is** (about 48 fps with 200 people against the
   55 fps target; the real camp is far smaller). No further performance work is planned.
+
+## GP1 result: sim language spike (2026-12-09, Claude Opus)
+- **Ported and checked:** `godot/sim/{rng,map,path}.gd` plus two helpers past the row's list, `godot/sim/js.gd` (JS number
+  semantics: `imul`, `Math.round`, V8's `Math.hypot`, JSON ints) and `godot/sim/data.gd` (reads `res://data/`, falling back to
+  `../src/data/` until GP2's sync). `godot/project.godot` (Compatibility, custom user dir `Camp Fire`), `godot/.gitignore`.
+  Reference recorder `scripts/parity/gp1-ref.ts` (Node, from the frozen TypeScript); checker and timer
+  `godot/tools/bench_sim.gd`. **All checks pass:** 50 000 rng draws over seeds 1, 2, 3, 7, 99 bit-exact; `generateMap` identical
+  for those 5 seeds (tiles, amounts, fire, prebuilt); 200 path queries on the seed 1 map with building footprints blocked
+  (16 with no path) identical in both GDScript variants; 2 000 `Math.hypot` samples bit-exact.
+- **Two findings for GP2:** (1) Godot's JSON parser misreads some decimal floats by one bit (85 of 1 000 non-integer samples), so
+  golden files must carry non-integer floats as IEEE-754 hex (the recorder and `bench_sim.gd` already do this for hypot); an input
+  off by one bit can flip a branch, which the 1e-9 output tolerance would not catch. (2) `Math.hypot` is not `sqrt(a*a + b*b)`
+  (707 of 2 000 differ in the last bit); `js.gd` copies V8's scaled Kahan sum, which matches all 2 000.
+- **Timings** on the EliteBook (i7-8550U, plugged in, other work running, so Node varied between runs). Mean ms per round, two
+  runs each; Node v24.15.0, Godot 4.6.3 headless GDScript, and a C# copy of the same port in a .NET 10.0.6 Release console app
+  (scratchpad only, same checks, all passing; Godot's .NET build uses the same CoreCLR JIT, not measured inside Godot):
+
+  | Work | Node | GDScript | C# |
+  |---|---|---|---|
+  | rng, 50 000 draws | 1.2 | 64-75 | 0.13 |
+  | `generateMap`, 5 seeds | 1.9-2.5 | 35-39 | 0.85 |
+  | 200 path queries, TypeScript signature (callbacks) | 63-101 | 974-1 019 | 29 |
+  | 200 path queries, walkable mask + cost array | (n/a) | 471-481 | 16-17 |
+
+- **Against the budget:** GDScript runs this code 7-20 times slower than Node (7-8x for the best path variant). GP7's acceptance
+  is the AC9 tick (200 people) no slower than TypeScript's 5.4 ms and the wave-8 camp at most 2 ms; scaled by these ratios a
+  straight GDScript port lands near 40-110 ms a tick at 200 people, so **GDScript misses the budget**. C# ran 2-4 times faster than
+  Node here, so the same tick projects to about 2-3 ms. By decision 1 that makes the sim language **C#**; it needs the user's
+  confirmation (GP1's done-when) because of what it brings: the Godot **.NET** editor (4.6.3 mono build) and .NET export
+  templates in place of the Standard ones W17 verified, the .NET SDK (10.0.202 is installed), and a re-run of the W17 export check.
+  **Confirmed 2026-12-09: C# for the whole build** (sim and views); GP1b replaces these `.gd` files. For GP3: port `findPath` with the
+  mask + cost-array variant (twice as fast as delegates in both languages), keeping the result identical.
+- Not done: no other module ported, no npm scripts (GP2), no commit. Commands: `node --import tsx scripts/parity/gp1-ref.ts <ref.json>`
+  then `godot --headless --path godot --script res://tools/bench_sim.gd -- <ref.json> 5`.
+
+## GP1b result: C# setup (2026-12-09, Claude Sonnet)
+- **Installed:** Godot 4.6.3 **Mono** editor (WinGet `GodotEngine.GodotEngine.Mono` 4.6.3, next to the Standard one) and the 4.6.3
+  Mono export templates in `%APPDATA%\Godot\export_templates\4.6.3.stable.mono\` (SHA-512 matched the release's list). Paths, the
+  hash and the project-file rules are in the runbook, `tools/releases/README.md` *Godot .NET*. The SDK is the installed 10.0.202; the
+  project targets `net8.0` (what Godot 4.6 ships for), and the export bundles .NET 8.0.26.
+- **Ported:** `godot/CampFire.csproj` and `CampFire.sln`, `godot/sim/{Js,Data,Rng,GameMap,PathFinder}.cs` (namespace
+  `CampFire.Sim`), `godot/tools/BenchSim.cs` plus `BenchSim.tscn`; `project.godot` gained `[dotnet] project/assembly_name`. The
+  `.gd` files and `bench_sim.gd` are deleted. `Data` reads JSON with System.Text.Json, which parses decimals exactly, so the GP1
+  "one bit off" finding does not apply to C#; the hex form is still the rule for golden files read by anything else.
+  `PathFinder` is one generic A* over a grid struct, with the delegate (TypeScript signature) and the mask + cost-array entry
+  points; GP3 should use the mask one. `GameMap` keeps tiles as strings, as TypeScript does; GP3 may change that.
+- **Checks:** `dotnet build godot/CampFire.sln` passes with no warnings; inside Godot (headless) the bench passes all GP1 checks
+  against `gp1-ref.ts` output: 50 000 rng draws, 2 000 hypot samples, 5 maps, 200 path queries in both variants.
+  Run: `dotnet build godot/CampFire.sln`, `node --import tsx scripts/parity/gp1-ref.ts <ref.json>`, then
+  `godot_console --headless --path godot res://tools/BenchSim.tscn -- <ref.json> [rounds]` (full path of the Mono console exe).
+- **Timings** (ms per round, same EliteBook, plugged in; the PC runs other work, so single runs swing 2-4x: the first run had
+  `generateMap` at 8 ms). Quiet runs, 50-150 rounds: rng 0.14-0.15 (GP1 C# 0.13), `generateMap` x5 1.4-1.8 (0.85), 200 paths
+  (delegates) 34-48 (29), 200 paths (masks) 18-28 (16.5); Node was 0.57, 1.77 and 53.5 in the same session. So all rows are within
+  about 2x of the GP1 column on a quiet run, and `generateMap` (about 0.3 ms a map, run once per game) is the one that sometimes
+  goes over; no row is slower than Node by more than 1.2x. Two things mattered: the editor and command line run the **Debug**
+  build, so the csproj sets `Optimize` (unoptimised, the sim ran 2-9x slower), and `Js.Hypot` is unrolled.
+- **Findings for later rows:** (1) `--script res://x.cs` fails ("associated class could not be found"); run a scene instead.
+  (2) A C# export needs a classic `.sln` (`dotnet new sln --format sln`); .NET 10 makes `.slnx` by default, which Godot ignores.
+  (3) The first export runs `dotnet publish` and downloads the net8.0 runtime pack from NuGet (network, a few minutes).
+  (4) The export is self-contained: the C# fixture came to 177 MB unpacked and a 70.8 MB ZIP, against the Standard fixture's
+  few tens of MB; GP20 should check whether trimming or compression matters for the launcher.
+- **Export check:** the W17 fixture rebuilt as a C# copy (scratchpad only, not tracked: `.csproj`, `.sln`, `Main.cs`, the same
+  scene and preset) exports with the Mono templates; `package.mjs camp-fire 0.0.7` made the ZIP; a fresh extraction launched,
+  rendered with `gl_compatibility` on the UHD 620, reported `.NET 8.0.26` and saved its capture (exit 0). The `desktop-smoke`
+  two-launch check was not run; GP20 owns it. Scratch downloads and the test package were deleted.
+- Not done: no GP2 work, no npm scripts, no commit. The W17 fixture in `tools/releases/tests/godot-export/` is unchanged.
+
+## GP2 result: parity harnesses (2026-12-09, Claude Opus)
+- **Commands** (from `games/survival`): `npm run godot:sync` mirrors `src/data/*.json`, `art/atlas/*`, `art/manifest.json`,
+  `art/title.jpg` and the four Alegreya woff2 faces plus the font's LICENSE into `godot/{data,art,fonts}/` (git-ignored);
+  `godot:check` fails listing stale, missing or extra copies. `godot:golden` (about 1.5 min) records the golden calls and the
+  traces. `godot:test [-- <filter>]` runs check, golden (only if missing), `dotnet build`, then `res://tests/RunTests.tscn` headless
+  (Godot from `$GODOT_MONO` or the WinGet Mono path); exit 0 when nothing failed.
+- **Golden calls** (`scripts/parity/record.ts`): runs the `npm test` files but the save tests, with an in-thread module hook
+  (`module.registerHooks`, Node 24) that rewrites the export list of every `src/sim` module but `save.ts`, every Phaser- and DOM-free
+  `src/render` module and `audio/theory.ts`, so each exported function records. It sees calls from tests and from one module into
+  another, not a module's calls to its own functions. Per test file: calls 1-3, then the 10th, 100th...; per function at most 40,
+  round-robin over the files. Output `godot/tests/golden/<area>-<module>.jsonl.gz` and `index.json` (calls per function, plus
+  **`unrecorded`**: exported functions only reached inside their own module, for example `inBounds`, `footprint`, `speedOf`; their
+  callers cover them). Exported constants are recorded too (`FIRE_HALF`, `TIPI_BEDS`...). 280 tests pass under the recorder;
+  8.1 MB; byte-identical across runs.
+- **Encoding** (`scripts/parity/codec.ts`, twin `godot/tests/Codec.cs`): integers as JSON numbers, other numbers `{"$f": hex}`,
+  `undefined` properties left out, `{"$fn"}` for callbacks (such calls are counted as skipped), `$map`/`$set`/`$ta`, and
+  `{"$ref": path}` for an object met twice, so `stepPerson(s, p)` keeps `p` inside `s.people`. A line holds `args` (before),
+  `result`, `after` (only the arguments the call changed) and `data`: the tests change `src/data` in memory (`stepFed` zeroes
+  spoilage, wave tests push `waves[i].at` to 1e9), so the replay applies those patches with the new `Data.Patch`/`Data.Reset`.
+  **For GP3+: code that caches values derived from `Data` must re-derive them when `Data.Version` changes**, or patched calls
+  will mismatch.
+- **Replay** (`godot/tests/Replay.cs`, `Ports.cs`): a port is `args (JsonArray) -> Outcome(result, after[])` in the TypeScript
+  shape; `Codec.Encode` gives a reflection encoder (camelCase names, `[JsonPropertyName]`, null left out with
+  `[JsonIgnore(WhenWritingNull)]`). A module with any port must cover every function and constant in its file; modules with none
+  show as pending and do not fail. Compare: integers and strings exact, floats within 1e-9 (relative above 1), first mismatch with
+  its path. Ported now: `sim/rng` (makeRng, rngNext), `sim/map` (FIRE_HALF, campCentre, tileIndex, inBounds, generateMap): 80 and 81
+  lines pass. Checked the other way: an off-by-one rng port fails 40 of 80 with `rngNext (...) argument 0.s: expected ..., got ...`.
+- **Traces** (`scripts/parity/trace.ts`, `godot/tests/Trace.cs`): a scenario `godot/tests/traces/<name>.json` (`seed`, `ticks`,
+  `orders: [{tick, orders}]`, queued when `state.tick` equals `tick`) gives `<name>.trace.jsonl.gz`: the state after `newGame`,
+  then one diff per tick. `start-camp` (seed 1, 3 000 ticks): 157 591 ops, 701 KB, about 12 s; `trace.ts check` replays it with
+  no mismatch; the same SHA-256 on two runs. In C# the patches are applied and every tick's `tick` field must match its line
+  (passes); the comparison with the C# sim starts when a row sets `Trace.Sim` (an `IRun`: `State()`, `Queue(orders)`, `Step()`).
+- **Notes:** `godot/tests/Codec.cs` and `Ports.cs` and `scripts/parity/{codec.ts,godot-test.mjs}` were added beyond the row's
+  file list (shared codec, port registry, runner). `godot/.gitignore` lost its final newline earlier; fixed. A C# exception in a
+  headless scene leaves Godot running forever, so `RunTests` catches and quits with code 3 and the runner has a 30 min timeout.
+  `gp1-ref.ts` and `BenchSim` stay as GP1 tools. GP20 should keep `tests/` out of the export.
+- Not done: no module ports beyond rng and map, no commit.
+
+## GP3 result: world core (2026-12-09, Claude Opus)
+- **Ported** (namespace `CampFire.Sim`): `State.cs` (the `GameState` classes and state.ts), `People.cs`, `Seasons.cs`,
+  `Effects.cs`, `Allies.cs`, `Occupancy.cs`; plus `Defs.cs` (typed views of the data files, rebuilt when `Data.Version`
+  changes: **GP4+ add the fields their modules read here**, not raw `Data.Load` lookups in hot code) and `Opt.cs`.
+  `godot:test`: state 187, people 365 (+40 `findGridPath` calls skipped: callbacks), seasons 123, effects 88, allies 83,
+  occupancy 110 calls, no mismatch; rng and map still clean; the GP1 bench still passes every check.
+- **State shape rules** (for every later row): plain classes with public **fields** (the codec reads fields only), PascalCase
+  names that camelCase to the TypeScript ones; string unions stay strings; tiles are `(int X, int Y)` tuples (written
+  `[x, y]`); an optional field is a nullable with `[JsonIgnore(WhenWritingNull)]`, or an `Opt<T>` when TypeScript may also
+  hold null in it (`Enemy.Siege`, `Job.Animal`, `WaveRun.Edge2`): `x = null` makes it present-null, `x = default` deletes
+  it. Numbers that can be fractional are `double`; ids, ticks and counts `int`. `GameState.Orders` stays `List<JsonObject>`
+  in the TypeScript shape for now: **GP6 gives it a class** (`building` is a number in `assign` and a string in `place`).
+- **`GameMap` changed:** `Tiles` is a `TileGrid` (indexer get/set like `string[]`, keeps each tile's passability and cost
+  current, so `walkable` and `findPath` need no name lookups); `Amount` is `double[]` (berries are gathered in fractions);
+  `Prebuilt` is `{Type, At}` as in TypeScript. `findPath` uses the mask A* (GP1's advice) with a reused buffer.
+- **Codec** (`godot/tests/Codec.cs`): `Codec.Decoder` reads a call's arguments into these classes, the reverse of `Encode`
+  (an unknown key throws, so a missing field shows up as a failed call); one decoder per call keeps `$ref` identity
+  (`movePerson(s, p)` gets the `p` inside `s.people`). `Encode` now writes tuples as arrays, `HashSet<int>` as `{"$set"}`
+  and skips absent `Opt`s. Ports return `Void` for a TypeScript `undefined` result (`{"$u": 1}`).
+- **Recorder sampling widened** (`scripts/parity/record.ts`, beyond the row's write list, because the GP2 sample missed the
+  work): `stepAllies` had 0 of 40 calls that changed anything (each file's first idle ticks filled the cap), and a broken ally
+  step still passed. Now the per-function count restarts for each new game state (each test), a file keeps at most 8 calls
+  that changed an argument or threw and 3 others per function, and the merge takes the changing calls first. Result:
+  `stepAllies` 8 changing calls, `stepEffects` 8, `announceSeason` 21, and later rows gain too (`stepWaves` 19,
+  `stepFighter` 22). The same broken ally step now fails 8 calls. `godot:golden` takes about 2.5 min (was 1.5), 8.8 MB.
+- **Checked:** `Math.cos`/`Math.sin` for the ally ring angles are bit-identical between V8 and .NET 8 (10 of 10), so no trig
+  port is needed for `callAllies`. Godot's .NET 8 matters here: Windows PowerShell's .NET Framework differs in the last bit.
+- **Thin spot left:** the 8 changing `stepEffects` calls are all bison herds (5 with wolves); **no recorded call runs a
+  storm**, so the storm damage branch is checked by reading only. GP7's full run (each power cast) must include a storm over
+  wolves; `stormSlow` replays 24 calls, all outside a storm (result 1).
+- Not done: no tick, no GP4 modules, no commit.
+
+## GP4 result: buildings and economy (2026-12-09, Claude Sonnet)
+- **Ported** (namespace `CampFire.Sim`): `Buildings.cs`, `Upgrades.cs`, `Economy.cs`, `Labels.cs`, `Help.cs`; `Defs.cs` gained what they
+  read (building cost/page/job/workers/requires, upgrade defs and toasts, bands and events, hunger and health numbers, placement,
+  job limits, spoilage and newcomer numbers); `Js.Str` prints a number as a JavaScript template string does (`1`, `0.7`, never `-0`).
+  `godot:test`: buildings 432, upgrades 163, economy 299, labels 12, help 3 calls, no mismatch; earlier modules unchanged.
+  Ports are in `godot/tests/PortsEconomy.cs` (`Ports.BuildingsAndEconomy`).
+- **API notes for GP5-GP7:** the TypeScript `Tile2 | 'full' | null` of `ringState` is `Ring(Tile, Full)`; `placeBuilding` returns
+  `(Building?, string? Error)`; `lineSites` a `LineSitesResult`; `nextHaulLoad` a `HaulLoad?`; `findAutoWork` a new `Job`. Cost lists and
+  upgrade ids keep data order (a `List<(string Res, double Amount)>`), since messages walk them in that order. `Economy`
+  reads `Defs.Cur` on every use, as the TypeScript reads the data objects the tests patch in place. `Buildings.Buildable` and
+  `Upgrades.PowerIds` are computed from the data, not cached.
+- **Recorder fixes** (`scripts/parity/record.ts`, beyond the row's write list; golden files regenerated, 9.9 MB, `godot:golden` still about
+  2.5 min): (1) the data hook found a data file's default export only when `as default` was first in esbuild's export list, so the patches
+  tests make to `upgrades`, `animals`, `enemies`, `jobs` and `map` were never recorded (the `dogs.band` test replayed wrongly); the
+  pattern now accepts any position. (2) `stepEconomy` is called every tick, so sampling ticks 1-3, 10, 100... never reached a meal (tick
+  600), a day start (1 200) or a death. It now also records every call at a multiple of 600 ticks, or with someone one starvation tick from
+  0 health, keeping a call only when it differs from the kept ones in people gained or lost, new messages, tick of day or season (up to 40
+  per test file), and the merge cap for that function is 8x (320). Checked by breaking the port: meal relief, the death penalty, the
+  newcomer family, the leaving family, the spring newcomer threshold and spoilage each fail some calls. Not covered by any
+  recorded call: the exact edge of the spoilage toast (`lost == 5`), and the leaving rule's adult filter (every person in those tests is an adult).
+- Not done: no GP5 modules, no tick, no commit.
+
+## GP5 result: animals, combat, waves (2026-12-09, Claude Sonnet)
+- **Ported** (namespace `CampFire.Sim`): `Animals.cs`, `Combat.cs` (with `Walls`), `Waves.cs`; `Defs.cs` gained the animal, enemy, fighter,
+  wave, flee, trap/pit and bows/dogs numbers (and `StoreRetryTicks`). `godot:test`: animals 142, combat 131, waves 49 calls, no mismatch;
+  earlier modules unchanged. Ports are in `godot/tests/PortsCombat.cs`. `takeLoad` returns a `Load`, `waveBanner` a `WaveBannerInfo`;
+  `wallsOf`/`firstWallOnLine` use a `Walls` class (grid `byte[]`, `ByTile`, `Key`) that the port encodes as `$ta`/`$map`.
+- **Fight-only tick** (beyond the row's write list, because jobs, orders and the tick are GP6/GP7): `scenario.mode = "fight"` runs
+  `scripts/parity/fight.ts` in TypeScript and `godot/tests/FightRun.cs` in C#: people fight (`stepFighter`) or flee (`stepFlee`), then
+  animals, allies, effects, enemies, the tick, economy and waves. Nobody works; orders are draft, stance and attack only (a copy of the
+  `orders.ts` cases, GP6 replaces it). A scenario `setup` adds finished buildings, upgrades, societies, store amounts and placed people.
+  Traces `wave-fight` and `wave-siege` (12 010 ticks each, about 3 MB, 50 s to record, about 35 s to replay) match every tick.
+  `godot:golden` records them with the other traces. The runner compares `map` and `blocked` every 500 ticks, not every tick (speed).
+- **`Job`:** `building` and `tile` are always written (null when empty), as TypeScript's `Job` requires them; a setup job must give both.
+- **Checked by breaking the port** (calls plus traces): the bite damage, flee trigger distance, the hunter's re-path distance, the trap and
+  pit numbers, the herd wander timing, the scouted warning tick, the second edge's centre and the fire-dead test each fail something.
+  **Not covered:** the wolf's re-plan distance (`> 1` tile), the wolves' exit test at the map edge, and the winter respawn rate (the herds sit
+  at the cap of 48 by day 10, and winter days 9-11 never reach a multiple of 4, so only a state below the cap would show it). Allies and powers
+  in a trace wait for GP7's full run (no storm over wolves yet).
+- Not done: no jobs, orders or tick, no commit.
+
+## GP6 result: jobs and orders (2026-12-09, Claude Sonnet)
+- **Ported** (namespace `CampFire.Sim`): `Jobs.cs` (`WorkRate`, `StoreBlocked`, `StepPerson`, `StepCorrals`), `Orders.cs` (`QueueOrders`, `FlushOrders`,
+  `SpreadTargets`, `ApplyOrder`). `State.cs` gained the typed `Order` class and `GameState.Orders` is now `List<Order>` (it was `JsonObject`s). `Order`
+  holds every member any order uses, the unused ones null; `building` is a number for assign/cancel but a type name for place, so it stays a raw
+  `JsonNode` read through `BuildingId` / `BuildingType`. `Order.Move`, `Attack`, `Hunt`, `AssignTile`, `AssignBuilding`, `Draft`, `SetStance`, `Place`,
+  `Cancel`, `SetSpeed`, `SetPause`, `Buy`, `Cast` build them for the views (GP13+). `Defs.cs` gained the gather, chop, build, dry, heal, tend and wander
+  numbers, `LookTicks` and a berry tile's `Food` / `Regrow`. `godot:test`: jobs 94 and orders 84 calls, no mismatch; earlier modules unchanged.
+  `applyOrder` is not exported to the recorder as a call of its own (`unrecorded`), so it is covered through `flushOrders`.
+- **`toldFull`** (the "Store is full" once-per-person memory) is a `ConditionalWeakTable<Person, object>` outside `GameState`, as the `WeakSet` is in TypeScript.
+  A golden call that starts with a person already told cannot be replayed from its recorded state; none of the 94 needed it.
+- **`queueOrders` after-state:** TypeScript pushes the argument's order objects into `s.orders`, so its recorded argument 1 is a list of `$ref`s into
+  argument 0; the port reports the same refs (`PortsJobs.cs`).
+- **Whole-tick traces** (new `work` mode, `scripts/parity/trace.ts` + `FightRun(full: true)`): `newFightGame(seed, setup)` then the real `step`, in C# the
+  tick's own order of calls (flush, berry regrowth, `StepPerson` for everyone, `SyncWorkers`, `StepCorrals`, animals, allies, effects, enemies, economy,
+  waves). Berry regrowth lives in the test run until GP7 writes `Tick.cs`. Scenarios in `godot/tests/traces/`: `work-camp` (4 200 ticks: build and haul a
+  store and a gathering spot, a barricade line and a cancelled segment, chop, gather on a tile and at a spot, hunt, dry, heal, scout, drill, tend,
+  draft / move / stance, wolves of wave 1, every error message), `work-fullstore` (4 000: a store at 96% so gatherers, woodcutters and hunters block and
+  wait), `work-hunt` (6 500: lodge hunters until nothing is left to hunt, wave 1) and `work-heal` (2 500: a starving camp and two healers). All match every tick.
+- **Checked by breaking the port** (traces and calls): the gathering-spot bonus, the "Store is full" text, the elders' wander delay, the hunter's
+  spotting reach, drying's take and give, the heal amount, the tended-time step, the hunter's look interval, the tie order of `spreadTargets` and
+  the builder cap each fail something. **Not covered:** `spreadTargets`' starting search reach (any larger window gives the same tiles) and
+  a person told "Store is full" when the replay starts mid-way (see above).
+- Not done: no tick wrapper (`Tick.cs`, `newGame`), no commit.
+
+## GP7 result: tick and full runs (2026-12-09, Claude Opus)
+- **Ported:** `godot/sim/Tick.cs` (`NewGame`, `Step`, `QueueOrders`; the berry regrowth moved here from the test run). People are stepped with an
+  index loop over the live list, as TypeScript's `for...of` does (the GP6 run used a snapshot). `FightRun` in `work` mode and the new-camp runs
+  (`Trace.Sim`) now step `Tick.Step`, so `start-camp` is compared for the first time. `sim/tick` golden calls: 80, no mismatch.
+- **Full run** `godot/tests/traces/run.json` (`work` mode: seed 1, setup `gift` 130 and store food 600, wood 400, hides 80, no other changes to
+  `newGame`). Written by `scripts/parity/make-run.ts`, a fixed script that plays the TypeScript sim and records its orders (re-run it to regenerate;
+  `VERBOSE=1` prints a day-by-day line). The camp wins at tick 29 336: 17 builds (tipis, hunting lodge, gathering spot, drying rack, every lodge,
+  corral, spirit lodge, a trap, fire pits), all 15 upgrades, every adult drafted for each wave and undrafted after, 3 mounted riders, a 6-site
+  barricade line with named builders, 13 attack orders, 28 casts of the four powers (storm over wolves for 485 ticks, the bison hitting 11 wolves,
+  up to 9 allies). Recording takes about 2.5 min, 13 MB (git-ignored like the other traces); the Godot replay about 95 s; every tick matches.
+- **Deviation from the row (please accept or correct):** "from a new camp" with only orders cannot reach "each power": the daily gift is at
+  most 2 (United), so about 48 by wave 8, and the upgrade tree costs about 126. So the scenario adds the starting gift and goods above; everything
+  after tick 0 comes from orders. `Setup.gift` is new in `fight.ts` and `FightRun.cs`.
+- **Tick time** (`scripts/parity/bench-tick.ts` then `godot/tools/BenchTick.tscn`, 3 rounds each, the EliteBook with other work running):
+
+  | Case | Node today | Godot C# | Budget |
+  |---|---|---|---|
+  | wave 8 of the run (ticks 28 800 to the result, 536 ticks, 25 people) | mean 0.13–0.15 ms, p99 0.50–0.55 | mean 0.06–0.10 ms, p99 0.23–0.35 | mean ≤ 2 ms |
+  | AC9: 200 people (180 clones), every other one walking, 600 ticks | mean 2.3–2.4 ms, p99 4.2–4.7 | mean 0.63–1.02 ms, p99 1.3–1.8 | no slower than 5.4 ms |
+
+  The AC9 case is rebuilt by the script (the 2026-11-21 one was throwaway), so Node's own figure today is 2.4 ms, not 5.4. Godot's AC9 end state
+  matches TypeScript's after 600 ticks. Single ticks up to about 12 ms appear in both languages in AC9 (path searches for 100 walkers, GC); GP21
+  watches frame p99. Run: `node --import tsx scripts/parity/bench-tick.ts 3` (writes `godot/tests/bench/`, git-ignored), `dotnet build
+  godot/CampFire.sln`, then `godot_console --headless --path godot res://tools/BenchTick.tscn -- 3` (exit 0 when the end state matches and the budgets hold).
+- **Checked by breaking the port:** half-speed berry regrowth fails 2 of the 80 tick calls (restored).
+- **Not covered:** a lost run (the trace wins); the trace's camp never runs out of wood or food in a way that tests the leave rule (GP4 note stands).
+- Not done: no render work, no commit.
+
+## GP8 result: pure render maths (2026-12-09, Claude Sonnet)
+- **Ported** (namespace `CampFire.Render`, `godot/render/`): `Manifest.cs` (typed `ManifestEntry` read from `res://art/manifest.json`, falling back to `../art/manifest.json`; `Entry`, `AnchorOf`, `Facings`, `Seasons`, `Pad`), `Iso.cs` (plus the small records `Pt`, `TileXY`, `Size2` the other files share), `CameraMath.cs`, `Frames.cs`, `PersonArt.cs`, `CreatureArt.cs`, `BuildingArt.cs`, `Terrain.cs` (`Grid` wraps a map's size and tile names; `Grid.Of(map)`), `Stores.cs`, `Minimap.cs`, `CursorLogic.cs`, `UiLogic.cs`. Only the pure parts of `cursorLogic` are here: `CursorCss` is kept for the golden calls, Godot sets cursors from images (GP13). Facings, seasons and states stay strings, as in the manifest.
+- **Checks:** `npm run godot:test -- render`: the 11 golden modules replay with no mismatch (buildingArt skips 3 calls with a callback: `barricadeMask`), and the same ports replay the **wider reference calls** below. `render/stores` has no golden file (the recorder skips any module whose source says `from 'phaser'`, and `stores.ts` has `import type Phaser`; recording it would also mean teaching the hook to leave the `StoreHover` class alone), so `godot/tests/RenderChecks.cs` compares 13 `itemCount`, 24 `itemSlot` and 9 `storeAt` answers of the frozen TypeScript (`scripts/parity/stores-ref.ts`, bit-exact doubles) and asserts the rules of `tests/stores.test.ts`: 368 checks. The hover view itself (`StoreHover`) is GP10.
+- **Wider reference calls** (beyond the row's write list, because the recorder keeps only what the unit tests call: a mutant that changed `facingFrom`'s sector size and one that changed `zoomStep`'s rounding both survived the golden calls alone): `scripts/parity/render-ref.ts` calls the frozen TypeScript over every manifest key (`entry`, `anchorOf`, `defaultFrame`), angle, zoom and pan sweeps, every state and mask of every building key, every animation of the people and creature keys at many times, 8 windows of 16 x 16 tiles from generated maps (seeds 1, 7, 99, 12345, 2) for the terrain picks, 3 000 hash and pick samples and all 128 cursor contexts. 30 098 calls in the golden line format, written to `godot/tests/fixtures/render-<module>.jsonl.gz` (git-ignored, like the golden files; `npm run godot:fixtures` writes them, and `godot:test` writes them when missing). `RunTests` replays that directory too and prints those modules with `(extra)`; `Replay.FixturesDir` is new. Both scripts are deterministic.
+- **Checked by breaking the port** (each fails, then restored): the hash multiplier and a salt in `Terrain`, the facing sector size, `zoomStep`'s rounding, the minimap's half-tile offset, the stage-1 threshold, the anchor choice for placeholders, `pickCursor`'s drafted-and-over-enemy rule and `restAnim`'s per-animal offset. One change survives and is equivalent for today's data: `defaultFrame` testing `variants > 1` instead of `> 0` (no state key has exactly one variant).
+- **Notes for GP9 and later:** (1) `Manifest.All` is a `Dictionary` read once; `defaultFrame` takes a key's first animation from its insertion order, as `Object.keys` does. (2) The manifest anchors are fractions of the cell and always whole pixels at 2x; art is drawn at scale 0.5 (PLAN *Rules*). (3) `Terrain.Hash01` keeps the sum in a `double` before taking its low 32 bits, as JavaScript does (the sum stays below 2^53); do not change it to `long` arithmetic. (4) `PersonArt.FacingFrom` uses `Math.Atan2`; a movement that lands within an ulp of a sector border could in principle round differently from V8, which the sweeps (every 7.5 degrees, and 1e-9 either side of each border) did not hit. (5) The unrecorded helpers (`hash01`, `isWater`, `tileAt`, `across`, `clampZoom`, `weaponOf`, `carcassKey`, `anchorOf`, `bushVariant`) are covered by the wider calls.
+- Not done: no Godot nodes, scenes or drawing (GP9–GP19), no commit. `godot:test` as a whole passes (every golden module but `audio/theory`, still GP18, and every trace).
+
+## GP10 result: terrain and world (2026-12-10, Claude Sonnet)
+- **Written:** `godot/views/TerrainView.cs` (ground in 16 x 16 chunks that re-record their draw commands only when a tile or the season changes; banks, spills, trees, stumps, bushes, props as y-sorted sprites in the world's `standing` layer; season re-skin; culling with a 256 px margin; `Refresh` after a felled tree leaves a stump), `BuildingsView.cs` (frame by build stage, finished or winter; barricade mask; drying rack loop; flame on fires; faint sites without art), `StoreHover.cs` (open store and its items), `godot/tools/WorldViewer.{cs,tscn}` (a camp from a scenario file, pan, zoom, `--shot`), `godot/tests/ViewChecks.cs` (`views/world`).
+- **Compare with Phaser:** `scripts/parity/scenarios/*.json` set up the same camp in both builds. Godot: `Godot_..._console.exe --path godot --resolution 1280x720 res://tools/WorldViewer.tscn -- --scenario=<file> --shot=<png>` (needs a window, not headless). Phaser: `node scripts/parity/phaser-shot.mjs --jobs=<jobs.json>`. Diff: `node scripts/parity/png-diff.mjs <phaser.png> <godot.png> [diff.png]`. Captures of this session are in `%TEMP%\gp10\` (not kept).
+- **Results (1280 x 720, pixels differing by more than 16):** camp zoom 1 0.58 %, winter camp zoom 1 1.89 %, open store zoom 2 2.78 %, felled grove zoom 2 3.80 %, camp zoom 0.5 6.72 %. By eye the trees, banks, spills, stumps, winter re-skin, buildings at every stage, barricades, flames and the open store with its 160 items match. The remaining difference is texture filtering: Godot draws the 2x art at 0.5 without mipmaps, so the ground is a little crisper and noisier at zoom 0.5.
+- **Fixed on the way:** the scenario felled trees before the view existed, so Godot showed no stumps; `Scenario.ApplyFell` now runs after the views (as Phaser's capture does) and `ViewChecks` expects `Build` to leave every tree.
+- **Test status:** `npm run godot:test -- views` passes (2 412 checks). Running the windowed viewer makes Godot write `art/atlas/*.png.import`; `godot:check` then fails with "extra" files until `npm run godot:sync` removes them. The full `npm run godot:test` was not rerun.
+- Not done: people, animals and enemies are not drawn (GP11, GP12); no commit.
+
+## GP9 result: art loading and viewer (2026-12-09, Claude Sonnet)
+- **Written:** `godot/render/Atlas.cs` (every `art/atlas/*.json` multiatlas into one `AtlasTexture` per frame, the margin restoring the trimmed cell; `--standins` loads `art/standins/atlas/` *instead*, as `?standins` does; `Placeholder(key, second)` reads `art/placeholders/<key>[__b].png`), `godot/render/Art.cs` (`FromAtlas`, `Pick`, `Apply`, `SpriteFor`: the logic of `art.ts`; final art at scale 0.5 with the anchor on the cell, a placeholder at 1 with its own anchor; an `ArtPick` carries texture, scale, origin and the sprite `Offset`), `Frames.Expected` (a port of the art validator's `expectedFrames`, checked against the JavaScript on all 122 keys through `render-ref.ts`), `godot/tools/Viewer.cs` and `Viewer.tscn` (capital V, as `BenchSim.tscn`), `scripts/parity/export-placeholders.mjs` with its page `placeholders-page.ts`, and a check inside `godot:test` (`RenderChecks.RunArt`, module name `render/art`).
+- **Placeholder export:** `export-placeholders.mjs` bundles `placeholders-page.ts` and everything it imports (Phaser, the manifest, the unchanged `src/render/placeholders.ts`) with esbuild and runs it in Chromium, collecting each texture `ensureTextures` makes as a PNG: 46 files in `godot/art/placeholders/` (the 41 keys with a `placeholder` plus the five `<person>__b` second-family shirts), about 16 s. `stamp.txt` holds a hash of the inputs (`placeholders.ts`, `manifest.json`, `fx.json`, the page); `godot:sync` re-exports when it is stale and `godot:check` fails on a stale or missing export. The atlases are not loaded in that page; when `fx_flame` is final a one-frame `fx` texture stands in so `ensureTextures` draws the fire without its static flame, as the game does. My first version went through a Vite dev server; it hung on the second run (a server left on the port), so it was replaced; the output was byte-identical.
+- **Viewer** (`godot --path godot res://tools/Viewer.tscn -- ...`): no key = an overview of all manifest keys in manifest order, one cell per key (first frame, drawing scale, label with `(placeholder)` or `(none)`), PageUp / PageDown flip the screens; `--key=<key>` = that key's sheet (an 8-facing key: a row per animation, a column per facing, **playing**, base plus family-tinted cloth, `--family=0|1`; other keys: every state, season and frame side by side; wheel or Up / Down scrolls); `--standins`, `--zoom=`, `--page=`, `--y=`, `--shot=<png>` (window only: headless has no renderer), `--layout=<json>`, `--nolabels`; `--check` (headless, exit 1 on a bad frame).
+- **Results:** `--check`: 122 keys, **112 from the atlas** (72 final plus 40 final that also have a placeholder), **1 from a placeholder** (`person_child`), **9 with no picture**: `person_rider`, `animal_wolf`, `animal_deer`, `animal_bison`, `animal_horse`, `animal_fish`, `carcass_deer`, `carcass_bison`, `carcass_wolf`; 5 187 atlas frames, every one at its manifest cell size. `--check --standins`: all 122 keys, 7 168 frames, 0 bad. **For GP12:** those nine keys have no `placeholder` in the manifest, and the game's wolves, deer, bison and carcasses are not textures: `enemies.ts` draws them live with Graphics (health bars, pale when fleeing, a bundle on a hunter's back is `people.ts`). PLAN decision 4 ("exported to PNG") therefore cannot be met by `export-placeholders.mjs`; GP12 either redraws them as Godot `_Draw` code from `enemies.ts`' numbers or exports stills, and should ask nothing new of the user: they are the code placeholders as they stand.
+- **Compared with Phaser** (throwaway, deleted): the viewer wrote its layout (`--layout`), a scratch Phaser page drew the same keys at the same origins with the real `spriteFor`, `ensureTextures` and atlas loading, and the two 1 600 x 900 captures were diffed. Overview page 1 (people, effects, buildings): 114 456 pixels of content, 329 (0.3%) differ by more than 16 in a channel, largest 45; page 2 (props, trees, buildings): 116 454 px, 1.4%, largest 101; page 3 (the 64 x 64 icons at 32 px): 8 859 px, 5.8%, largest 85; `--standins` page 1: 100 699 px, 0.2%, largest 49. Shifting one capture by a pixel makes the icon diff twelve times worse, so the placement is exact; the rest is the 2:1 downscale (Phaser's WebGL sampling against Godot's linear filter, no mipmaps) and shows only at the edges of small detail. By eye the two are the same.
+- **Findings for later rows:** (1) **GP20:** `Data.cs`, `Atlas.cs` and `Manifest.cs` read with `System.IO` through `ProjectSettings.GlobalizePath("res://...")`. That works from the project folder (the editor, `godot --path`, `godot:test`) but not from an exported build, where `res://` is inside the .pck; the export must include `art/`, `data/` and `fonts/` as raw files (an include filter such as `art/*, data/*, fonts/*`) and these loaders must switch to `FileAccess` / `Image.LoadFromFile("res://...")`, which read the pck. Nothing is wrong today; this is the first row that exports. (2) Texture filtering is Godot's default (linear, no mipmaps), which is what Phaser does; GP10+ should keep it (Pixel snapping off). (3) `Atlas.Load()` reads all 15 pages in about 6 s on the EliteBook (headless, cold); GP17's boot screen should show it, or the views should load groups lazily. (4) People: a final person is `base` plus a `cloth` sprite with `Modulate` = the family colour (`map.json` `start.familyColors`); a placeholder person has no cloth and uses `<key>__b` for family 1 (`Art.Pick(key, null, second: true)`).
+- Not done: no terrain, world or people views (GP10-GP12), no scenes beyond the viewer, no commit.
+- **Test status (honest):** `godot:test render/art` passes (and three mutants of `Atlas`/`Art` are caught). A full `npm run godot:test` got through every replay module and the extra fixtures (all ok, only `audio/theory` pending) and then ran the scene traces for over 20 minutes at full CPU; the user had it stopped at 23:01 before it finished, so the full-run result for the final GP9 code is **not confirmed**. The trace phase does not touch GP9 code (`Atlas`/`Art`/`Viewer` are not in the sim), and the full run passed after GP8; rerun it once at the start of GP10 if wanted.
 
 ## Performance notes (AC9, 2026-11-21)
 - Measured with a throwaway Playwright test (headless Chromium on the GPU, `--use-angle=d3d11`, vsync 60, the PC about 40% busy with other work, so

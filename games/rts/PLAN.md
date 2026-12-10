@@ -75,3 +75,9 @@ Implement with: Sonnet for R1 (Opus for R3, R4, R8 and R10 as marked).
 - Food upkeep can spiral (no food → no towers → loss); the user judges by playing.
 - "Zombies favour weak points": settled as breach cost (DESIGN §7, 2026-12-03); watch that the horde's
   choice reads clearly in play.
+
+## Release decision (2026-12-09)
+
+- **Current engine:** Phaser 3 with Vite and TypeScript, static files on GitHub Pages. Last Perimeter keeps this engine for its first desktop release. No Godot port is planned.
+- **Release acceptance:** "Windows startup check passed." The candidate `last-perimeter-v1.0.0` (SHA-256 `9c87b7b4…08d8`, matching the manifest) opens a fresh extraction offline to the Day 1 map. Evidence: `tools/releases/out/w12/` and the W12 section of [the Codex studio handoff](../studio-handoff/from-codex.md#w12-last-perimeter-windows-startup).
+- **Blocking:** no game tasks block Last Perimeter's first desktop release. The benchmark and the R-row risks above are unchanged and are not release gates for this decision.

@@ -58,7 +58,47 @@
 - `node tools/releases/out/w11/verify.mjs tools/releases/out/last-perimeter-v1.0.0 tools/releases/out/w12` opened a fresh extraction offline to the Day 1 map, with the build menu, resources and clock visible. Capture and transcript are in `tools/releases/out/w12/`. The shared desktop smoke check passed two offline launches, generic storage persistence and no page errors.
 - Last Perimeter's 115 unit tests and typecheck passed. No browser end-to-end suite or interactive benchmark was run.
 
-W13 is eligible with W11 and W12 complete. W14 remains eligible independently. Outputs stayed local and no tracked published output was rebuilt.
+W13 is eligible with W11 and W12 complete.
+
+## W15 The Rift public Windows release
+
+- Published [The Rift: Ashlands 1.0.2](https://github.com/llopsa4/ai-public-utils/releases/tag/the-rift-v1.0.2) on 2026-12-09. The tag targets `9a1dc6108136940d2e9914d9fc384eb53389501c`, already on remote `v3`. Both release source trees matched for runtime and packaging. Created the tag through GitHub Releases. No branch push or Pages deployment.
+- Built `tools/releases/out/the-rift-v1.0.2/win-x64.zip` from the committed runtime and packaging inputs. `npm run test:all` passed (299 tests and typecheck). The release fixture installed the package and the desktop smoke check passed two offline launches with storage persistence.
+- The stable GitHub release exposes `win-x64.zip`, `manifest.json` and `cover.png`. The ZIP SHA-256 is `724ec6b79cd2d939b270aed25ab60e8ee82067baeef01041fd321a3f3ee9e463`. The cover reuses the already published Ironhaven title courtyard and the notes link to its provenance. Game Library 1.0.0 remains the repository's Latest release.
+- Downloaded and checked the public launcher anonymously. With an initially absent Windows Game Library profile, the launcher listed the Rift from GitHub, installed it on request and launched it via Play. A separate offline run of the installed executable with an isolated game profile reached the title menu without page errors. Scripts, transcripts and the capture are in `tools/releases/out/w15/`. The verified install remains in the ordinary local Game Library.
+- W16 is eligible for The Rift and its standalone Kiln Courier entry once the user authorizes the Pages cutover. The other five W15 titles remain pending.
+
+## W16 The Rift Pages cutover
+
+- Local preparation complete on 2026-12-09. `tools/releases/pages-retired.json` contains only `the-rift`, which also covers standalone Kiln Courier. The generated landing pages link to the public Game Library release listing.
+- Verified a snapshot of remote `main` at `88ddd387f1f16d77b4cb62825d5b9a85057ae8ea` with exactly four Pages files overlaid: `.github/workflows/pages.yml`, `tools/releases/pages.mjs`, `tools/releases/catalog.json` and `tools/releases/pages-retired.json`. This is the intended deploy diff. It avoids bringing unrelated `v3` changes to the site.
+- Local preview at `tools/releases/out/w16/site/` omits both retired builds and preserves 323 other published files byte for byte. Chromium passed the launcher link on the two legacy routes and their explicit index paths, the games hub, five remaining browser games, the Catalan calendar setup and the tree password gate. No personal data was entered.
+- GitHub Pages still reports branch publishing from `main` at the repository root. Deployment is pending explicit authorization to commit and push to `main` and switch Pages to GitHub Actions. Claims released.
+
+## W17 Godot Windows export
+
+- Installed the official Godot 4.6.3 Standard export templates under `%APPDATA%/Godot/export_templates/4.6.3.stable/`. The TPZ matched GitHub's published SHA-256 `3fbe2c0e2dec9d537ab9ec97bcf8da91dcf23357fc51f67092dd068d839290a8`. The installed WinGet editor reports `4.6.3.stable.official.7d41c59c4`.
+- Ran the Compatibility fixture from `tools/releases/tests/godot-export/` in a scratch copy. Headless release export produced an AMD64 PE executable and a separate PCK. Packed them through `package.mjs camp-fire 0.0.0 --runtime` and passed the .NET launcher install fixture. The fresh ZIP extraction rendered its title with Godot Compatibility / OpenGL 3.3 on the EliteBook 840 G5's Intel UHD Graphics 620.
+- Local fixture package: `tools/releases/out/camp-fire-v0.0.0/`, test-only ID/version pairing. Capture and command output: `tools/releases/out/w17/export.png` and `verification.txt`. The runbook's **Godot Windows export** section has the procedure for W20. Neither game runtime nor public releases changed. Claims released.
+
+## W18 Mixamo and Blender workflow
+
+- Downloaded Mixamo's **Lifting Object** on the default library character as binary FBX, without skin, at 30 FPS with no keyframe reduction. The local FBX SHA-256 is `151b69bbede91ee5e85c7de4e19ed621af9f9b94ae74f23e1e309cc248c9702e`. Adobe's FAQ and licensing notes are linked in the runbook. No Camp Fire model was uploaded.
+- Blender 5.1.2 imported all 346 frames and baked 15 mapped bones onto the Camp Fire `Human rig` in a scratch copy of the approved villager. EEVEE stalled during the preview, so the render used Cycles CPU with the existing isometric camera and lighting. Twelve sampled southwest frames passed the transparency, dimensions and non-clipping checks at 96×80. This is a motion test with no carried prop or production foot-contact pass.
+- The [runbook](../../tools/releases/README.md#mixamo-motion-in-blender) records the source, sign-in, retarget and render commands. The local frame sheet, GIF, editable scratch scene and evidence are under `tools/releases/out/w18/`. Installed art and game runtime are untouched. W19 now has both prerequisites. Claims released.
+
+## W19 Blender and Godot MCP evaluation
+
+- Used the pinned Blender MCP 2.5.2 server and add-on reporting 2.3, both from commit `7bb410676253997ff174edc08a460f7e49baeeea`. The add-on source matched the pin after normalizing line endings. On a disposable copy of the Camp Fire rig, Codex rotated the right upper arm by 30° and Claude Code 2.1.340 rotated the left by 35°. Each produced a distinct 192×160 PNG from the isometric game camera. Render files, Claude tool result and saved scratch scene are under `tools/releases/out/w19/`.
+- Codex scene inspection and Blender execution worked with safe mode on. The status tool failed to import `blender_mcp.config`. Claude Code's first one-shot call started before tool discovery completed. It passed with blocking MCP startup and a 30-second connection window. The disposable Blender process was closed after saving evidence.
+- The pinned Godot bridge 0.1.1 and the Godot 4.6.3 CLI each saved a `SpawnPoint` Marker2D in a separate copy of the fixture. A headless reload verified both. The bridge avoids a custom helper for interactive scene edits but emitted text-server RID leak diagnostics. Use the CLI for repeatable checks and exports.
+- The [runbook](../../tools/releases/README.md#workstation-and-editor-tools) records client versions, paths, account requirements and removal commands. Local editor tools needed no account, and the Claude Code session reused its existing sign-in. No client configuration changes were needed. W20 now has all prerequisites.
+
+## W20 Clean-checkout reproducibility review
+
+- Started from a clean local clone of `v3` at `68f39eb68b54750eece072703ff7ed849eaab306`. Applied only the working-tree runbook and the four uncommitted W17 fixture source files to that clone. Used the workstation's installed tools and templates, with fresh project dependencies from both documented `npm ci` commands. The clone, logs and output are under `tools/releases/out/w20/`.
+- The documented `kota 0.0.0` packager run produced a Windows x64 ZIP and matching manifest. The .NET fixture validated and installed it, and the Electron smoke check passed two offline launches with storage across restarts. The Godot commands imported, rendered and exported the Compatibility fixture with 4.6.3. The native ZIP passed the .NET package fixture and rendered from a fresh extraction using the EliteBook's Intel UHD Graphics 620.
+- Revised the runbook to make clean dependency installation, catalog onboarding, draft review, anonymous checksum verification, withdrawal and recovery concrete. Cross-checked the GitHub CLI flags and both client MCP removal commands using local help. Public operations were reviewed against W14/W15 evidence, without republishing, withdrawing or changing client settings. Claims released.
 
 ## Awaiting the user
 

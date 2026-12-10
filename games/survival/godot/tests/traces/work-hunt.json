@@ -1,0 +1,23 @@
+{
+  "mode": "work", "seed": 1, "ticks": 6500,
+  "setup": {
+    "store": { "food": 400, "wood": 100, "hides": 20 },
+    "upgrades": ["healers"],
+    "buildings": [
+      { "type": "healers_lodge", "x": 54, "y": 43 },
+      { "type": "hunting_lodge", "x": 44, "y": 51 }
+    ]
+  },
+  "orders": [
+    { "tick": 0, "orders": [
+      { "type": "assign", "ids": [1, 2], "building": 5 },
+      { "type": "assign", "ids": [3, 4, 5, 6], "building": 6 },
+      { "type": "assign", "ids": [11, 12, 13, 14, 15, 16], "job": "gather", "tile": [37, 46] },
+      { "type": "hunt", "ids": [3, 4, 5, 6], "animal": 4 }
+    ] },
+    { "tick": 1500, "orders": [
+      { "type": "hunt", "ids": [3, 4, 5, 6], "animal": 7 },
+      { "type": "move", "ids": [11, 12], "to": [30, 52] }
+    ] }
+  ]
+}

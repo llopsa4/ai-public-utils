@@ -463,3 +463,44 @@ Finished tasks and their details are in Git history (`git log -- games/survival`
   main / b8508763; dirty elder_woman atlas/manifest/register, archive/check files
   and docs; prior changes preserved. Claims released. No runtime/test edits,
   published rebuild, commit or push. Saving parked. Next: AB17 child.
+
+  Claude 2026-12-09 (studio W13b, Opus): Godot port planned in [PLAN.md](PLAN.md) *Godot port* (GP0–GP23, docs only).
+  GP0 approved 2026-12-09 with all four decisions as proposed; Phaser frozen (bug fixes only) at `68f39eb6`.
+  **Next: GP1 (Opus, sim language spike).** AB17 child (Codex) is unaffected.
+  Claude 2026-12-09 (GP1, Opus): rng, map and path ported to GDScript and checked bit-exact against TypeScript
+  (handoff *GP1 result*). GDScript is 7-20x slower than Node and misses the budget; C# is 2-4x faster.
+  The user confirmed C# for the whole build (sim and views) on 2026-12-09; PLAN amended with row GP1b.
+  **Next: GP1b (Sonnet, C# setup: Godot .NET editor and templates, port the spike to C#).** Nothing committed.
+  Claude 2026-12-09 (GP1b, Sonnet): .NET setup done; the spike ported to C# and the `.gd` files deleted. Godot 4.6.3 Mono editor
+  and hash-checked .NET templates installed; `godot/{CampFire.csproj,CampFire.sln,sim/*.cs,tools/BenchSim.*}`. The bench passes
+  every GP1 check inside Godot; the C# fixture exports and starts from a fresh ZIP (handoff *GP1b result*, runbook
+  *Godot .NET*). **Next: GP2 (Opus, parity harnesses).** Nothing committed.
+  Claude 2026-12-09 (GP2, Opus): parity harnesses done. `scripts/parity/{record,trace,codec}.ts`, `sync.mjs`, `godot-test.mjs`;
+  `godot/tests/{Codec,Replay,Ports,Trace,RunTests}.cs`; npm `godot:sync`, `godot:check`, `godot:golden`, `godot:test`. Golden calls
+  for 31 modules (deterministic), rng and map replay clean, the 3 000-tick start-camp trace is stable and self-checks
+  (handoff *GP2 result*). **Next: GP3 (Sonnet, world core).** Nothing committed.
+  Claude 2026-12-09 (GP3, Opus, run in place of Sonnet): world core ported to C#: `godot/sim/{State,People,Seasons,Effects,
+  Allies,Occupancy,Defs,Opt}.cs`, the codec's decoder and `godot/tests/PortsWorld.cs`. All six modules' golden calls replay
+  with no mismatch; the recorder now samples each test's own state and keeps calls that change something first, so steppers
+  get real coverage (handoff *GP3 result*). **Next: GP4 (Sonnet, buildings and economy).** Nothing committed.
+  Claude 2026-12-09 (GP4, Sonnet): buildings, upgrades, economy, labels and help ported to C#:
+  `godot/sim/{Buildings,Upgrades,Economy,Labels,Help}.cs`, `godot/tests/PortsEconomy.cs`; all their golden calls replay with no
+  mismatch. The recorder had two gaps, both fixed: it never captured data patches to `upgrades` (and `animals`, `enemies`,
+  `jobs`, `map`), and its sampling never reached `stepEconomy`'s meals, day starts and deaths (handoff *GP4 result*).
+  **Next: GP5 (Sonnet, animals, combat, waves).** Nothing committed.
+  Claude 2026-12-09 (GP6, Sonnet): jobs and orders ported to C#: `godot/sim/{Jobs,Orders}.cs`, `Order` in `State.cs`,
+  `godot/tests/PortsJobs.cs`; golden calls replay with no mismatch and four `work`-mode traces (the real tick minus the unported
+  tick wrapper) match every tick (handoff *GP6 result*). **Next: GP7 (Opus, tick and full runs).** Nothing committed.
+  Claude 2026-12-09 (GP7, Opus): `godot/sim/Tick.cs`; the full run to the win after wave 8 matches every tick; Godot tick times far inside the
+  budget (handoff *GP7 result*). Deviation for the user: the run's camp starts with a gift and goods grant. Nothing committed.
+  Claude 2026-12-09 (GP8, Sonnet): pure render maths ported to C#: `godot/render/*.cs` (manifest, iso, camera, frames, person, creature,
+  building, terrain, stores, minimap, cursor and ui picks); golden calls for 11 modules, 30 098 wider reference calls
+  (`scripts/parity/render-ref.ts`, `npm run godot:fixtures`) and the store checks replay with no mismatch (handoff *GP8 result*).
+  **Next: GP9 (Sonnet, art loading and viewer).** Nothing committed.
+  Claude 2026-12-09 (GP9, Sonnet): art loading and the viewer: `godot/render/{Atlas,Art}.cs`, `godot/tools/Viewer.{cs,tscn}`, the placeholder
+  export (`scripts/parity/export-placeholders.mjs`, run by `godot:sync`); 112 of 122 keys draw from art, 1 from a placeholder, 9 creature keys have
+  no picture until GP12; the viewer matches a Phaser render of the same layout (handoff *GP9 result*). **Next: GP10 (Sonnet, terrain and world).**
+  Nothing committed.
+  Claude 2026-12-10 (GP10, Sonnet): terrain and world views: `godot/views/{TerrainView,BuildingsView,StoreHover}.cs` and the
+  `WorldViewer` tool; captures match Phaser's by eye at zoom 0.5, 1 and 2; `godot:test views` passes (handoff *GP10 result*).
+  **Next: GP11 (Sonnet, people and arrows).** Nothing committed.

@@ -1,0 +1,1673 @@
+{
+ "mode": "work",
+ "seed": 1,
+ "ticks": 29336,
+ "setup": {
+  "gift": 130,
+  "store": {
+   "food": 600,
+   "wood": 400,
+   "hides": 80
+  }
+ },
+ "orders": [
+  {
+   "tick": 0,
+   "orders": [
+    {
+     "type": "hunt",
+     "ids": [
+      1,
+      2
+     ],
+     "animal": 10
+    },
+    {
+     "type": "speed",
+     "value": 2
+    },
+    {
+     "type": "pause",
+     "on": false
+    },
+    {
+     "type": "assign",
+     "ids": [
+      7
+     ],
+     "job": "gather",
+     "tile": [
+      56,
+      48
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      8
+     ],
+     "job": "gather",
+     "tile": [
+      56,
+      47
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      17
+     ],
+     "job": "gather",
+     "tile": [
+      57,
+      48
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      18
+     ],
+     "job": "gather",
+     "tile": [
+      57,
+      47
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      3
+     ],
+     "job": "chop",
+     "tile": [
+      40,
+      46
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      5
+     ],
+     "job": "chop",
+     "tile": [
+      39,
+      48
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      11
+     ],
+     "job": "chop",
+     "tile": [
+      56,
+      53
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      4
+     ],
+     "job": "gather",
+     "tile": [
+      56,
+      48
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      6
+     ],
+     "job": "gather",
+     "tile": [
+      56,
+      47
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      12
+     ],
+     "job": "gather",
+     "tile": [
+      57,
+      48
+     ]
+    },
+    {
+     "type": "buy",
+     "upgrade": "healers"
+    },
+    {
+     "type": "place",
+     "building": "tipi",
+     "at": [
+      51,
+      49
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 20,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "builders"
+    },
+    {
+     "type": "place",
+     "building": "tipi",
+     "at": [
+      45,
+      51
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 40,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "barricades"
+    }
+   ]
+  },
+  {
+   "tick": 500,
+   "orders": [
+    {
+     "type": "place",
+     "building": "hunting_lodge",
+     "at": [
+      48,
+      51
+     ]
+    },
+    {
+     "type": "place",
+     "building": "barricade",
+     "at": [
+      54,
+      38
+     ],
+     "line": [
+      [
+       55,
+       39
+      ],
+      [
+       56,
+       40
+      ],
+      [
+       57,
+       41
+      ],
+      [
+       58,
+       42
+      ],
+      [
+       59,
+       43
+      ]
+     ],
+     "builders": [
+      13,
+      14
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 1860,
+   "orders": [
+    {
+     "type": "place",
+     "building": "gathering_spot",
+     "at": [
+      51,
+      52
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 2140,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "dogs"
+    },
+    {
+     "type": "place",
+     "building": "drying_rack",
+     "at": [
+      43,
+      43
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      1,
+      2
+     ],
+     "building": 7
+    }
+   ]
+  },
+  {
+   "tick": 2160,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "bows"
+    }
+   ]
+  },
+  {
+   "tick": 2180,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "tools"
+    },
+    {
+     "type": "place",
+     "building": "healers_lodge",
+     "at": [
+      51,
+      43
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      3,
+      4
+     ],
+     "building": 14
+    }
+   ]
+  },
+  {
+   "tick": 2200,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "scouts"
+    }
+   ]
+  },
+  {
+   "tick": 2220,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "warriors"
+    }
+   ]
+  },
+  {
+   "tick": 2440,
+   "orders": [
+    {
+     "type": "place",
+     "building": "tipi",
+     "at": [
+      54,
+      42
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      5
+     ],
+     "building": 15
+    }
+   ]
+  },
+  {
+   "tick": 2480,
+   "orders": [
+    {
+     "type": "place",
+     "building": "scouts_lodge",
+     "at": [
+      42,
+      49
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 2500,
+   "orders": [
+    {
+     "type": "assign",
+     "ids": [
+      6
+     ],
+     "building": 16
+    }
+   ]
+  },
+  {
+   "tick": 2820,
+   "orders": [
+    {
+     "type": "place",
+     "building": "lancers_lodge",
+     "at": [
+      54,
+      49
+     ]
+    },
+    {
+     "type": "assign",
+     "ids": [
+      11
+     ],
+     "building": 18
+    }
+   ]
+  },
+  {
+   "tick": 2900,
+   "orders": [
+    {
+     "type": "place",
+     "building": "archers_lodge",
+     "at": [
+      42,
+      52
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 3000,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12
+     ],
+     "on": true
+    },
+    {
+     "type": "move",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12
+     ],
+     "to": [
+      48,
+      45
+     ]
+    },
+    {
+     "type": "stance",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12
+     ],
+     "stance": "defend"
+    },
+    {
+     "type": "buy",
+     "upgrade": "spirits"
+    }
+   ]
+  },
+  {
+   "tick": 3460,
+   "orders": [
+    {
+     "type": "place",
+     "building": "horse_corral",
+     "at": [
+      54,
+      52
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 3500,
+   "orders": [
+    {
+     "type": "place",
+     "building": "spirit_lodge",
+     "at": [
+      45,
+      54
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 3880,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12
+     ],
+     "on": false
+    },
+    {
+     "type": "assign",
+     "ids": [
+      21
+     ],
+     "building": 19
+    }
+   ]
+  },
+  {
+   "tick": 3900,
+   "orders": [
+    {
+     "type": "assign",
+     "ids": [
+      12
+     ],
+     "building": 19
+    }
+   ]
+  },
+  {
+   "tick": 4200,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "spirit_warriors"
+    },
+    {
+     "type": "place",
+     "building": "trap",
+     "at": [
+      45,
+      36
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 4220,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "horses"
+    },
+    {
+     "type": "place",
+     "building": "trap",
+     "at": [
+      47,
+      36
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 4240,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "riders"
+    }
+   ]
+  },
+  {
+   "tick": 4260,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "guardian_wolves"
+    }
+   ]
+  },
+  {
+   "tick": 4280,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "bison_charge"
+    }
+   ]
+  },
+  {
+   "tick": 4300,
+   "orders": [
+    {
+     "type": "buy",
+     "upgrade": "storm_caller"
+    }
+   ]
+  },
+  {
+   "tick": 4460,
+   "orders": [
+    {
+     "type": "place",
+     "building": "fire_pit",
+     "at": [
+      49,
+      36
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 4540,
+   "orders": [
+    {
+     "type": "place",
+     "building": "fire_pit",
+     "at": [
+      51,
+      36
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 4800,
+   "orders": [
+    {
+     "type": "assign",
+     "ids": [
+      22
+     ],
+     "building": 19
+    }
+   ]
+  },
+  {
+   "tick": 6000,
+   "orders": [
+    {
+     "type": "assign",
+     "ids": [
+      23
+     ],
+     "building": 20
+    }
+   ]
+  },
+  {
+   "tick": 6600,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23
+     ],
+     "on": true
+    },
+    {
+     "type": "move",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23
+     ],
+     "to": [
+      48,
+      45
+     ]
+    },
+    {
+     "type": "stance",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23
+     ],
+     "stance": "chase"
+    }
+   ]
+  },
+  {
+   "tick": 7400,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23
+     ],
+     "enemy": 2
+    },
+    {
+     "type": "cast",
+     "power": "storm_caller",
+     "at": [
+      63,
+      45
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 7420,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "bison_charge",
+     "at": [
+      62,
+      46
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 7440,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "spirit_warriors"
+    }
+   ]
+  },
+  {
+   "tick": 7460,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "guardian_wolves"
+    }
+   ]
+  },
+  {
+   "tick": 7500,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23
+     ],
+     "on": false
+    },
+    {
+     "type": "assign",
+     "ids": [
+      24
+     ],
+     "building": 20
+    }
+   ]
+  },
+  {
+   "tick": 8400,
+   "orders": [
+    {
+     "type": "assign",
+     "ids": [
+      25
+     ],
+     "building": 21
+    }
+   ]
+  },
+  {
+   "tick": 10200,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     "on": true
+    },
+    {
+     "type": "move",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     "to": [
+      48,
+      45
+     ]
+    },
+    {
+     "type": "stance",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     "stance": "defend"
+    }
+   ]
+  },
+  {
+   "tick": 11000,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 19
+    },
+    {
+     "type": "cast",
+     "power": "storm_caller",
+     "at": [
+      51,
+      64
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 11020,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "bison_charge",
+     "at": [
+      51,
+      63
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 11040,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "spirit_warriors"
+    }
+   ]
+  },
+  {
+   "tick": 11060,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "guardian_wolves"
+    }
+   ]
+  },
+  {
+   "tick": 11100,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 21
+    }
+   ]
+  },
+  {
+   "tick": 11180,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     "on": false
+    }
+   ]
+  },
+  {
+   "tick": 13800,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     "on": true
+    },
+    {
+     "type": "move",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     "to": [
+      48,
+      45
+     ]
+    },
+    {
+     "type": "stance",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12,
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     "stance": "chase"
+    }
+   ]
+  },
+  {
+   "tick": 14600,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 39
+    },
+    {
+     "type": "cast",
+     "power": "storm_caller",
+     "at": [
+      63,
+      49
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 14620,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "bison_charge",
+     "at": [
+      62,
+      49
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 14640,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "spirit_warriors"
+    }
+   ]
+  },
+  {
+   "tick": 14660,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "guardian_wolves"
+    }
+   ]
+  },
+  {
+   "tick": 14700,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 34
+    }
+   ]
+  },
+  {
+   "tick": 14720,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     "on": false
+    }
+   ]
+  },
+  {
+   "tick": 15600,
+   "orders": [
+    {
+     "type": "assign",
+     "ids": [
+      26
+     ],
+     "building": 19
+    }
+   ]
+  },
+  {
+   "tick": 17400,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "on": true
+    },
+    {
+     "type": "move",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "to": [
+      48,
+      45
+     ]
+    },
+    {
+     "type": "stance",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "stance": "defend"
+    }
+   ]
+  },
+  {
+   "tick": 18200,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 52
+    }
+   ]
+  },
+  {
+   "tick": 18220,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "storm_caller",
+     "at": [
+      47,
+      35
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 18240,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "bison_charge",
+     "at": [
+      47,
+      35
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 18260,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "spirit_warriors"
+    }
+   ]
+  },
+  {
+   "tick": 18280,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "guardian_wolves"
+    }
+   ]
+  },
+  {
+   "tick": 18300,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 59
+    }
+   ]
+  },
+  {
+   "tick": 18360,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "on": false
+    }
+   ]
+  },
+  {
+   "tick": 21000,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "on": true
+    },
+    {
+     "type": "move",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "to": [
+      48,
+      45
+     ]
+    },
+    {
+     "type": "stance",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "stance": "chase"
+    }
+   ]
+  },
+  {
+   "tick": 21800,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 81
+    },
+    {
+     "type": "cast",
+     "power": "storm_caller",
+     "at": [
+      47,
+      63
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 21820,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "bison_charge",
+     "at": [
+      47,
+      62
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 21840,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "spirit_warriors"
+    }
+   ]
+  },
+  {
+   "tick": 21860,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "guardian_wolves"
+    }
+   ]
+  },
+  {
+   "tick": 21900,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 84
+    }
+   ]
+  },
+  {
+   "tick": 21940,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "on": false
+    }
+   ]
+  },
+  {
+   "tick": 24600,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "on": true
+    },
+    {
+     "type": "move",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "to": [
+      48,
+      45
+     ]
+    },
+    {
+     "type": "stance",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "stance": "defend"
+    }
+   ]
+  },
+  {
+   "tick": 25400,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 106
+    },
+    {
+     "type": "cast",
+     "power": "storm_caller",
+     "at": [
+      55,
+      57
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 25420,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "bison_charge",
+     "at": [
+      54,
+      55
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 25440,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "spirit_warriors"
+    }
+   ]
+  },
+  {
+   "tick": 25460,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "guardian_wolves"
+    }
+   ]
+  },
+  {
+   "tick": 25500,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 108
+    }
+   ]
+  },
+  {
+   "tick": 25720,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "on": false
+    }
+   ]
+  },
+  {
+   "tick": 28200,
+   "orders": [
+    {
+     "type": "draft",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "on": true
+    },
+    {
+     "type": "move",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "to": [
+      48,
+      45
+     ]
+    },
+    {
+     "type": "stance",
+     "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "stance": "chase"
+    }
+   ]
+  },
+  {
+   "tick": 29000,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 121
+    },
+    {
+     "type": "cast",
+     "power": "storm_caller",
+     "at": [
+      54,
+      55
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 29020,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "bison_charge",
+     "at": [
+      53,
+      54
+     ]
+    }
+   ]
+  },
+  {
+   "tick": 29040,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "spirit_warriors"
+    }
+   ]
+  },
+  {
+   "tick": 29060,
+   "orders": [
+    {
+     "type": "cast",
+     "power": "guardian_wolves"
+    }
+   ]
+  },
+  {
+   "tick": 29100,
+   "orders": [
+    {
+     "type": "attack",
+     "ids": [
+      23,
+      24
+     ],
+     "enemy": 130
+    }
+   ]
+  }
+ ]
+}

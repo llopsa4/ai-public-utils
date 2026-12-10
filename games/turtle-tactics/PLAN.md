@@ -36,3 +36,9 @@ Desktop browsers only, mouse and keyboard; no touch. Phaser 3.90, TypeScript and
 2. The first hideout research and upgrade choice with a visible effect in combat.
 
 Order: B1 → B2 → A1 → B3 … B7. Implement with: Sonnet. B4 is done. A1 restarts as revision r2 (Cog and the war mallet, brief C2 in [handoff/from-claude.md](handoff/from-claude.md)); A1-r1 is superseded. B5 when the user asks.
+
+## Release decision (2026-12-09)
+
+- **Current engine:** Phaser 3.90 with TypeScript and Vite (settled at T3, 2026-12-03). Turtle Tactics keeps this engine for its first desktop release. No Godot port is planned.
+- **Release acceptance:** "Windows startup check passed." The candidate `turtle-tactics-v1.0.0` (SHA-256 `095a5107…bb05`, matching `manifest.json`) opens offline to its first mission, "Rescue Sedge". Evidence: the W09 entry in [the Claude studio handoff](../studio-handoff/from-claude.md), which records the `desktop-smoke.mjs` run.
+- **Blocking:** no game tasks block Turtle Tactics' first desktop release. Open build units B5–B7 are unchanged.

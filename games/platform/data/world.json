@@ -1,0 +1,15 @@
+{
+  "drops": {
+    "hollow_soldier": 12,
+    "carrion_bat": 8,
+    "shield_sentinel": 25,
+    "gate_warden": 120
+  },
+  "shrine": {
+    "size": [1.0, 2.4],
+    "reach": 1.4
+  },
+  "remains": {
+    "size": [0.8, 0.8]
+  }
+}

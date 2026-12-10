@@ -1,0 +1,15 @@
+{
+  "mode": "work", "seed": 1, "ticks": 4000,
+  "setup": { "store": { "food": 770, "wood": 575, "hides": 150 } },
+  "orders": [
+    { "tick": 0, "orders": [
+      { "type": "assign", "ids": [1, 2, 3, 6], "job": "chop", "tile": [40, 46] },
+      { "type": "assign", "ids": [11, 13, 14, 15, 16, 12, 7, 8], "job": "gather", "tile": [37, 46] },
+      { "type": "hunt", "ids": [4, 5], "animal": 4 },
+      { "type": "place", "building": "gathering_spot", "at": [38, 42], "builders": [15] }
+    ] },
+    { "tick": 1500, "orders": [
+      { "type": "place", "building": "store", "at": [40, 49], "builders": [1, 2] }
+    ] }
+  ]
+}

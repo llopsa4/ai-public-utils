@@ -7,6 +7,9 @@ abilities). It is 2D isometric with one fixed view, on Phaser 3 + Vite + TypeScr
 static files on GitHub Pages. Follow the [repository instructions](../../AGENTS.md) and the shared
 Codex/Claude [workflow](../WORKFLOW.md) (modes, ownership, handoff files, approval, session handoff).
 
+The standalone Godot and Blender remake has its own entry point in [games/dw](../dw/AGENTS.md).
+This folder is the playable Phaser reference for that project.
+
 ## Start of a session (keep it cheap)
 
 1. Read [WORKLOG.md](WORKLOG.md) (mode, current state, next action), your own handoff file and the

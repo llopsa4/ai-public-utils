@@ -1,0 +1,30 @@
+{
+  "_note": "Greybox of the Besòs-side front (PLAN P3). Metres. x runs along the wall from the sea side (negative) toward Jonqueres; z points outward toward the Besòs; the city lies at z < 0. Sourced (HISTORY.md, P1b): the order Llevant, Santa Clara, curtain, Portal Nou, and the curtain of about 300 m between Santa Clara and Portal Nou. Every other length is a free greybox choice, to be checked later against a Verboom or Rigaud plan.",
+  "ground": { "min": [-800, -500], "max": [700, 1000] },
+  "sea_x": -640,
+  "trace_ends": [-600, 480],
+  "bastion_shape": { "gorge_half": 40, "flank": 35, "salient": 105 },
+  "bastions": [
+    { "id": "llevant", "x": -490 },
+    { "id": "santa_clara", "x": -190 },
+    { "id": "portal_nou", "x": 190 }
+  ],
+  "wall": { "height": 8, "rampart_depth": 14, "parapet_height": 1.5, "parapet_depth": 3 },
+  "ditch_width": 30,
+  "glacis_width": 60,
+  "landmarks": [
+    { "id": "santa_clara_convent", "pos": [-190, -75], "size": [60, 14, 40] },
+    { "id": "sant_joan_tower", "pos": [-215, 40], "size": [10, 16, 10] },
+    { "id": "portal_nou_gate", "pos": [255, -7], "size": [18, 12, 16] }
+  ],
+  "colors": {
+    "ground": [0.46, 0.44, 0.38],
+    "city": [0.52, 0.51, 0.49],
+    "sea": [0.27, 0.36, 0.42],
+    "glacis": [0.55, 0.52, 0.42],
+    "ditch": [0.33, 0.30, 0.26],
+    "rampart": [0.66, 0.63, 0.57],
+    "parapet": [0.74, 0.71, 0.65],
+    "landmark": [0.60, 0.56, 0.52]
+  }
+}
