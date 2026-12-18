@@ -49,6 +49,7 @@ func _ready() -> void:
 			var probe := FrameProbe.new()
 			add_child(probe)
 			probe.setup(room, hero)
+	Music.set_scene(self, "outskirts", room.enemies)
 	pause_menu = PauseMenu.new()
 	pause_menu.setup(keeper, map_view)
 	add_child(pause_menu)

@@ -213,6 +213,25 @@ one; the user found it overwhelming.
   click; Save and Load behind one menu button (F5 and F9 stay).
 - **Not decided:** card wording, exact unlock days, pulse style: tuned by playing.
 
+### Map-first HUD
+
+Agreed on 17 December 2026. At the start, the map has a date and speed bar, five resource icons
+with values, and a compact navigation strip. Resource names and details appear on hover or
+keyboard focus. One drawer opens Works, Squads, Enemy, Decrees or the event log. Clicking a work
+on the map opens its detail and orders. Squads are selected and ordered from the drawer.
+
+An alert area shows critical or empty food, depleted powder, open breaches and active assaults.
+The Enemy drawer shows the assault breakdown, the Works drawer shows breach details and the event
+log keeps the running history. Save, load and their keyboard shortcuts stay in the menu.
+
+### Art direction after the HUD
+
+Refine the battlefield first. Review a Santa Clara sample at gameplay zoom with textured ground,
+varied masonry, breach rubble and period building silhouettes. Apply the approved treatment to
+the playable front. Then refine the infantry silhouettes, uniforms, formation spacing and gun
+detail within the existing palettes and animation rig. Review the art before resuming the
+guided tutorial so its cards can target the settled interface.
+
 ## Deferred
 
 - The approval of the first look: decided by playing in PLAN P9.

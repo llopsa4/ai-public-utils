@@ -19,10 +19,20 @@ var quiet: bool = false
 var wall_pressed: bool = false
 var wall_normal: Vector3 = Vector3.ZERO
 var facing_yaw: float = 0.0
-## The yaw the third-person camera looks along. It trails facing_yaw.
+## The yaw the third-person camera looks along. Only the camera buttons change it.
 var view_yaw: float = 0.0
 var first_person: bool = false
 var pitch: float = 0.0
+## Equipment and body handling (S8) set these: a speed multiplier while dragging, whether the
+## stance cycle may reach crawl, a mouse-aim facing, and a lock during a takedown.
+var speed_factor: float = 1.0
+var crawl_allowed: bool = true
+var aim_override: bool = false
+var aim_override_yaw: float = 0.0
+var locked: bool = false
+var _pad_aiming := false
+var _pad_aim_yaw := 0.0
+var _wait_for_aim_release := false
 
 var _shape: CapsuleShape3D
 var _cycle_was_down: bool = false
@@ -69,14 +79,21 @@ func _physics_process(delta: float) -> void:
 		set_first_person(not first_person)
 	_first_person_was_down = first_person_down
 
+	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	if first_person:
+		_turn_first_person(look * float(config["first_person"]["stick_radians_per_second"]) * delta)
+	_update_pad_aim(look)
+
 	quiet = Input.is_action_pressed("quiet_walk")
 	var input := Input.get_vector("move_left", "move_right", "move_back", "move_forward")
+	if locked:
+		input = Vector2.ZERO
 	var want := _world_direction(input, facing_yaw if first_person else view_yaw)
 	var has_input := want.length() > MOVE_EPSILON
 
 	_release_wall_press_if_needed(want, has_input)
 
-	var target := want * _stance_float(&"quiet_speed" if quiet else &"speed")
+	var target := want * _stance_float(&"quiet_speed" if quiet else &"speed") * speed_factor
 	if wall_pressed:
 		var press: Dictionary = config["wall_press"]
 		target -= wall_normal * target.dot(wall_normal)
@@ -91,7 +108,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
 
-	if has_input and not first_person and not wall_pressed:
+	if aim_override and wall_pressed:
+		_set_wall_pressed(false, Vector3.ZERO)
+	if has_input and not first_person and not _pad_aiming and not aim_override and not wall_pressed:
 		_press_against_wall_if_walked_into(want.normalized())
 	_update_facing(want, has_input, delta)
 	_update_view_yaw(input, delta)
@@ -101,19 +120,60 @@ func _physics_process(delta: float) -> void:
 func apply_mouse_look(relative: Vector2) -> void:
 	if not first_person:
 		return
-	var look: Dictionary = config["first_person"]
-	var sensitivity := float(look["mouse_sensitivity"])
-	var limit := deg_to_rad(float(look["pitch_limit_degrees"]))
-	facing_yaw = wrapf(facing_yaw - relative.x * sensitivity, -PI, PI)
+	_turn_first_person(relative * float(config["first_person"]["mouse_sensitivity"]))
+
+
+func _turn_first_person(rotation: Vector2) -> void:
+	var limit := deg_to_rad(float(config["first_person"]["pitch_limit_degrees"]))
+	facing_yaw = wrapf(facing_yaw - rotation.x, -PI, PI)
 	view_yaw = facing_yaw
-	pitch = clampf(pitch - relative.y * sensitivity, -limit, limit)
+	pitch = clampf(pitch - rotation.y, -limit, limit)
 	_model.rotation.y = facing_yaw
+
+
+## World-space direction for equipment when L2 is held. Zero means the pad is not aiming.
+func pad_aim_direction() -> Vector3:
+	if not _pad_aiming:
+		return Vector3.ZERO
+	if first_person:
+		return -Basis.from_euler(Vector3(pitch, facing_yaw, 0.0)).z
+	return _world_direction(Vector2(0.0, 1.0), _pad_aim_yaw)
+
+
+func _update_pad_aim(look: Vector2) -> void:
+	var held := Input.is_action_pressed(Controls.PAD_AIM)
+	if not held:
+		_wait_for_aim_release = false
+	var aiming := held and not _wait_for_aim_release
+	if aiming and not _pad_aiming:
+		_pad_aim_yaw = facing_yaw
+		if not first_person:
+			_set_wall_pressed(false, Vector3.ZERO)
+	_pad_aiming = aiming
+	if aiming and not first_person and not look.is_zero_approx():
+		var camera := get_viewport().get_camera_3d()
+		var screen_yaw := _yaw_of(-camera.global_basis.z) if camera != null else view_yaw
+		_pad_aim_yaw = _yaw_of(_world_direction(Vector2(look.x, -look.y), screen_yaw))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_pad_aiming = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif what == NOTIFICATION_UNPAUSED:
+		_cycle_was_down = Input.is_action_pressed("cycle_stance")
+		_first_person_was_down = Input.is_action_pressed("toggle_first_person")
+		_pad_aiming = false
+		_wait_for_aim_release = Input.is_action_pressed(Controls.PAD_AIM)
+		if first_person:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func set_first_person(enabled: bool) -> void:
 	if enabled == first_person:
 		return
 	first_person = enabled
+	_pad_aim_yaw = facing_yaw
 	pitch = 0.0
 	view_yaw = facing_yaw
 	if enabled:
@@ -126,7 +186,9 @@ func set_first_person(enabled: bool) -> void:
 ## Steps stand, crouch, crawl and back to stand. Standing up stops at the tallest stance
 ## that has room, so a low ceiling leaves Khai crouched or crawling.
 func cycle_stance() -> void:
-	var order: Array = config["stance_order"]
+	var order: Array = config["stance_order"].duplicate()
+	if not crawl_allowed and stance != "crawl":
+		order.erase("crawl")
 	var index := order.find(stance)
 	var next := str(order[(index + 1) % order.size()])
 	if _height_of(next) <= _height_of(stance):
@@ -149,7 +211,7 @@ func noise_radius() -> float:
 
 
 func _on_window_input(event: InputEvent) -> void:
-	if first_person and event is InputEventMouseMotion:
+	if can_process() and first_person and event is InputEventMouseMotion:
 		apply_mouse_look((event as InputEventMouseMotion).relative)
 
 
@@ -238,7 +300,11 @@ func _update_facing(want: Vector3, has_input: bool, delta: float) -> void:
 	if first_person:
 		return
 	var target_yaw := facing_yaw
-	if wall_pressed:
+	if aim_override:
+		target_yaw = aim_override_yaw
+	elif _pad_aiming:
+		target_yaw = _pad_aim_yaw
+	elif wall_pressed:
 		target_yaw = _yaw_of(wall_normal)
 	elif has_input:
 		target_yaw = _yaw_of(want)
@@ -251,11 +317,11 @@ func _update_view_yaw(input: Vector2, delta: float) -> void:
 	if first_person:
 		view_yaw = facing_yaw
 		return
-	if wall_pressed or input.y <= MOVE_EPSILON:
+	# The camera follows Khai's position but never turns by itself: only the camera buttons turn it.
+	if _pad_aiming:
 		return
-	var view: Dictionary = config["view"]
-	var gap := angle_difference(view_yaw, facing_yaw)
-	if absf(gap) <= deg_to_rad(float(view["yaw_follow_deadzone_degrees"])):
+	var turn := Input.get_axis("camera_left", "camera_right")
+	if is_zero_approx(turn):
 		return
-	var step := float(view["yaw_follow_speed"]) * delta
-	view_yaw = wrapf(view_yaw + clampf(gap, -step, step), -PI, PI)
+	var speed := deg_to_rad(float(config["view"]["turn_degrees_per_second"]))
+	view_yaw = wrapf(view_yaw - turn * speed * delta, -PI, PI)

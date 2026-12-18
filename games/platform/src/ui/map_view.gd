@@ -97,7 +97,7 @@ func _exit_tree() -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
-	if event.is_action_pressed(Controls.MAP):
+	if (_open or not get_tree().paused) and event.is_action_pressed(Controls.MAP):
 		toggle()
 		get_viewport().set_input_as_handled()
 	elif _open and (event.is_action_pressed("ui_cancel") or _is_start(event)):
@@ -125,8 +125,7 @@ static func to_screen(fitted: Dictionary, p: Vector2) -> Vector2:
 
 
 func _hint() -> String:
-	var key := Controls.key_label(Controls.MAP, 0)
-	return "%s / %s: close" % [key if key != "" else "—", Controls.button_label(Controls.MAP)]
+	return Controls.binding_hint(Controls.MAP) + ": close"
 
 
 class _Canvas extends Control:

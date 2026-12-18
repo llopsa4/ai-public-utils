@@ -1,6 +1,7 @@
 class_name Health
 extends RefCounted
-## Whole-point health. Invulnerability lives on the motor (dodge and hurt share it).
+## Health in whole units (the hero counts half points, see Difficulty). Invulnerability lives on
+## the motor (dodge and hurt share it).
 
 var max_points: int
 var points: int

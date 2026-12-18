@@ -228,7 +228,7 @@ func _in_game() -> void:
 func _screen(main: Node3D) -> void:
 	var view: MapView = main.get("map_view")
 	_check(InputMap.action_has_event(Controls.MAP, _key(KEY_TAB)), "Tab is the default map key")
-	_check(Controls.button_label(Controls.MAP) == "Back", "Back is the default pad button")
+	_check(Controls.button_label(Controls.MAP) == "View", "View is the default pad button")
 	_check(not view.is_open() and not paused, "the map starts closed and the game runs")
 	view._input(_key(KEY_TAB))
 	_check(view.is_open() and paused, "the map key opens the map and pauses the game")

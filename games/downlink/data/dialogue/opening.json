@@ -1,0 +1,24 @@
+{
+  "id": "opening",
+  "chars_per_second": 45,
+  "speakers": {
+    "ines": { "name": "Ines Varga", "title": "Carrier operator" }
+  },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Link's up, Lead. You're low over the Canyons, and the signal we're chasing is still a long way down."
+    },
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Three fighters are circling the ridge. Your missiles run on the charge bar, so don't empty it at once. Dash when a bolt comes slow enough to dodge."
+    },
+    {
+      "speaker": "ines",
+      "mood": "worried",
+      "text": "If they cut the link you'll wake up here with a headache. I'd rather you didn't."
+    }
+  ]
+}

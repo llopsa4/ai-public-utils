@@ -355,7 +355,7 @@ func _scene_spike_hurt() -> void:
 			break
 	Input.action_release(Controls.MOVE_RIGHT)
 	_check(hurt, "walking into the spikes hurts")
-	_check(hero.health.points == hero.health.max_points - 1, "spikes take one point")
+	_check(hero.health.points == hero.health.max_points - Difficulty.HALVES, "spikes take one point (two halves)")
 	var pillar_top := 3.0 + 0.9
 	var left_of_spikes := spikes.hazard_rect().position.x - Player.SAFE_MARGIN
 	safe = hero.last_safe
@@ -365,10 +365,10 @@ func _scene_spike_hurt() -> void:
 	hero.position = Vector3(spikes.position.x, 0.9, 0.0)
 	for i in roundi(hero.motor.hurt_iframes / DT) - 10:
 		await physics_frame
-	_check(hero.health.points == hero.health.max_points - 1, "no second hit during i-frames")
+	_check(hero.health.points == hero.health.max_points - Difficulty.HALVES, "no second hit during i-frames")
 	for i in 20:
 		await physics_frame
-	_check(hero.health.points == hero.health.max_points - 2, "after the i-frames the spikes hurt again")
+	_check(hero.health.points == hero.health.max_points - 2 * Difficulty.HALVES, "after the i-frames the spikes hurt again")
 	_check(hero.position.distance_to(safe) < 0.3, "and return the hero again")
 	await _end(main)
 

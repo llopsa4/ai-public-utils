@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/enemies/fighter.gd" id="1_fighter"]
+[ext_resource type="Script" path="res://src/combat/hull.gd" id="2_hull"]
+[ext_resource type="Script" path="res://src/combat/ship_abilities.gd" id="3_abilities"]
+
+[ext_resource type="PackedScene" path="res://art/models/fighter.glb" id="5_airframe"]
+
+[sub_resource type="CylinderShape3D" id="Shape_fighter"]
+height = 0.4
+radius = 0.6
+
+[node name="Fighter" type="CharacterBody3D"]
+script = ExtResource("1_fighter")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_fighter")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Airframe" parent="Visual" instance=ExtResource("5_airframe")]
+
+[node name="Hull" type="Node" parent="."]
+script = ExtResource("2_hull")
+team = "hostile"
+
+[node name="Abilities" type="Node" parent="."]
+script = ExtResource("3_abilities")
+loadout = "fighter"

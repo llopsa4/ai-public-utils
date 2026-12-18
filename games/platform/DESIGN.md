@@ -57,7 +57,8 @@ them. Sections are referenced as `§n` from [PLAN.md](PLAN.md).
   3. Double jump.
   4. Spell / sub-weapon slot (§6).
   5. A late breaker ability, such as a ground slam that smashes cracked floors.
-- Wall cling: hold toward a wall while falling to slide down slowly; it restores the air dodge.
+- Wall cling: touching a wall while falling clings automatically (no direction held) and slides
+  down slowly; holding away from the wall lets go. It restores the air dodge.
   Wall jump: jump off the wall, up and away from it.
 - Unlocks are kept in the save slot (§13).
 
@@ -82,7 +83,8 @@ them. Sections are referenced as `§n` from [PLAN.md](PLAN.md).
 
 ## §10 Art style
 
-- Low-poly with moody lighting: Quaternius models with their flat colors, under a dark, muted palette.
+- Moody lighting under a dark, muted palette. Models began low-poly (Quaternius flat colors); §16 raises
+  their detail in a smooth, refined pass with a Standard (low-poly) fallback.
 - Strong rim light on the hero and enemies so silhouettes stay readable in combat.
 - Layered background fog; glowing accents for shrines, spells and enemy eyes.
 - Must hold the frame budget on the integrated GPU in [HARDWARE.md](../HARDWARE.md).
@@ -139,6 +141,16 @@ Settled 2026-12-10 (phase 1 grilling).
   Garamond, pale text on dark translucent panels, one accent colour for the selection. No painted
   frames or icons yet.
 
+### Steam Deck controls
+
+- The castle outskirts slice is playable from the title screen through quit with the built-in
+  controller. Keyboard and mouse remain supported.
+- Left stick or D-pad moves left and right and aims strikes up or down. A jumps, B dodges,
+  X strikes and Y rests at a shrine. View opens the map and Menu pauses.
+- In menus, the left stick and D-pad move focus or change the selected option. A confirms and B
+  goes back. Gameplay buttons act in their gameplay context.
+- Gameplay button rebinding and reset stay in Controls settings. Prompts show the current binding.
+
 ## §14 Phase 2: polishing the first slice
 
 Settled 2026-12-10 (phase 2 grilling). The phase makes the existing castle outskirts slice look,
@@ -158,6 +170,48 @@ sound and feel finished; no new areas, enemies, stats or relics.
 - **Review:** each asset group (level look, enemies) is approved by the user from preview images before
   it is installed, as the knight was. Sound and effects are judged by playing.
 - **Budget:** the slice must stay within the §10 frame budget; frame time is re-measured at the end.
+
+## §15 Difficulty
+
+Settled 2026-12-11 (grilled with the user). Normal is the game as tuned so far.
+
+- **Three presets:** Story, Normal and Hard. No individual sliders and no adaptive difficulty.
+- **Chosen per save slot:** picked when a new slot starts (Normal preselected), stored in that slot's
+  save, and changeable at any time, with no penalty, from Settings or the pause menu.
+- **What a preset changes:**
+
+  | | Story | Normal | Hard |
+  |---|---|---|---|
+  | Damage the hero takes | ×0.5 | ×1 | ×2 |
+  | Enemy and boss health (rounded up) | ×0.6 | ×1 | ×1.5 |
+  | Windup (telegraph) length | ×1.5 | ×1 | ×0.8 |
+  | On death | keeps currency | drops Remains | drops Remains |
+
+  Examples: Gate Warden health 9 / 14 / 21; hollow soldier 2 / 3 / 5. Halved damage means the
+  hero's health counts in half points; the HUD shows half squares.
+- **Tuning:** the multipliers live in a data file, tuned by playing. Attack active and recovery
+  times, speeds and reach are not changed by any preset.
+
+## §16 Model detail
+
+Grilled with the user on 2026-12-11. The first slice read as too low-poly; the user wants more polygons.
+
+- **Scope:** the knight, the three enemies, the Gate Warden and the castle kit together, one shared
+  target level of detail.
+- **Method: smooth and refined.** Keep every approved design, rig and clip. In Blender, subdivide and
+  smooth the existing meshes, add bevels, and model real armor plates, straps, chain, rivets, blade
+  edges and carved stone detail on top. Rigs and animation clips carry over unchanged, so no feel or
+  design approval is repeated. A full realistic rebuild is **not** decided: after the user plays the
+  refined models, they may ask for it as a later phase.
+- **Free sources only** (§2): Blender work on the existing Quaternius and kit meshes; no paid generator.
+- **Two sets ship:** the detailed models (High) and today's low-poly models (Standard), chosen by a
+  Model detail row (High / Standard) in the Video settings, stored in `user://settings.json`. The
+  default is whichever holds the frame-time aim at 1080p on the target laptop, measured; otherwise
+  High is offered but Standard is the default. The detail setting only swaps the models: hurtboxes,
+  collision, timers and animation are identical.
+- **Proposed triangle budgets** (tuned by measurement, not promises): knight up to 30k; each enemy up
+  to 20k; Gate Warden up to 30k; carrion bat up to 12k; the visible castle kit up to 150k in total.
+- **Approval:** the user approves each new look from game-camera captures (`art/STYLE.md`).
 
 ## Deferred
 

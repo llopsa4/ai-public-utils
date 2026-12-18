@@ -1,0 +1,102 @@
+{
+  "world_mask": 1,
+  "guard_layer": 4,
+  "profiles": {
+    "default": {
+      "range": 12.0,
+      "half_angle_degrees": 42.0,
+      "near_radius": 1.3,
+      "near_half_angle_degrees": 110.0,
+      "eye_height": 1.6,
+      "instant_alert_fraction": 0.45,
+      "confirm_time": 1.0,
+      "exposure_decay": 0.5,
+      "stance_range": {
+        "stand": 1.0,
+        "crouch": 0.7,
+        "crawl": 0.45
+      }
+    }
+  },
+  "states": {
+    "suspicious": {
+      "look_time": 4.0,
+      "max_travel_time": 10.0,
+      "arrive_distance": 0.7,
+      "look_sweep_degrees": 60.0
+    },
+    "alert": {
+      "lose_time": 6.0,
+      "fire_interval": 0.9,
+      "call_radius": 20.0,
+      "keep_distance": 5.0
+    },
+    "evasion": {
+      "time": 30.0,
+      "search_radius": 5.0,
+      "search_pause": 1.5
+    },
+    "caution": {
+      "time": 45.0,
+      "range_factor": 1.2,
+      "confirm_factor": 0.6
+    }
+  },
+  "speeds": {
+    "patrol": 1.3,
+    "suspicious": 1.6,
+    "alert": 3.6,
+    "evasion": 2.2,
+    "caution": 1.5
+  },
+  "turn_speed": 7.0,
+  "route_pause": 2.0,
+  "stuck_time": 1.5,
+  "footsteps": {
+    "interval": 0.45
+  },
+  "noise_ring": {
+    "duration": 0.7,
+    "start_fraction": 0.25,
+    "width": 0.08,
+    "color": [0.95, 0.92, 0.80, 0.85]
+  },
+  "marker": {
+    "duration": 1.6,
+    "height": 2.3,
+    "pop_time": 0.15,
+    "font_size": 64,
+    "pixel_size": 0.012,
+    "suspicious_color": [1.0, 0.85, 0.2, 1.0],
+    "alert_color": [1.0, 0.18, 0.12, 1.0]
+  },
+  "cone": {
+    "rays": 20,
+    "refresh_hz": 15.0,
+    "clip_height": 0.9,
+    "floor_offset": 0.04,
+    "edge_alpha_factor": 0.3,
+    "colors": {
+      "patrol": [0.85, 0.9, 1.0, 0.28],
+      "caution": [0.95, 0.75, 0.35, 0.32],
+      "suspicious": [1.0, 0.85, 0.2, 0.38],
+      "evasion": [1.0, 0.5, 0.15, 0.38],
+      "alert": [1.0, 0.18, 0.12, 0.42]
+    }
+  },
+  "feedback": {
+    "flash_alpha": 0.4,
+    "flash_time": 0.35,
+    "flash_color": [0.9, 0.1, 0.05],
+    "shake_strength": 0.12,
+    "shake_time": 0.45
+  },
+  "hud": {
+    "font_size": 30,
+    "colors": {
+      "alert": [0.75, 0.08, 0.05, 0.85],
+      "evasion": [0.8, 0.4, 0.05, 0.85],
+      "caution": [0.65, 0.55, 0.15, 0.85]
+    }
+  }
+}

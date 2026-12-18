@@ -5,6 +5,12 @@ extends RefCounted
 
 const DATA_PATH := "res://data/player.json"
 
+## Things that happened this step, for sound: a jump (`from_wall` for a wall jump), the start of a
+## dodge, the moment a wall cling begins.
+signal jumped(from_wall: bool)
+signal dodged
+signal clung
+
 var velocity := Vector2.ZERO
 ## -1 faces left, 1 faces right.
 var facing := 1
@@ -50,6 +56,7 @@ var _stun := 0.0
 ## Rising from a pogo bounce: keeps normal gravity without holding jump, so the bounce height is fixed.
 var _bouncing := false
 var _clinging := false
+var _cling_reported := false
 ## Side of the wall last touched in the air (-1 left, 1 right) and how long a wall jump stays allowed.
 var _wall_side := 0
 var _wall_coyote := 0.0
@@ -180,6 +187,9 @@ func step(move: float, jump_pressed: bool, jump_held: bool, dodge_pressed: bool,
 		_bouncing = false
 
 	_track_wall(move, on_floor, wall, dt)
+	if _clinging and not _cling_reported:
+		clung.emit()
+	_cling_reported = _clinging
 
 	if is_stunned():
 		_stun -= dt
@@ -210,8 +220,8 @@ func step(move: float, jump_pressed: bool, jump_held: bool, dodge_pressed: bool,
 	return velocity
 
 
-## Wall contact in the air: remembers the side for a short wall-jump window; holding toward the wall
-## while falling is a cling, which also gives the air dodge back.
+## Wall contact in the air: remembers the side for a short wall-jump window; touching a wall while
+## falling is a cling (no input needed; holding away lets go), which also gives the air dodge back.
 func _track_wall(move: float, on_floor: bool, wall: int, dt: float) -> void:
 	if on_floor or not wall_jump_enabled:
 		_wall_coyote = 0.0
@@ -221,7 +231,7 @@ func _track_wall(move: float, on_floor: bool, wall: int, dt: float) -> void:
 		return
 	_wall_side = wall
 	_wall_coyote = wall_coyote
-	if move * wall > 0.0 and velocity.y <= 0.0 and not is_stunned() and not is_dodging():
+	if move * wall >= 0.0 and velocity.y <= 0.0 and not is_stunned() and not is_dodging():
 		_clinging = true
 		_air_dodges_left = air_dodges
 
@@ -235,6 +245,7 @@ func _wall_jump() -> void:
 	_rising_from_jump = true
 	_bouncing = false
 	_lock = wall_jump_lock
+	jumped.emit(true)
 
 
 func _can_dodge(on_floor: bool) -> bool:
@@ -249,6 +260,7 @@ func _start_dodge(move: float, on_floor: bool) -> void:
 	_rising_from_jump = false
 	if not on_floor:
 		_air_dodges_left -= 1
+	dodged.emit()
 
 
 func _run(move: float, on_floor: bool, dt: float) -> void:
@@ -270,6 +282,7 @@ func _jump(jump_held: bool, dt: float) -> void:
 		_buffer = 0.0
 		_coyote = 0.0
 		_rising_from_jump = true
+		jumped.emit(false)
 	elif _rising_from_jump and not jump_held and velocity.y > 0.0:
 		velocity.y *= jump_cut
 		_rising_from_jump = false

@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/game/menu.tscn" id="1_menu"]
+
+[node name="TitleScreen" instance=ExtResource("1_menu")]
+primary_scene = "res://src/game/mission.tscn"
+
+[node name="Title" parent="Center/Stack" index="0"]
+text = "Downlink"
+
+[node name="Primary" parent="Center/Stack" index="1"]
+text = "Play"

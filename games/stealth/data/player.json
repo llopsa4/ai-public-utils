@@ -40,10 +40,10 @@
   },
   "first_person": {
     "mouse_sensitivity": 0.0022,
+    "stick_radians_per_second": 2.4,
     "pitch_limit_degrees": 80.0
   },
   "view": {
-    "yaw_follow_speed": 1.8,
-    "yaw_follow_deadzone_degrees": 8.0
+    "turn_degrees_per_second": 110.0
   }
 }

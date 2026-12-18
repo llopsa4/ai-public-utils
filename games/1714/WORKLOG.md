@@ -1,6 +1,6 @@
 # 1714 current status
 
-Updated 2026-12-10 (scaffold). Shared procedure: [WORKFLOW.md](../WORKFLOW.md). Per-agent activity
+Updated 2026-12-17. Shared procedure: [WORKFLOW.md](../WORKFLOW.md). Per-agent activity
 and requests: [from Claude](handoff/from-claude.md), [from Codex](handoff/from-codex.md).
 Per-unit history lives in git log and the PLAN.md rows, not here.
 
@@ -62,6 +62,12 @@ Per-unit history lives in git log and the PLAN.md rows, not here.
   Load and Load autosave are in one Menu (F5/F9 stay). `_test_hud_density` and all nine headless
   tests pass; a 1280×720 screenshot was checked. Clicks by hand not tried. Local only, not committed.
 
+- O1b done (2026-12-17, Codex direct assignment). The map opens with resource icons and a closed
+  drawer. Work clicks, navigation, resource focus and Escape passed graphical checks in Catalan
+  and English at 1280×720. The scenario test covers orders and linked alerts. All nine headless
+  tests pass, with existing scenario cleanup warnings. Local changes on `v3` at `fd7e851c`.
+  The isolated Windows playtest is under `out/map-hud-validation/windows/`.
+
 ## Next action
 - **User:** play the slice and check feel, art and HUD (Gate 1).
-- **Claude:** O2 (tutorial state and data), then O3–O5 in PLAN.md, one unit per session.
+- **Claude:** A1 (Santa Clara sample), A2 (battlefield) and A3 (units and guns). Resume O2–O5 after art.

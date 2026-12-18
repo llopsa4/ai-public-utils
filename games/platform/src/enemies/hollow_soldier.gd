@@ -10,7 +10,6 @@ var state := State.PATROL
 
 var _time := 0.0
 var _knock := 0.0
-var _blade_pivot: Node3D
 
 
 func _init(base: Vector2 = Vector2.ZERO, extra: Dictionary = {}) -> void:
@@ -36,7 +35,7 @@ func think(dt: float, hero: Vector2, blocked: bool) -> float:
 			if dx != 0.0:
 				facing = 1 if dx > 0.0 else -1
 			if absf(dx) <= float(data["attack_range"]):
-				_enter(State.WINDUP, data["windup"])
+				_enter(State.WINDUP, Difficulty.windup(data["windup"]))
 				return 0.0
 			return 0.0 if blocked else facing * float(data["chase_speed"])
 		State.WINDUP:
@@ -89,31 +88,16 @@ func _on_reset() -> void:
 	_knock = 0.0
 
 
-func _base_color() -> Color:
-	return Color(0.45, 0.47, 0.42)
+func _flinches() -> bool:
+	return state == State.CHASE
 
 
-func _build_look() -> void:
-	var h := size.y
-	_part(Vector3(size.x * 0.7, h * 0.4, 0.5), Vector3(0.0, h * 0.08, 0.0))
-	_part(Vector3(size.x * 0.55, h * 0.45, 0.45), Vector3(0.0, -h * 0.27, 0.0))
-	_part(Vector3(0.4, 0.4, 0.4), Vector3(0.08, h * 0.33, 0.0))
-	_blade_pivot = Node3D.new()
-	_blade_pivot.position = Vector3(0.15, h * 0.15, 0.3)
-	_look.add_child(_blade_pivot)
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.7, 0.7, 0.72)
-	_part(Vector3(0.12, 1.3, 0.08), Vector3(0.0, 0.65, 0.0), _blade_pivot, steel)
-
-
-func _update_look() -> void:
-	super()
+func view_pose() -> Array:
 	match state:
 		State.WINDUP:
-			_blade_pivot.rotation.z = 0.5
+			return [&"telegraph", _ran(_time, Difficulty.windup(data["windup"]))]
 		State.SWING:
-			_blade_pivot.rotation.z = -1.9
+			return [&"attack", 0.5 * _ran(_time, data["swing"])]
 		State.RECOVER:
-			_blade_pivot.rotation.z = -1.6
-		_:
-			_blade_pivot.rotation.z = -0.5
+			return [&"attack", 0.5 + 0.5 * _ran(_time, data["recovery"])]
+	return _walk_pose(float(data["chase_speed"] if state == State.CHASE else data["walk_speed"]))

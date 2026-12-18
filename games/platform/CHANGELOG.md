@@ -1,6 +1,8 @@
 # Platform changelog
 
 One line per change a player would notice, newest first. Append only.
+- 2026-12-10: the left stick navigates menus, shrine and map prompts follow controller rebindings, and holding B to leave pause no longer starts a dodge.
+- 2026-12-10: the castle outskirts and title backdrop now show weathered masonry and paving, with arches, battlements, banners, rubble and a raised gate along the route.
 - 2026-12-10: sword strikes to the side, up and down (J/X, pad X; aim with W/S or up/down); pogo off the training dummy and the spike strip; five-point health, knockback and blinking i-frames when hurt.
 - 2026-12-10: enemies in the test room: hollow soldier (slow telegraphed overhead swing), carrion bat (shrieks, then swoops in an arc), shield sentinel (blocks from the front; strike its back or from above). Spikes now return the hero to the last safe ledge.
 - 2026-12-10: the Gate Warden waits right of the spikes: an armored knight cycling a low cleave, a long lunge and a leaping slam with a floor shockwave. Beating it teaches wall cling and wall jump (hold toward a wall to slide, Space to jump off); a shaft on the far right climbs to a high rampart.
@@ -11,3 +13,6 @@ One line per change a player would notice, newest first. Append only.
 - 2026-12-10: the game opens to a title screen over a foggy view of the outskirts: Start (three save slots, each showing its area, play time and currency; a used slot can be deleted after a confirmation), Settings and Quit. Esc or pad Start pauses in the game: Resume, Map, Settings, Quit to title (saves first). Settings: fullscreen, window size, vsync, three volumes, screen shake, hitstop and every key and pad binding. Everything works with keyboard, pad and mouse.
 - 2026-12-10: combat effects: sparks where a strike lands (blue when blocked), a pale arc behind each sword swing, red sparks when you are hurt, puffs when enemies fall, a burst when you die, golden motes and a warm glow when you rest, and a screen shake on hits, hurts and deaths (the Gameplay setting turns it off).
 - 2026-12-10: the castle outskirts and test room now feature the closed-helm knight, with animated movement, directional sword strikes, a visible strike sweep, and wall cling.
+- 2026-12-10: enemies now appear as animated models instead of grey boxes: a skeleton footman, a plum-winged bat, a tower-shield knight and the armored Gate Warden. Each glows orange as it winds up, flashes white when hit (blue when the shield blocks), flinches unless armored, and falls and sinks away when defeated.
+- 2026-12-11: difficulty: Story, Normal or Hard, picked when a new save slot starts and changeable at any time from the pause menu or Settings → Gameplay. Story halves the damage you take (health now shows half squares), makes foes frailer and slower to wind up, and lets you keep your currency when you fall; Hard doubles damage, toughens foes and shortens their windups.
+- 2026-12-16: Settings → Video has a Model detail row (Standard or High) that applies at once. The High models are not made yet, so both look the same for now.

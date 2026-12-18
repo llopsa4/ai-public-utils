@@ -248,6 +248,7 @@ func _test_picking() -> void:
 	var sc := cam.unproject_position(Vector3(-190, top, 60))
 	hud.click_map(cam, sc)
 	_check(hud._selected_work() == "santa_clara" and seen == ["santa_clara"], "a click on the map selects the work in the list")
+	_check(hud._drawer.visible and hud._drawer_pages.works.visible, "a map click opens the Works drawer")
 	hud.click_map(cam, cam.unproject_position(Vector3(0, top, 400)))
 	_check(hud._selected_work() == "" and seen == ["santa_clara", ""], "a click on bare ground clears the selection")
 	hud._on_repair()
@@ -316,6 +317,11 @@ func _test_hud_density() -> void:
 	var hud := Hud.new()
 	hud.bind(camp, scn)
 	# Nothing selected: no work orders, no posting, no raids, no decrees list.
+	_check(not hud._drawer.visible, "the opening map has no drawer")
+	_check(hud._res_labels.food.text == "900,000" and hud._res_labels.food.icon != null, "resource strip is icons and values")
+	hud._focus_resource("food")
+	_check(hud._resource_help.text.contains(Loc.t("resource.food.name")), "keyboard focus exposes resource details")
+	hud._focus_resource("")
 	_check(hud._selected_work() == "", "no work is selected at the start")
 	_check(not hud._work_actions.visible, "Repair, Upgrade and Build are hidden with no work selected")
 	_check(not hud._post_box.visible and not hud._sortie_box.visible, "posting and raids are hidden with no squad selected")
@@ -344,16 +350,28 @@ func _test_hud_density() -> void:
 	hud._decree_new["rationing"] = true
 	hud.refresh()
 	_check(hud._decrees_button.text == Loc.t("ui.decrees_new"), "a newly usable decree marks the Decrees button")
-	hud._toggle_decrees()
+	hud._toggle_drawer("decrees")
 	_check(hud._decrees_panel.visible and hud._decree_new.is_empty() and hud._decrees_button.text == Loc.t("ui.decrees"), "opening the list shows it and clears the marker")
-	hud._toggle_decrees()
+	hud._toggle_drawer("decrees")
 	_check(not hud._decrees_panel.visible, "the Decrees button closes the list again")
-	# The log: collapsed to a few lines, expanded on request.
-	var small: float = hud._bottom.offset_top
-	hud._toggle_log()
-	_check(hud._bottom.offset_top < small and hud._left.offset_bottom < -Hud.LOG_COLLAPSED, "expanding the log makes it taller and lifts the panels above it")
-	hud._toggle_log()
-	_check(is_equal_approx(hud._bottom.offset_top, small), "collapsing the log restores its height")
+	# Switching tabs replaces the current contents and shows the log on demand.
+	hud._toggle_drawer("units")
+	hud._toggle_drawer("log")
+	_check(hud._drawer_pages.log.visible and not hud._drawer_pages.units.visible, "events replace squads in a single drawer")
+	hud._close_drawer()
+	_check(not hud._drawer.visible, "close brings the map back")
+	camp.resources.food = 1
+	camp.resources.powder = 0
+	camp.forts.damage("santa_clara", camp.forts.max_hp("santa_clara"))
+	camp.army.start_battle({"id": "assault_12_aug", "date": "1714-08-12", "night": false,
+		"columns": [{"target": "santa_clara", "men": 600, "breached": true}]})
+	hud.refresh()
+	_check(hud._banner.visible and hud._shortage_alert.visible and hud._breach_alert.visible and hud._assault_alert.visible,
+		"shortages, breaches and assaults are discoverable with the drawer closed")
+	hud._assault_alert.pressed.emit()
+	_check(hud._drawer_pages.enemy.visible and hud._battle_detail.visible, "assault opens Enemy details")
+	hud._breach_alert.pressed.emit()
+	_check(hud._drawer_pages.works.visible and hud._selected_work() == "santa_clara", "breach opens and selects the affected work")
 	# One menu for Save and Load.
 	hud._set_speed(0)
 	hud._on_menu(Hud.MENU_SAVE)

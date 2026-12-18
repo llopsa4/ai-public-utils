@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/combat/missile.gd" id="1_missile"]
+
+[sub_resource type="StandardMaterial3D" id="Material_body"]
+shading_mode = 0
+albedo_color = Color(1, 0.78, 0.42, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_body"]
+material = SubResource("Material_body")
+size = Vector3(0.16, 0.16, 0.6)
+
+[node name="Missile" type="Node3D"]
+script = ExtResource("1_missile")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_body")
+cast_shadow = 0

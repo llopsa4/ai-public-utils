@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/main.tscn" id="1_room"]
+[ext_resource type="PackedScene" path="res://src/game/result.tscn" id="2_result"]
+[ext_resource type="Script" path="res://src/game/room_flow.gd" id="3_flow"]
+
+[node name="Mission" instance=ExtResource("1_room")]
+
+[node name="Result" parent="." instance=ExtResource("2_result")]
+
+[node name="RoomFlow" type="Node" parent="."]
+script = ExtResource("3_flow")

@@ -1,0 +1,25 @@
+{
+  "settings": {
+    "chars_per_second": 36.0,
+    "pause_after_line": 0.0,
+    "panel_height": 150.0,
+    "portrait_scale": 2.0,
+    "dim": 0.45,
+    "shade": [0.02, 0.03, 0.03, 0.94]
+  },
+  "speakers": {
+    "khai": {"name": "FERRYMAN", "portrait": "khai", "side": "left"},
+    "hale": {"name": "MAJOR HALE", "portrait": "hale", "side": "right"}
+  },
+  "calls": {
+    "rice_store": {
+      "frequency": "38.40 MHz",
+      "lines": [
+        {"speaker": "khai", "emotion": "neutral", "text": "Major, FERRYMAN. I'm in the store. It's rice. Sacks of it, nothing else."},
+        {"speaker": "hale", "emotion": "neutral", "text": "It's guerrilla rice, FERRYMAN. Every bowl you leave feeds a rifle. Set the charge."},
+        {"speaker": "khai", "emotion": "sad", "text": "...Understood."},
+        {"speaker": "hale", "emotion": "neutral", "text": "Then the far shaft. Don't let them see you leave."}
+      ]
+    }
+  }
+}

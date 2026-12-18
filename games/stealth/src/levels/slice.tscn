@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/slice.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://art/models/slice.glb" id="2_geometry"]
+[ext_resource type="PackedScene" path="res://src/player/player.tscn" id="3_player"]
+[ext_resource type="Script" path="res://src/render/area_fog.gd" id="4_fog"]
+[ext_resource type="Script" path="res://src/stealth/stealth_director.gd" id="5_director"]
+[ext_resource type="Script" path="res://src/hud/vitals.gd" id="6_vitals"]
+[ext_resource type="Script" path="res://src/weapons/equipment.gd" id="7_equipment"]
+[ext_resource type="Script" path="res://src/stealth/bodies.gd" id="8_bodies"]
+[ext_resource type="Script" path="res://src/story/kill_record.gd" id="9_record"]
+[ext_resource type="Script" path="res://src/comms/call_trigger.gd" id="10_call"]
+
+[sub_resource type="Environment" id="Environment_slice"]
+background_mode = 1
+background_color = Color(0.52, 0.56, 0.48, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.72, 0.77, 0.68, 1)
+ambient_light_energy = 0.63
+reflected_light_source = 2
+
+[node name="Slice" type="Node3D" groups=["red_earth_slice"]]
+script = ExtResource("1_level")
+
+[node name="Fog" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_slice")
+script = ExtResource("4_fog")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -34, 0)
+light_color = Color(0.95, 0.91, 0.78, 1)
+light_energy = 1.05
+
+[node name="Geometry" parent="." instance=ExtResource("2_geometry")]
+
+[node name="Khai" parent="." instance=ExtResource("3_player")]
+position = Vector3(0, 0, 2)
+
+[node name="Vitals" type="Node" parent="Khai"]
+script = ExtResource("6_vitals")
+
+[node name="Equipment" type="Node3D" parent="Khai"]
+script = ExtResource("7_equipment")
+
+[node name="Stealth" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("5_director")
+target = NodePath("../Khai")
+
+[node name="Locations" type="Node3D" parent="."]
+
+[node name="Bodies" type="Node" parent="."]
+script = ExtResource("8_bodies")
+
+[node name="KillRecord" type="Node" parent="."]
+script = ExtResource("9_record")
+
+[node name="RiceStoreCall" type="Node3D" parent="."]
+script = ExtResource("10_call")

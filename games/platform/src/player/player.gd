@@ -49,13 +49,18 @@ func _ready() -> void:
 	axis_lock_linear_z = true
 	position.z = PLANE_Z
 	var data := PlayerMotor.load_data()
-	health = Health.new(int(data["max_health"]))
+	# Half points: Story halves damage (DESIGN §15); the HUD shows half squares.
+	health = Health.new(int(data["max_health"]) * Difficulty.HALVES)
 	_hurtbox_size = Vector2(data["hurtbox_width"], data["hurtbox_height"])
 	_display = HealthDisplay.new()
 	add_child(_display)
 	health_changed.connect(_display.show_health)
 	health_changed.emit(health.points, health.max_points)
 	sword.swing_started.connect(_on_swing_started)
+	motor.jumped.connect(func(_from_wall: bool) -> void: Sfx.emit(self, "jump"))
+	motor.dodged.connect(func() -> void: Sfx.emit(self, "dodge"))
+	motor.clung.connect(func() -> void: Sfx.emit(self, "wall_cling"))
+	Sfx.of(self)
 
 
 func _physics_process(delta: float) -> void:
@@ -89,10 +94,21 @@ func _physics_process(delta: float) -> void:
 	else:
 		sword.step(delta, aim, on_floor, motor.facing)
 	_sync_velocity()
+	var fall_speed := -velocity.y
 	move_and_slide()
+	if not on_floor and is_on_floor() and fall_speed >= Sfx.land_min_fall():
+		Sfx.emit(self, "land")
 	position.z = PLANE_Z
 	_resolve_combat()
 	_update_look(delta)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		# A menu button still held on resume must be released before it acts in gameplay.
+		_jump_was_held = Input.is_action_pressed(Controls.JUMP)
+		_dodge_was_held = Input.is_action_pressed(Controls.DODGE)
+		_attack_was_held = Input.is_action_pressed(Controls.ATTACK)
 
 
 func is_invulnerable() -> bool:
@@ -107,7 +123,8 @@ func hurt_rect() -> Rect2:
 	return Rect2(center() - _hurtbox_size * 0.5, _hurtbox_size)
 
 
-## A blow from something at `from_x`; ignored while invulnerable (dodge or recent hit).
+## A blow of `amount` whole points from something at `from_x`, scaled by the difficulty into half
+## points; ignored while invulnerable (dodge or recent hit).
 ## `to_safe` (spikes): instead of knockback, the hero is put back on the last safe ledge.
 func take_damage(amount: int, from_x: float, to_safe := false) -> void:
 	if motor.is_invulnerable() or health.is_dead():
@@ -116,8 +133,9 @@ func take_damage(amount: int, from_x: float, to_safe := false) -> void:
 	motor.hurt(int(away) if away != 0.0 else -motor.facing)
 	sword.cancel(true)
 	_hurt_blink = motor.hurt_iframes
-	var emptied := health.damage(amount)
+	var emptied := health.damage(Difficulty.hero_damage(amount))
 	if not emptied:
+		Sfx.emit(self, "hurt")
 		var fx := Fx.of(self)
 		if fx != null:
 			fx.hero_hurt(center())
@@ -149,6 +167,7 @@ func respawn(at: Vector3) -> void:
 
 
 func _on_swing_started() -> void:
+	Sfx.emit(self, "strike")
 	var fx := Fx.of(self)
 	if fx != null:
 		fx.slash(self, sword)
@@ -158,6 +177,10 @@ func _resolve_combat() -> void:
 	var bounced := false
 	if sword.is_active():
 		var result := Combat.strike(sword, center(), get_tree().get_nodes_in_group(Combat.TARGETS))
+		if result["hits"] > 0:
+			Sfx.emit(self, "hit")
+		if result["blocked"] > 0:
+			Sfx.emit(self, "block")
 		if result["hits"] > 0 or result["blocked"] > 0:
 			var fx := Fx.of(self)
 			if fx != null:

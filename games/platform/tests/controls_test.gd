@@ -22,6 +22,7 @@ func _run() -> void:
 	_survives_restart()
 	_conflicts_swap()
 	_reset()
+	_play_with_stick()
 	_kinds_apart()
 	_reserved_and_bad_files()
 	_clean()
@@ -177,6 +178,30 @@ func _kinds_apart() -> void:
 	_check(Controls.buttons == Controls._defaults_dict()["pad"], "a key rebind leaves every button alone")
 	Controls.reset()
 	r.free()
+
+
+func _play_with_stick() -> void:
+	var axis := InputEventJoypadMotion.new()
+	axis.axis = JOY_AXIS_LEFT_X
+	axis.axis_value = 0.1
+	Input.parse_input_event(axis)
+	Input.flush_buffered_events()
+	_check(is_zero_approx(Input.get_axis(Controls.MOVE_LEFT, Controls.MOVE_RIGHT)), "small stick movement stays in the deadzone")
+	axis = axis.duplicate()
+	axis.axis_value = 1.0
+	Input.parse_input_event(axis)
+	Input.flush_buffered_events()
+	_check(Input.get_axis(Controls.MOVE_LEFT, Controls.MOVE_RIGHT) > 0.0, "stick right moves right")
+	axis = axis.duplicate()
+	axis.axis_value = -1.0
+	Input.parse_input_event(axis)
+	Input.flush_buffered_events()
+	_check(Input.get_axis(Controls.MOVE_LEFT, Controls.MOVE_RIGHT) < 0.0, "stick left moves left")
+	axis = axis.duplicate()
+	axis.axis_value = 0.0
+	Input.parse_input_event(axis)
+	Input.flush_buffered_events()
+	_check(is_zero_approx(Input.get_axis(Controls.MOVE_LEFT, Controls.MOVE_RIGHT)), "centering the stick releases movement")
 
 
 func _reserved_and_bad_files() -> void:

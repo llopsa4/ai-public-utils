@@ -1,0 +1,26 @@
+{
+  "story": {
+    "name": "Story",
+    "about": "Blows hurt half as much, foes are frailer and slower to strike, and you keep your currency when you fall.",
+    "damage_taken": 0.5,
+    "enemy_health": 0.6,
+    "windup": 1.5,
+    "keeps_currency": true
+  },
+  "normal": {
+    "name": "Normal",
+    "about": "The game as it is meant to be played.",
+    "damage_taken": 1.0,
+    "enemy_health": 1.0,
+    "windup": 1.0,
+    "keeps_currency": false
+  },
+  "hard": {
+    "name": "Hard",
+    "about": "Blows hurt twice as much, foes are tougher and strike sooner.",
+    "damage_taken": 2.0,
+    "enemy_health": 1.5,
+    "windup": 0.8,
+    "keeps_currency": false
+  }
+}

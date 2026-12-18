@@ -3,7 +3,7 @@ extends RefCounted
 ## The player's settings (P12, DESIGN §13), kept in `user://settings.json` (%APPDATA%/Platform in the
 ## export) apart from the save slots. Defaults come from `data/settings.json`.
 ##
-## Sections: "video" (fullscreen, resolution, vsync), "audio" (master, music, effects volume 0..1)
+## Sections: "video" (fullscreen, resolution, vsync, antialiasing, model_detail), "audio" (master, music, effects volume 0..1)
 ## and "gameplay" (screen_shake, hitstop). The "controls" section belongs to `Controls`; both writers
 ## read the file, replace only their own section and keep the rest. A section or value that is
 ## missing, of the wrong type or not on offer falls back to its default, so a hand-edited file
@@ -23,6 +23,13 @@ const SECTIONS: Array[String] = [VIDEO, AUDIO, GAMEPLAY]
 const BUSES := {"master": "Master", "music": "Music", "effects": "Effects"}
 const MUTED_DB := -80.0
 const VIDEO_ARGS: Array[String] = ["--resolution", "--fullscreen", "--windowed", "-f", "-w"]
+## Anti-aliasing choices (video "antialiasing") -> MSAA level on the root viewport. Godot's
+## Compatibility renderer has no FXAA or TAA, so multisampling is all there is.
+const ANTIALIASING := {
+	"off": Viewport.MSAA_DISABLED,
+	"msaa2": Viewport.MSAA_2X,
+	"msaa4": Viewport.MSAA_4X,
+}
 
 ## The settings file; tests point it elsewhere.
 static var settings_path := "user://settings.json"
@@ -31,6 +38,8 @@ static var values := {}
 ## What the last apply_video asked of the window: fullscreen, size, vsync. Tests read it because the
 ## headless display cannot report window state.
 static var last_video := {}
+## The anti-aliasing choice the last apply_antialiasing used.
+static var last_antialiasing := ""
 static var _loaded := false
 
 
@@ -133,6 +142,16 @@ static func vsync() -> bool:
 	return get_value(VIDEO, "vsync")
 
 
+## "off", "msaa2" or "msaa4".
+static func antialiasing() -> String:
+	return get_value(VIDEO, "antialiasing")
+
+
+## "standard" or "high"; `ModelDetail` picks the model files from it.
+static func model_detail() -> String:
+	return get_value(VIDEO, "model_detail")
+
+
 ## Linear volume 0..1 for "master", "music" or "effects".
 static func volume(key: String) -> float:
 	return float(get_value(AUDIO, key))
@@ -152,6 +171,7 @@ static func screen_shake_enabled() -> bool:
 ## Applies video and audio. At startup a video flag on the command line keeps the window as launched.
 static func apply_all(startup := false) -> void:
 	apply_audio()
+	apply_antialiasing()
 	if not (startup and _video_on_command_line()):
 		apply_video()
 
@@ -170,6 +190,15 @@ static func apply_video() -> void:
 		DisplayServer.window_set_position(area.position + (area.size - size) / 2)
 	DisplayServer.window_set_vsync_mode(
 		DisplayServer.VSYNC_ENABLED if vsync() else DisplayServer.VSYNC_DISABLED)
+
+
+## Sets multisampling on the root viewport. Unlike the window, a command-line flag never overrides it.
+static func apply_antialiasing() -> void:
+	ensure()
+	last_antialiasing = antialiasing()
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		tree.root.msaa_3d = ANTIALIASING[last_antialiasing]
 
 
 static func apply_audio() -> void:
@@ -247,6 +276,10 @@ static func _clean(section: String, key: String, value: Variant) -> Variant:
 					return value if typeof(value) == TYPE_BOOL else null
 				"resolution":
 					return _clean_resolution(value)
+				"antialiasing":
+					return value if typeof(value) == TYPE_STRING and ANTIALIASING.has(value) else null
+				"model_detail":
+					return value if typeof(value) == TYPE_STRING and value in ModelDetail.CHOICES else null
 		AUDIO:
 			if typeof(value) in [TYPE_INT, TYPE_FLOAT]:
 				return clampf(float(value), 0.0, 1.0)
@@ -271,6 +304,9 @@ static func _apply_section(section: String) -> void:
 	match section:
 		VIDEO:
 			apply_video()
+			apply_antialiasing()
+			# Not in apply_all: a model being built may be what loads the settings.
+			ModelDetail.refresh()
 		AUDIO:
 			apply_audio()
 

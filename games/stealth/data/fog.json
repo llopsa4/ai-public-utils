@@ -10,5 +10,17 @@
     "begin": 3.0,
     "end": 20.0,
     "density": 1.0
+  },
+  "slice_jungle": {
+    "color": "#798B76",
+    "begin": 14.0,
+    "end": 36.0,
+    "density": 0.82
+  },
+  "slice_tunnel": {
+    "color": "#221814",
+    "begin": 4.5,
+    "end": 20.0,
+    "density": 1.0
   }
 }

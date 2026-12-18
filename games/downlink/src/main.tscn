@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/render/room_display.gd" id="1_display"]
+[ext_resource type="PackedScene" path="res://src/level/canyon_room.tscn" id="2_canyon"]
+[ext_resource type="Script" path="res://src/hud/combat_hud.gd" id="3_hud"]
+[ext_resource type="Script" path="res://src/enemies/enemy_bars.gd" id="4_bars"]
+[ext_resource type="Script" path="res://src/dialogue/dialogue_box.gd" id="5_dialogue"]
+
+[node name="Downlink" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_display")
+
+[node name="RoomImage" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RoomViewport" type="SubViewport" parent="."]
+own_world_3d = true
+size = Vector2i(640, 360)
+render_target_update_mode = 4
+
+[node name="CanyonRoom" parent="RoomViewport" instance=ExtResource("2_canyon")]
+
+[node name="EnemyBars" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_bars")
+viewport_path = NodePath("../RoomViewport")
+
+[node name="CombatHud" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_hud")
+ship_path = NodePath("../RoomViewport/CanyonRoom/Leader")
+
+[node name="Briefing" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_dialogue")
+dialogue_path = "res://data/dialogue/opening.json"

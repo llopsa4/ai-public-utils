@@ -20,7 +20,9 @@ const TEXT_KEYS := [
 	"ui.siege.firing", "ui.siege.silent", "ui.siege.next", "ui.battle.pending", "ui.battle.row",
 	"ui.battle.held", "ui.battle.broken", "ui.battle.reserve", "ui.decree.on", "ui.decree.off",
 	"ui.decree.used", "ui.decree.cooling", "ui.restart", "ui.load_auto", "ui.no_autosave",
-	"ui.menu", "ui.decrees_new", "ui.log_more", "ui.log_less",
+	"ui.menu", "ui.decrees_new", "ui.close_drawer", "ui.alert.food", "ui.alert.powder",
+	"ui.alert.assault_pending", "ui.alert.assault_active",
+	"ui.alert.breach", "ui.alert.breaches",
 	"sector.llevant", "sector.santa_clara", "sector.curtain", "sector.portal_nou",
 ]
 
@@ -29,12 +31,16 @@ signal work_selected(id: String)
 
 const REFRESH_SECONDS := 0.25
 const LOG_LINES := 200
-## Height of the event log panel, collapsed to the last few lines or expanded (DESIGN §20 density pass).
-const LOG_COLLAPSED := 84.0
-const LOG_EXPANDED := 260.0
 const MENU_SAVE := 0
 const MENU_LOAD := 1
 const MENU_LOAD_AUTO := 2
+const RESOURCE_PATHS := {
+	"food": "M9 16V4 M9 10C5 10 4 7 4 5C7 5 9 7 9 10 M9 13C13 13 14 10 14 8C11 8 9 10 9 13",
+	"powder": "M6 4H12L14 7V14L12 16H6L4 14V7Z M6 4V2H12V4 M5 10H13",
+	"materials": "M2 7L9 3L16 7L9 11Z M2 7V12L9 16L16 12V7 M9 11V16",
+	"manpower": "M11 5A2 2 0 1 1 7 5A2 2 0 1 1 11 5 M4 15V13C4 8 14 8 14 13V15Z",
+	"morale": "M9 15L3 9C-1 4 6 1 9 6C12 1 19 4 15 9Z",
+}
 
 var campaign: Campaign
 var scenario: Scenario
@@ -44,34 +50,44 @@ var _acc: float = 0.0
 var _root: Control
 var _date: Label
 var _speed_buttons: Dictionary = {}    ## speed -> Button
-var _res_labels: Dictionary = {}       ## resource id -> Label
+var _res_labels: Dictionary = {}       ## resource id -> Button
+var _resource_help: Label
+var _focused_resource := ""
 var _works: ItemList
 var _work_ids: Array = []
 var _work_detail: Label
 var _enemy: Label
+var _battle_detail: Label
 var _units: ItemList
 var _unit_ids: Array = []
 var _unit_rows: String = ""
 var _unit_detail: Label
 var _decree_buttons: Dictionary = {}   ## decree id -> Button
 var _log: RichTextLabel
-var _log_expanded: bool = false
-var _log_toggle: Button
 var _menu: MenuButton
 var _decrees_button: Button
-var _decrees_panel: PanelContainer
+var _decrees_panel: VBoxContainer
 var _decree_known: Dictionary = {}     ## decree id -> true once seen usable
 var _decree_new: Dictionary = {}       ## decrees that became usable since the list was last opened
 var _decrees_primed: bool = false
-var _left: PanelContainer
-var _right: PanelContainer
-var _bottom: PanelContainer
+var _drawer: PanelContainer
+var _drawer_body: VBoxContainer
+var _drawer_title: Label
+var _drawer_close: Button
+var _drawer_pages: Dictionary = {}
+var _drawer_buttons: Dictionary = {}
+var _active_drawer := ""
 var _work_actions: Control             ## Repair, Upgrade and Build: only with a work selected
 var _post_box: Control                 ## posting buttons: only with a squad selected
 var _sortie_box: Control               ## night raids: only with a squad selected and a parallel dug
 var _sortie_buttons: Dictionary = {}   ## parallel id -> Button
 var _banner: PanelContainer
-var _banner_label: Label
+var _assault_alert: Button
+var _shortage_alert: Button
+var _breach_alert: Button
+var _breach_target := ""
+var _feedback: Label
+var _feedback_left := 0.0
 var _overlay: Control
 var _overlay_title: Label
 var _overlay_reason: Label
@@ -90,6 +106,10 @@ func bind(the_campaign: Campaign, the_scenario: Scenario) -> void:
 func _process(delta: float) -> void:
 	if campaign == null:
 		return
+	if _feedback_left > 0.0:
+		_feedback_left -= delta
+		if _feedback_left <= 0.0:
+			_feedback.get_parent().hide()
 	_acc += delta
 	if _acc >= REFRESH_SECONDS:
 		_acc = 0.0
@@ -110,7 +130,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Points are taken on the wall-top plane, where the player sees the rampart they click.
 func click_map(cam: Camera3D, screen_pos: Vector2) -> void:
 	var p = WorkPicker.ground_point(cam, screen_pos, float(front.wall.height))
-	select_work("" if p == null else WorkPicker.work_at(p, front))
+	var id := "" if p == null else WorkPicker.work_at(p, front)
+	select_work(id)
+	if id != "":
+		_show_drawer("works")
 
 
 ## Selects a work in the list (and on the map); "" clears the selection.
@@ -135,6 +158,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			save_game()
 		KEY_F9:
 			load_game()
+		KEY_ESCAPE:
+			if _active_drawer != "":
+				_close_drawer()
+				get_viewport().set_input_as_handled()
 
 
 # --- building ------------------------------------------------------------------------------------
@@ -148,12 +175,10 @@ func _build() -> void:
 	_root.theme = theme
 	add_child(_root)
 	_build_top()
-	_build_left()
-	_build_right()
-	_build_bottom()
 	_build_banner()
+	_build_drawer()
+	_build_navigation()
 	_build_overlay()
-	_layout()
 
 
 func _panel(l: float, t: float, r: float, b: float, al: float, at: float, ar: float, ab: float) -> PanelContainer:
@@ -184,12 +209,11 @@ func _button(text: String, handler: Callable) -> Button:
 
 
 func _build_top() -> void:
-	var p := _panel(0, 0, 0, 40, 0, 0, 1, 0)
+	var p := _panel(8, 8, 8, 46, 0, 0, 0, 0)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
+	h.add_theme_constant_override("separation", 8)
 	p.add_child(h)
 	_date = _label()
-	_date.custom_minimum_size = Vector2(150, 0)
 	h.add_child(_date)
 	var group := ButtonGroup.new()
 	for s in campaign.clock.speeds:
@@ -201,16 +225,51 @@ func _build_top() -> void:
 		h.add_child(b)
 		_speed_buttons[int(s)] = b
 	for r in Stockpile.RESOURCES:
-		var l := _label()
-		h.add_child(l)
-		_res_labels[r] = l
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(spacer)
-	_decrees_button = _button(Loc.t("ui.decrees"), _toggle_decrees)
-	h.add_child(_decrees_button)
+		var b := Button.new()
+		b.flat = true
+		var image := Image.new()
+		image.load_svg_from_string('<svg width="18" height="18" xmlns="http://www.w3.org/2000/svg"><path d="%s" fill="none" stroke="#e8d5aa" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' % RESOURCE_PATHS[r])
+		b.icon = ImageTexture.create_from_image(image)
+		b.focus_entered.connect(_focus_resource.bind(r))
+		b.focus_exited.connect(_focus_resource.bind(""))
+		h.add_child(b)
+		_res_labels[r] = b
+	var help := _panel(8, 52, 8, 52, 0, 0, 0, 0)
+	help.z_index = 1
+	help.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resource_help = _label()
+	help.add_child(_resource_help)
+	help.hide()
+
+
+func _focus_resource(id: String) -> void:
+	_focused_resource = id
+	_resource_help.get_parent().visible = id != ""
+	if id != "":
+		_resource_help.text = _res_labels[id].tooltip_text
+
+
+func _build_navigation() -> void:
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	center.offset_top = -48
+	center.offset_bottom = -8
+	_root.add_child(center)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	panel.add_child(h)
+	for id in ["works", "units", "enemy", "decrees", "log"]:
+		var button := _button(Loc.t("ui." + id), _toggle_drawer.bind(id))
+		button.toggle_mode = true
+		h.add_child(button)
+		_drawer_buttons[id] = button
+	_decrees_button = _drawer_buttons["decrees"]
 	_menu = MenuButton.new()
 	_menu.text = Loc.t("ui.menu")
+	_menu.focus_mode = Control.FOCUS_ALL
 	_menu.tooltip_text = "F5 / F9"
 	var popup := _menu.get_popup()
 	popup.add_item(Loc.t("ui.save"), MENU_SAVE)
@@ -220,12 +279,49 @@ func _build_top() -> void:
 	h.add_child(_menu)
 
 
-func _build_left() -> void:
-	var p := _panel(8, 48, 340, -156, 0, 0, 0, 1)
-	_left = p
+func _build_drawer() -> void:
+	_drawer = _panel(-408, 52, -8, -56, 1, 0, 1, 1)
+	var content := VBoxContainer.new()
+	_drawer.add_child(content)
+	var header := HBoxContainer.new()
+	content.add_child(header)
+	_drawer_title = _label()
+	_drawer_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_drawer_title)
+	_drawer_close = _button(Loc.t("ui.close_drawer"), _close_drawer)
+	header.add_child(_drawer_close)
+	content.add_child(HSeparator.new())
+	_drawer_body = VBoxContainer.new()
+	_drawer_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(_drawer_body)
+	_build_works_page()
+	_build_units_page()
+	var enemy := _drawer_page("enemy")
+	_battle_detail = _label()
+	_battle_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_battle_detail.hide()
+	enemy.add_child(_battle_detail)
+	_enemy = _label()
+	_enemy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	enemy.add_child(_enemy)
+	_build_decrees_page()
+	_log = RichTextLabel.new()
+	_log.scroll_following = true
+	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_drawer_page("log").add_child(_log)
+	_show_drawer("")
+
+
+func _drawer_page(id: String) -> VBoxContainer:
 	var v := VBoxContainer.new()
-	p.add_child(v)
-	v.add_child(_label(Loc.t("ui.works")))
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_drawer_body.add_child(v)
+	_drawer_pages[id] = v
+	return v
+
+
+func _build_works_page() -> void:
+	var v := _drawer_page("works")
 	_works = ItemList.new()
 	_works.custom_minimum_size = Vector2(0, 112)
 	_works.item_selected.connect(func(_i): work_selected.emit(_selected_work()); refresh())
@@ -252,19 +348,10 @@ func _build_left() -> void:
 			bb.tooltip_text = Loc.t("ui.build_hint")
 			build.add_child(bb)
 	actions.add_child(build)
-	v.add_child(HSeparator.new())
-	v.add_child(_label(Loc.t("ui.enemy")))
-	_enemy = _label()
-	_enemy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_enemy)
 
 
-func _build_right() -> void:
-	var p := _panel(-430, 48, -8, -156, 1, 0, 1, 1)
-	_right = p
-	var v := VBoxContainer.new()
-	p.add_child(v)
-	v.add_child(_label(Loc.t("ui.units")))
+func _build_units_page() -> void:
+	var v := _drawer_page("units")
 	_units = ItemList.new()
 	_units.select_mode = ItemList.SELECT_MULTI
 	_units.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -299,57 +386,48 @@ func _build_right() -> void:
 	v.add_child(raise)
 
 
-func _build_bottom() -> void:
-	_bottom = _panel(8, -148, -8, -8, 0, 1, 1, 1)
-	var v := VBoxContainer.new()
-	_bottom.add_child(v)
-	var head := HBoxContainer.new()
-	v.add_child(head)
-	var title := _label(Loc.t("ui.log"))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	_log_toggle = _button(Loc.t("ui.log_more"), _toggle_log)
-	head.add_child(_log_toggle)
-	_log = RichTextLabel.new()
-	_log.scroll_following = true
-	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(_log)
-	# The decrees list floats above the log; the top bar's Decrees button opens it.
-	_decrees_panel = _panel(348, 0, 618, 0, 0, 1, 0, 1)   # between the left and right panels
-	_decrees_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_decrees_panel.visible = false
-	var dv := VBoxContainer.new()
-	_decrees_panel.add_child(dv)
-	dv.add_child(_label(Loc.t("ui.decrees")))
+func _build_decrees_page() -> void:
+	_decrees_panel = _drawer_page("decrees")
 	for id in scenario.decrees.ids():
 		var b := _button(Loc.t("decree.%s.name" % id), _on_decree.bind(str(id)))
 		b.tooltip_text = Loc.t("decree.%s.desc" % id)
 		b.custom_minimum_size = Vector2(250, 0)
-		dv.add_child(b)
+		_decrees_panel.add_child(b)
 		_decree_buttons[str(id)] = b
 
 
-## Sizes the log and everything that sits above it for its collapsed or expanded height.
-func _layout() -> void:
-	var h := LOG_EXPANDED if _log_expanded else LOG_COLLAPSED
-	_bottom.offset_top = -(h + 8.0)
-	_left.offset_bottom = -(h + 16.0)
-	_right.offset_bottom = -(h + 16.0)
-	_decrees_panel.offset_top = -(h + 16.0)
-	_decrees_panel.offset_bottom = -(h + 16.0)
-	_log_toggle.text = Loc.t("ui.log_less" if _log_expanded else "ui.log_more")
-
-
-func _toggle_log() -> void:
-	_log_expanded = not _log_expanded
-	_layout()
-
-
-func _toggle_decrees() -> void:
-	_decrees_panel.visible = not _decrees_panel.visible
-	if _decrees_panel.visible:
+func _show_drawer(id: String) -> void:
+	_active_drawer = id
+	_drawer.visible = id != ""
+	for page in _drawer_pages:
+		_drawer_pages[page].visible = page == id
+	for page in _drawer_buttons:
+		_drawer_buttons[page].set_pressed_no_signal(page == id)
+	var full_height := id in ["units", "log"]
+	_drawer.anchor_bottom = 1.0 if full_height else 0.0
+	_drawer.offset_bottom = -56.0 if full_height else 52.0
+	if id != "":
+		_drawer_title.text = Loc.t("ui." + id)
+	if id == "decrees":
 		_decree_new.clear()
-	refresh()
+	if _decrees_button != null:
+		_refresh_decrees()
+
+
+func _toggle_drawer(id: String) -> void:
+	if _active_drawer == id:
+		_close_drawer()
+	else:
+		_show_drawer(id)
+		if _drawer_close.is_visible_in_tree():
+			_drawer_close.grab_focus()
+
+
+func _close_drawer() -> void:
+	var previous := _active_drawer
+	_show_drawer("")
+	if _drawer_buttons.has(previous) and _drawer_buttons[previous].is_visible_in_tree():
+		_drawer_buttons[previous].grab_focus()
 
 
 func _on_menu(id: int) -> void:
@@ -363,11 +441,29 @@ func _on_menu(id: int) -> void:
 
 
 func _build_banner() -> void:
-	_banner = _panel(-260, 48, 260, 48, 0.5, 0, 0.5, 0)
+	_banner = _panel(-214, 52, 214, 52, 0.5, 0, 0.5, 0)
 	_banner.grow_vertical = Control.GROW_DIRECTION_END
-	_banner_label = _label()
-	_banner.add_child(_banner_label)
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HFlowContainer.new()
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	_banner.add_child(row)
+	_assault_alert = _button("", _show_drawer.bind("enemy"))
+	_breach_alert = _button("", _open_breach)
+	_shortage_alert = _button("", _show_drawer.bind("log"))
+	for control in [_assault_alert, _breach_alert, _shortage_alert]:
+		row.add_child(control)
 	_banner.visible = false
+	var message := _panel(8, -100, 408, -56, 0, 1, 0, 1)
+	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_feedback = _label()
+	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message.add_child(_feedback)
+	message.hide()
+
+
+func _open_breach() -> void:
+	select_work(_breach_target)
+	_show_drawer("works")
 
 
 func _build_overlay() -> void:
@@ -470,7 +566,14 @@ func _fmt(v: float) -> String:
 
 
 func _refuse(code: String) -> void:
-	_say(Loc.t("refusal." + code))
+	_report_feedback(Loc.t("refusal." + code))
+
+
+func _report_feedback(message: String) -> void:
+	_say(message)
+	_feedback.text = message
+	_feedback.get_parent().show()
+	_feedback_left = 4.0
 
 
 # --- refresh -------------------------------------------------------------------------------------
@@ -494,13 +597,20 @@ func refresh() -> void:
 
 func _refresh_resources() -> void:
 	var st := campaign.resources
-	_res_labels["food"].text = Loc.t("ui.food", {"name": Loc.t("resource.food.name"), "amount": _fmt(st.food),
+	_res_labels["food"].text = _fmt(st.food)
+	_res_labels["food"].tooltip_text = Loc.t("ui.food", {"name": Loc.t("resource.food.name"), "amount": _fmt(st.food),
 		"days": "%d" % int(minf(st.food_days(), 999.0))})
-	_res_labels["powder"].text = Loc.t("ui.amount", {"name": Loc.t("resource.powder.name"), "amount": _fmt(st.powder)})
-	_res_labels["materials"].text = Loc.t("ui.amount", {"name": Loc.t("resource.materials.name"), "amount": _fmt(st.materials)})
-	_res_labels["manpower"].text = Loc.t("ui.manpower", {"name": Loc.t("resource.manpower.name"), "free": _fmt(maxi(0, campaign.forts.free_labour())),
+	for id in ["powder", "materials"]:
+		var amount := _fmt(float(st.get(id)))
+		_res_labels[id].text = amount
+		_res_labels[id].tooltip_text = Loc.t("ui.amount", {"name": Loc.t("resource.%s.name" % id), "amount": amount})
+	_res_labels["manpower"].text = _fmt(maxi(0, campaign.forts.free_labour()))
+	_res_labels["manpower"].tooltip_text = Loc.t("ui.manpower", {"name": Loc.t("resource.manpower.name"), "free": _res_labels["manpower"].text,
 		"total": _fmt(st.manpower), "reserve": _fmt(st.reserve_men)})
-	_res_labels["morale"].text = Loc.t("ui.morale", {"name": Loc.t("resource.morale.name"), "amount": int(round(st.morale))})
+	_res_labels["morale"].text = str(int(round(st.morale)))
+	_res_labels["morale"].tooltip_text = Loc.t("ui.morale", {"name": Loc.t("resource.morale.name"), "amount": int(round(st.morale))})
+	if _focused_resource != "":
+		_focus_resource(_focused_resource)
 
 
 func _refresh_works() -> void:
@@ -660,9 +770,40 @@ func _refresh_decrees() -> void:
 
 
 func _refresh_banner() -> void:
+	var names := PackedStringArray()
+	_breach_target = ""
+	for id: String in _work_ids:
+		if campaign.forts.is_breached(id):
+			names.append(_sector_name(id))
+			if _breach_target == "":
+				_breach_target = id
+	_breach_alert.visible = not names.is_empty()
+	if names.size() == 1:
+		_breach_alert.text = Loc.t("ui.alert.breach", {"name": names[0]})
+	elif names.size() > 1:
+		_breach_alert.text = Loc.t("ui.alert.breaches", {"count": names.size()})
+	_breach_alert.tooltip_text = ", ".join(names)
+
+	var stock := campaign.resources
+	var shortages := PackedStringArray()
+	var details := PackedStringArray()
+	var food_level := stock.food_level()
+	if food_level in ["critical", "empty"]:
+		shortages.append(Loc.t("ui.alert.food"))
+		details.append(Loc.t("shortage.food." + food_level, {"days": int(stock.food_days())}))
+	if stock.powder_level() == "empty":
+		shortages.append(Loc.t("ui.alert.powder"))
+		details.append(Loc.t("shortage.powder.empty"))
+	_shortage_alert.text = " · ".join(shortages)
+	_shortage_alert.tooltip_text = "\n".join(details)
+	_shortage_alert.visible = not shortages.is_empty()
+
 	var b := campaign.army.battle
-	if b == null or b.is_over():
-		_banner.visible = false
+	var assault := b != null and not b.is_over()
+	_assault_alert.visible = assault
+	_battle_detail.visible = assault
+	_banner.visible = assault or _breach_alert.visible or _shortage_alert.visible
+	if not assault:
 		return
 	var title := Loc.t("siege.assault." + b.id)
 	var lines := PackedStringArray()
@@ -679,8 +820,9 @@ func _refresh_banner() -> void:
 				state = Loc.t("ui.battle.held")
 			lines.append(Loc.t("ui.battle.row", {"name": _sector_name(str(t)), "men": int(ceil(float(s.men))), "state": state}))
 		lines.append(Loc.t("ui.battle.reserve", {"men": int(ceil(b.reserve))}))
-	_banner_label.text = "\n".join(lines)
-	_banner.visible = true
+	_assault_alert.text = Loc.t("ui.alert.assault_pending" if b.state == Battle.PENDING else "ui.alert.assault_active")
+	_assault_alert.tooltip_text = lines[0]
+	_battle_detail.text = "\n".join(lines)
 
 
 func _refresh_overlay() -> void:
@@ -702,9 +844,9 @@ func _set_speed(s: int) -> void:
 
 func save_game() -> void:
 	if campaign.save_manual("manual_1"):
-		_say(Loc.t("ui.saved"))
+		_report_feedback(Loc.t("ui.saved"))
 	else:
-		_say(Loc.t("ui.save_paused"))
+		_report_feedback(Loc.t("ui.save_paused"))
 
 
 func load_game() -> void:
@@ -716,20 +858,25 @@ func load_autosave() -> void:
 		if campaign.saves.exists(slot):
 			_load(slot, "ui.no_autosave")
 			return
-	_say(Loc.t("ui.no_autosave"))
+	_report_feedback(Loc.t("ui.no_autosave"))
 
 
 func _load(slot: String, missing_key: String) -> void:
 	if campaign.load_slot(slot):
-		_say(Loc.t("ui.loaded"))
+		_report_feedback(Loc.t("ui.loaded"))
 		refresh()
 	else:
-		_say(Loc.t(missing_key))
+		_report_feedback(Loc.t(missing_key))
 
 
 func restart() -> void:
 	scenario.restart()
 	_log.clear()
+	_feedback_left = 0.0
+	_feedback.get_parent().hide()
+	_show_drawer("")
+	select_work("")
+	_units.deselect_all()
 	refresh()
 
 

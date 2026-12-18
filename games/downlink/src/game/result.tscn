@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/game/menu.tscn" id="1_menu"]
+
+[node name="Result" instance=ExtResource("1_menu")]
+visible = false
+primary_scene = "res://src/game/mission.tscn"
+
+[node name="Backdrop" parent="." index="0"]
+color = Color(0.039, 0.071, 0.094, 0.94)
+
+[node name="Primary" parent="Center/Stack" index="1"]
+text = "Restart"

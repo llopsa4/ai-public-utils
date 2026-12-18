@@ -30,8 +30,7 @@ func _init() -> void:
 	ensure_pad_events()
 
 
-## Pad A confirms and pad B goes back in every menu. Godot 4.6 ships no joypad events on
-## `ui_accept` and `ui_cancel`, so they are added here (once); the d-pad and stick already move focus.
+## Add the pad events missing from Godot's built-in UI actions.
 static func ensure_pad_events() -> void:
 	for pair: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
 		var has_pad := false
@@ -42,9 +41,20 @@ static func ensure_pad_events() -> void:
 			button.device = -1
 			button.button_index = pair[1] as JoyButton
 			InputMap.action_add_event(pair[0], button)
+	for direction: Array in [
+		["ui_left", JOY_AXIS_LEFT_X, -1.0], ["ui_right", JOY_AXIS_LEFT_X, 1.0],
+		["ui_up", JOY_AXIS_LEFT_Y, -1.0], ["ui_down", JOY_AXIS_LEFT_Y, 1.0],
+	]:
+		var motion := InputEventJoypadMotion.new()
+		motion.device = -1
+		motion.axis = direction[1] as JoyAxis
+		motion.axis_value = direction[2]
+		if not InputMap.action_has_event(direction[0], motion):
+			InputMap.action_add_event(direction[0], motion)
 
 
 func _ready() -> void:
+	Sfx.of(self)
 	_root = Control.new()
 	_root.theme = THEME
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -92,6 +102,7 @@ func add_button(column: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.pressed.connect(func() -> void: Sfx.emit(self, "menu_confirm"))
 	button.pressed.connect(action)
 	column.add_child(button)
 	return button
@@ -202,10 +213,16 @@ func _first_focusable(node: Node) -> Control:
 	return null
 
 
+func _input(event: InputEvent) -> void:
+	if current != "" and (event.is_action_pressed("ui_up", true) or event.is_action_pressed("ui_down", true)):
+		Sfx.emit(self, "menu_move")
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if current == "" or event.is_echo() or not event.is_action_pressed("ui_cancel"):
 		return
 	get_viewport().set_input_as_handled()
+	Sfx.emit(self, "menu_back")
 	if not back():
 		_on_cancel()
 

@@ -3,6 +3,14 @@
 [ext_resource type="Script" path="res://src/render/area_fog.gd" id="1_fog"]
 [ext_resource type="PackedScene" path="res://src/player/player.tscn" id="3_player"]
 [ext_resource type="Script" path="res://src/levels/greybox.gd" id="4_level"]
+[ext_resource type="Script" path="res://src/stealth/stealth_director.gd" id="5_director"]
+[ext_resource type="Script" path="res://src/guards/tunnel_sentry.gd" id="6_guard"]
+[ext_resource type="Script" path="res://src/guards/guerrilla.gd" id="9_guerrilla"]
+[ext_resource type="Script" path="res://src/hud/vitals.gd" id="7_vitals"]
+[ext_resource type="Script" path="res://src/weapons/equipment.gd" id="10_equipment"]
+[ext_resource type="Script" path="res://src/stealth/bodies.gd" id="11_bodies"]
+[ext_resource type="Script" path="res://src/stealth/bodies_hiding_spot.gd" id="12_spot"]
+[ext_resource type="Script" path="res://src/story/kill_record.gd" id="13_record"]
 
 [sub_resource type="Environment" id="Environment_room"]
 background_mode = 1
@@ -314,3 +322,35 @@ shape = SubResource("Shape_TunnelEnd")
 
 [node name="Khai" parent="." instance=ExtResource("3_player")]
 position = Vector3(-1.8, 0, 3.1)
+
+[node name="Vitals" type="Node" parent="Khai"]
+script = ExtResource("7_vitals")
+
+[node name="Equipment" type="Node3D" parent="Khai"]
+script = ExtResource("10_equipment")
+
+[node name="Stealth" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("5_director")
+target = NodePath("../Khai")
+
+[node name="Sentry" type="CharacterBody3D" parent="Stealth"]
+position = Vector3(-7, 0, -3)
+script = ExtResource("6_guard")
+post_yaw_degrees = -73.0
+
+[node name="Patrol" type="CharacterBody3D" parent="Stealth"]
+position = Vector3(7.5, 0, 5.5)
+script = ExtResource("9_guerrilla")
+route_id = "greybox_patrol"
+
+[node name="Bodies" type="Node" parent="."]
+script = ExtResource("11_bodies")
+
+[node name="KillRecord" type="Node" parent="."]
+script = ExtResource("13_record")
+
+[node name="TunnelAlcove" type="Marker3D" parent="."]
+position = Vector3(2.425, 0, -7.5)
+script = ExtResource("12_spot")
+radius = 1.3
+kind = "alcove"

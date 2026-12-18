@@ -93,6 +93,24 @@ func _pad(button: JoyButton) -> void:
 	await _frames()
 
 
+func _stick(axis: JoyAxis, value: float) -> void:
+	for strength: float in [value, 0.0]:
+		var event := InputEventJoypadMotion.new()
+		event.axis = axis
+		event.axis_value = strength
+		Input.parse_input_event(event)
+		await _frames()
+
+
+func _gamepad_button(button: JoyButton, pressed: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	await physics_frame
+	await physics_frame
+
+
 func _focused_text(menu: MenuScreen) -> String:
 	var f := menu.focused()
 	return f.text if f is Button else ""
@@ -151,18 +169,18 @@ func _front_end() -> void:
 	menu.quit_requested.connect(func() -> void: quits.append(true))
 
 	_check(menu.current == "title" and _focused_text(menu) == "Start", "the title opens on Start (%s)" % _focused_text(menu))
-	await _action("ui_down")
-	_check(_focused_text(menu) == "Settings", "down moves to Settings")
-	await _action("ui_down")
-	_check(_focused_text(menu) == "Quit", "down moves to Quit")
-	await _action("ui_accept")
+	await _stick(JOY_AXIS_LEFT_Y, 1.0)
+	_check(_focused_text(menu) == "Settings", "stick down moves to Settings (got %s)" % _focused_text(menu))
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	_check(_focused_text(menu) == "Quit", "D-pad down moves to Quit (got %s)" % _focused_text(menu))
+	await _pad(JOY_BUTTON_A)
 	_check(quits.size() == 1, "Quit asks the game to quit")
-	await _action("ui_up")
-	await _action("ui_up")
+	await _pad(JOY_BUTTON_DPAD_UP)
+	await _stick(JOY_AXIS_LEFT_Y, -1.0)
 	_check(_focused_text(menu) == "Start", "up returns to Start")
 
 	# Slots: the used slot 2 shows its save and can be deleted after a confirmation.
-	await _action("ui_accept")
+	await _pad(JOY_BUTTON_A)
 	_check(menu.current == "slots", "Start opens the slots")
 	_check(menu.slot_buttons[0].text.contains("New game") and menu.slot_buttons[1].text.contains("1:05:09"), "slots show their saves")
 	_check(menu.delete_buttons[0].disabled and not menu.delete_buttons[1].disabled, "only a used slot can be deleted")
@@ -197,7 +215,18 @@ func _front_end() -> void:
 	menu.slot_buttons[2].grab_focus()
 	await _frames()
 	await _action("ui_accept")
-	_check(started == [3] and SaveSlots.selected == 3, "choosing a slot starts the game with it")
+	_check(started.is_empty() and menu.current == TitleMenu.DIFFICULTY_PAGE, "an empty slot asks for a difficulty first")
+	_check(_focused_text(menu) == "Normal", "Normal is preselected (got %s)" % _focused_text(menu))
+	await _action("ui_cancel")
+	_check(menu.current == "slots" and menu.focused() == menu.slot_buttons[2], "Back returns to the slot")
+	await _action("ui_accept")
+	await _action("ui_down")
+	_check(_focused_text(menu) == "Hard", "down reaches Hard")
+	await _action("ui_accept")
+	_check(started == [3] and SaveSlots.selected == 3 and Difficulty.current == Difficulty.HARD, "choosing a difficulty starts the game with that slot and preset")
+	Difficulty.set_preset(Difficulty.NORMAL)
+	menu.back()
+	await _frames()
 	# The real scene change: a saved game 3 to continue in the slice.
 	var save := SaveGame.new()
 	save.area = "Castle outskirts"
@@ -226,10 +255,10 @@ func _settings_pages(menu: TitleMenu) -> void:
 	await _action("ui_accept")
 	_check(menu.current == "settings_video", "Video page")
 	# Fullscreen: right turns it on, left off; Enter toggles; the window size steps and clamps.
-	await _action("ui_right")
-	_check(Settings.fullscreen(), "right turns fullscreen on")
-	await _action("ui_left")
-	_check(not Settings.fullscreen(), "left turns it off")
+	await _stick(JOY_AXIS_LEFT_X, 1.0)
+	_check(Settings.fullscreen(), "stick right turns fullscreen on")
+	await _stick(JOY_AXIS_LEFT_X, -1.0)
+	_check(not Settings.fullscreen(), "stick left turns fullscreen off")
 	await _action("ui_accept")
 	_check(Settings.fullscreen(), "Enter flips a toggle")
 	await _action("ui_accept")
@@ -243,9 +272,18 @@ func _settings_pages(menu: TitleMenu) -> void:
 	await _action("ui_accept")
 	_check(not Settings.vsync(), "Enter flips vsync")
 	await _action("ui_down")
+	await _action("ui_left")
+	_check(Settings.antialiasing() == "off", "left steps edge smoothing from 2× to off (%s)" % Settings.antialiasing())
+	await _action("ui_down")
+	await _action("ui_right")
+	_check(Settings.model_detail() == "high", "right steps model detail to High (%s)" % Settings.model_detail())
+	await _action("ui_down")
 	await _action("ui_accept")
 	_check(Settings.is_default(Settings.VIDEO), "Reset to defaults restores the video section")
-	_check(menu.panel("settings_video").find_children("*", "ChoiceRow", true, false)[2].current_choice() == "On", "the row shows the restored vsync")
+	var video_rows := menu.panel("settings_video").find_children("*", "ChoiceRow", true, false)
+	_check(video_rows[2].current_choice() == "On", "the row shows the restored vsync")
+	_check(video_rows[3].current_choice() == "2×", "the row shows the restored edge smoothing")
+	_check(video_rows[4].current_choice() == "Standard", "the row shows the restored model detail")
 	await _action("ui_cancel")
 	_check(menu.current == "settings", "Back from a page returns to the list")
 
@@ -374,15 +412,16 @@ func _in_game() -> void:
 	_check(main.map_view != null, "the slice has a map")
 	await _frames()
 	_check(not paused and not pause.is_open(), "the game starts unpaused")
+	await _gameplay_bindings(main)
 
 	await _key(KEY_ESCAPE)
 	_check(pause.is_open() and paused, "Esc pauses and opens the menu")
 	_check(_focused_text(pause) == "Resume", "the pause menu opens on Resume")
-	await _action("ui_down")
+	await _stick(JOY_AXIS_LEFT_Y, 1.0)
 	_check(_focused_text(pause) == "Map", "the pause menu offers Map")
-	await _action("ui_accept")
+	await _pad(JOY_BUTTON_A)
 	_check(main.map_view.is_open() and not pause.panel("pause").visible, "Map opens the map over a hidden menu")
-	await _key(KEY_ESCAPE)
+	await _pad(JOY_BUTTON_B)
 	_check(not main.map_view.is_open() and pause.is_open() and pause.panel("pause").visible and paused, "closing the map returns to the pause menu")
 	_check(_focused_text(pause) == "Map", "focus is back on Map")
 	await _action("ui_down")
@@ -394,8 +433,10 @@ func _in_game() -> void:
 	_check(not pause.is_open() and not paused, "pad Start on the first page resumes")
 	await _pad(JOY_BUTTON_START)
 	_check(pause.is_open() and paused, "pad Start pauses")
-	await _action("ui_cancel")
+	await _gamepad_button(JOY_BUTTON_B, true)
 	_check(not pause.is_open() and not paused, "Back (Esc, pad B) on the first page resumes")
+	_check(not main.hero.motor.is_dodging(), "holding B after resuming does not dodge")
+	await _gamepad_button(JOY_BUTTON_B, false)
 
 	await _key(KEY_TAB)
 	_check(main.map_view.is_open() and not pause.is_open(), "Tab opens the map without the menu")
@@ -410,6 +451,8 @@ func _in_game() -> void:
 	await _action("ui_down")
 	await _action("ui_down")
 	await _action("ui_down")
+	_check(pause.focused() == pause.difficulty, "the pause menu offers Difficulty after Settings")
+	await _action("ui_down")
 	_check(_focused_text(pause) == "Quit to title", "Quit to title is the last entry")
 	pause.auto_change = true
 	await _action("ui_accept")
@@ -422,3 +465,53 @@ func _in_game() -> void:
 	_check(current_scene is Title and SaveSlots.selected == 0, "back on the title with no slot chosen")
 	await _frames()
 	_check(current_scene is Title and current_scene.menu != null and current_scene.menu.current == "title", "the title shows its menu again")
+
+
+func _gameplay_bindings(main: Node) -> void:
+	var hero: Player = main.hero
+	var loop: ShrineLoop = main.loop
+	hero.respawn(main.room.shrines[0].respawn_point())
+	for frame in 20:
+		await physics_frame
+		if hero.is_on_floor():
+			break
+	var rests: Array[bool] = []
+	var record_rest := func(_shrine: Shrine) -> void: rests.append(true)
+	loop.rested.connect(record_rest)
+	await _gamepad_button(JOY_BUTTON_Y, true)
+	await _gamepad_button(JOY_BUTTON_Y, false)
+	_check(rests.size() == 1, "default Y rests at a shrine")
+	Controls.bind_key(Controls.INTERACT, 1, KEY_K, false)
+	Controls.clear_key(Controls.INTERACT, 0, false)
+	Controls.bind_button(Controls.INTERACT, JOY_BUTTON_RIGHT_SHOULDER, false)
+	await _gamepad_button(JOY_BUTTON_Y, true)
+	await _gamepad_button(JOY_BUTTON_Y, false)
+	_check(rests.size() == 1, "old Y no longer rests after rebinding")
+	await _gamepad_button(JOY_BUTTON_RIGHT_SHOULDER, true)
+	await _gamepad_button(JOY_BUTTON_RIGHT_SHOULDER, false)
+	_check(rests.size() == 2, "rebound RB rests at a shrine")
+	_check(loop._display._prompt.text == "Rest  [K / RB]", "shrine prompt shows the current bindings")
+	loop.rested.disconnect(record_rest)
+
+	var map: MapView = main.map_view
+	var pause: PauseMenu = main.pause_menu
+	await _pad(JOY_BUTTON_BACK)
+	_check(map.is_open(), "View opens the map")
+	await _pad(JOY_BUTTON_BACK)
+	_check(not map.is_open(), "View closes the map")
+	Controls.bind_key(Controls.MAP, 1, KEY_M, false)
+	Controls.clear_key(Controls.MAP, 0, false)
+	Controls.bind_button(Controls.MAP, JOY_BUTTON_A, false)
+	await _pad(JOY_BUTTON_A)
+	_check(map.is_open(), "rebound A opens the map")
+	_check(map._hint() == "M / A: close", "map hint uses the remaining keyboard binding and rebound button")
+	await _pad(JOY_BUTTON_A)
+	_check(not map.is_open(), "rebound A closes the map")
+	await _pad(JOY_BUTTON_START)
+	await _pad(JOY_BUTTON_A)
+	_check(not pause.is_open() and not map.is_open(), "rebound map button still confirms Resume")
+	if map.is_open():
+		await _pad(JOY_BUTTON_A)
+	if pause.is_open():
+		await _pad(JOY_BUTTON_START)
+	Controls.reset(true, true, false)

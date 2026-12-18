@@ -2,7 +2,9 @@
   "video": {
     "fullscreen": false,
     "resolution": [1280, 720],
-    "vsync": true
+    "vsync": true,
+    "antialiasing": "msaa2",
+    "model_detail": "standard"
   },
   "audio": {
     "master": 1.0,

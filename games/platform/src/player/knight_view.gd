@@ -1,9 +1,12 @@
 extends Node3D
 ## Presentation of the live Player state. The rig never moves the collision body.
 
-const KNIGHT := preload("res://art/models/knight.glb")
+const KNIGHT := "res://art/models/knight.glb"
 const STRIKES := [&"attack_side", &"attack_up", &"attack_down"]
 const RIM_LAYER := 1 << 1
+
+## The file the model on show came from (Standard or High).
+var model_path := ""
 
 var _model: Node3D
 var _sweep: MeshInstance3D
@@ -14,12 +17,8 @@ var _time := 0.0
 
 
 func _ready() -> void:
-	_model = KNIGHT.instantiate()
-	add_child(_model)
-	_animation = _model.get_node("AnimationPlayer")
-	_animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
-		mesh.layers |= RIM_LAYER
+	_load_model()
+	add_to_group(ModelDetail.GROUP)
 	# Restrict the light to the knight so it does not brighten nearby level geometry.
 	var rim := OmniLight3D.new()
 	rim.position = Vector3(0, 1.65, -1.15)
@@ -42,6 +41,31 @@ func _ready() -> void:
 	_sweep.visible = false
 	add_child(_sweep)
 	_play(&"idle", 1, 0.0)
+
+
+func _load_model() -> void:
+	model_path = ModelDetail.path(KNIGHT)
+	_model = (load(model_path) as PackedScene).instantiate()
+	add_child(_model)
+	_animation = _model.get_node("AnimationPlayer")
+	_animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		mesh.layers |= RIM_LAYER
+
+
+## Swaps to the other model set, keeping the pose (the game may be paused behind the menu).
+func reload_model() -> void:
+	if ModelDetail.path(KNIGHT) == model_path:
+		return
+	var old := _model
+	remove_child(old)
+	old.queue_free()
+	_load_model()
+	_model.basis = old.basis
+	_model.visible = old.visible
+	_animation.play(_clip)
+	_animation.advance(0.0)
+	_animation.seek(_time, true)
 
 
 func update_pose(hero: Player, delta: float, blink: bool) -> void:

@@ -1,0 +1,47 @@
+{
+  "types": {
+    "guerrilla": {
+      "model": "res://art/models/guerrilla.glb",
+      "side": "vc",
+      "profile": {}
+    },
+    "tunnel_sentry": {
+      "model": "res://art/models/guerrilla.glb",
+      "side": "vc",
+      "profile": {
+        "range": 13.0,
+        "half_angle_degrees": 18.0,
+        "confirm_time": 0.8
+      },
+      "lamp": {
+        "distance": 6.0,
+        "radius": 2.5,
+        "hand_offset": [0.3, 1.0, -0.35],
+        "light_range": 4.0,
+        "light_energy": 1.2,
+        "color": [1.0, 0.82, 0.45],
+        "pool_alpha": 0.22
+      },
+      "gong": {
+        "offset": [0.8, 0.0, 1.0],
+        "reach": 1.2,
+        "strike_delay": 1.2,
+        "radius": 40.0,
+        "ring_radius": 12.0
+      }
+    }
+  },
+  "routes": {
+    "greybox_patrol": [[7.5, 0.0, -3.5], [7.5, 0.0, 5.5]],
+    "slice_p1": [[-22, 0, -11], [22, 0, -11]],
+    "slice_p2": [[1, 0, -18], [1, 0, -30], [-8, 0, -30], [-8, 0, -18]],
+    "slice_p3": [[24.5, 0, -18], [24.5, 0, -33], [12, 0, -33], [12, 0, -28], [12, 0, -33], [24.5, 0, -33]],
+    "slice_p4": [[-22, 0, -20], [-22, 0, -44], [-10, 0, -44], [-10, 0, -20]],
+    "slice_p5": [[-8, 0, -46], [26, 0, -46]],
+    "slice_p6": [[8, -4, -64], [8, -4, -78], [24, -4, -78], [8, -4, -78]]
+  },
+  "view": {
+    "move_epsilon": 0.1,
+    "run_above_speed": 2.0
+  }
+}

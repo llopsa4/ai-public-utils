@@ -32,8 +32,10 @@ func _run() -> void:
 	await _test_headroom()
 	await _test_wall_pressing()
 	await _test_camera_zones()
+	await _test_camera_turn()
 	await _test_first_person()
 	_test_rebinding()
+	await _test_controller()
 
 	if _failures.is_empty():
 		print("Red Earth player test passed.")
@@ -200,6 +202,47 @@ func _test_camera_zones() -> void:
 	_check(absf(float(_camera.blended["tilt_degrees"]) - jungle_tilt) < 0.5, "The tilt does not blend back.")
 
 
+func _test_camera_turn() -> void:
+	_place(Vector3(1.0, 0.0, 6.0), 0.0)
+	_camera.snap()
+	# Walking and turning Khai never turns the camera.
+	Input.action_press("move_right")
+	await _frames(90)
+	Input.action_release("move_right")
+	_check(_khai.facing_yaw < -1.0, "Khai does not turn toward his walking direction.")
+	_check(is_zero_approx(_khai.view_yaw), "The camera turned by itself to %.2f." % _khai.view_yaw)
+	# It still follows his position.
+	_camera.update_camera(1.0, true)
+	_check(absf(_camera.global_position.x - _khai.global_position.x) < 0.5, "The camera does not follow Khai.")
+	# The camera buttons turn it, to the right and back.
+	_place(Vector3(1.0, 0.0, 6.0), 0.0)
+	Input.action_press("camera_right")
+	await _frames(30)
+	Input.action_release("camera_right")
+	var turned := float(_khai.view_yaw)
+	_check(turned < -0.5, "The right camera button does not turn the camera right (%.2f)." % turned)
+	await _frames(30)
+	_check(is_equal_approx(_khai.view_yaw, turned), "The camera keeps turning after the button is released.")
+	Input.action_press("camera_left")
+	await _frames(30)
+	Input.action_release("camera_left")
+	_check(_khai.view_yaw > turned + 0.5, "The left camera button does not turn it back.")
+	# Forward now runs along where the camera looks.
+	_place(Vector3(1.0, 0.0, 6.0), 0.0)
+	_khai.view_yaw = -PI * 0.5
+	Input.action_press("move_forward")
+	await _frames(30)
+	Input.action_release("move_forward")
+	_check(_khai.velocity.x > 1.0, "Forward does not follow the turned camera.")
+	# The right stick turns the camera too.
+	_place(Vector3(1.0, 0.0, 6.0), 0.0)
+	_pad_axis(JOY_AXIS_RIGHT_X, 1.0)
+	await _frames(20)
+	_pad_axis(JOY_AXIS_RIGHT_X, 0.0)
+	_check(_khai.view_yaw < -0.3 and is_zero_approx(_khai.facing_yaw), "The right stick does not turn the camera alone.")
+	_stop_all()
+
+
 func _test_first_person() -> void:
 	_place(Vector3(1.0, 0.0, 6.0), 0.0)
 	_check(not _khai.first_person, "Khai starts in first person.")
@@ -255,6 +298,87 @@ func _test_rebinding() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEMP_CONTROLS))
 	_check(Controls.load_saved("user://does_not_exist.cfg") == OK, "A missing file should keep the defaults.")
 	_check(Controls.label_of("move_forward") == "W", "Label of forward is %s." % Controls.label_of("move_forward"))
+
+
+func _test_controller() -> void:
+	_place(Vector3(1.0, 0.0, 6.0), 0.0)
+	Controls.rebind("move_forward", {"key": KEY_UP})
+	_pad_axis(JOY_AXIS_LEFT_Y, -0.1)
+	await _frames(8)
+	_check(_horizontal_speed() < 0.01, "Centered left stick drifts.")
+	_pad_axis(JOY_AXIS_LEFT_Y, -0.6)
+	await _frames(22)
+	_check(_horizontal_speed() > 0.5 and _horizontal_speed() < 3.3, "The rebound forward action lost analog movement.")
+	_pad_button(JOY_BUTTON_LEFT_SHOULDER, true)
+	_pad_axis(JOY_AXIS_LEFT_Y, -1.0)
+	await _frames(22)
+	_check(_khai.quiet and absf(_horizontal_speed() - 1.7) < 0.05, "L1 does not quiet-walk.")
+	_pad_button(JOY_BUTTON_LEFT_SHOULDER, false)
+	_pad_axis(JOY_AXIS_LEFT_Y, 0.0)
+	Controls.reset_to_defaults()
+
+	_place(Vector3(-1.5, 0.0, -8.3), 0.0)
+	_pad_axis(JOY_AXIS_LEFT_Y, -1.0)
+	await _frames(28)
+	_check(_khai.wall_pressed, "The stick does not press Khai against a wall.")
+	_pad_axis(JOY_AXIS_LEFT_Y, 0.0)
+	_place(Vector3(1.0, 0.0, 6.0), 0.0)
+	_pad_button(JOY_BUTTON_X, true)
+	await _frames(8)
+	_check(_khai.stance == "crouch", "Holding X should cycle stance once.")
+	_pad_button(JOY_BUTTON_X, false)
+	_pad_button(JOY_BUTTON_Y, true)
+	await _frames(3)
+	_pad_button(JOY_BUTTON_Y, false)
+	_check(_khai.first_person, "Y does not enter first person.")
+	_pad_axis(JOY_AXIS_RIGHT_X, 0.1)
+	await _frames(12)
+	_check(is_zero_approx(_khai.facing_yaw), "Centered right stick drifts.")
+	_pad_axis(JOY_AXIS_RIGHT_X, 1.0)
+	await _frames(25)
+	_check(_khai.facing_yaw < -0.7, "The right stick does not turn the first-person view to the right.")
+	_pad_axis(JOY_AXIS_RIGHT_X, 0.0)
+	_pad_axis(JOY_AXIS_RIGHT_Y, -1.0)
+	await _frames(42)
+	_check(is_equal_approx(_khai.pitch, deg_to_rad(80.0)), "The right stick bypasses the pitch limit.")
+	_pad_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	_pad_button(JOY_BUTTON_Y, true)
+	await _frames(3)
+	_pad_button(JOY_BUTTON_Y, false)
+	_check(not _khai.first_person, "Y does not leave first person.")
+
+	_place(Vector3(1.0, 0.0, 6.0), PI * 0.5)
+	_camera.snap()
+	_pad_axis(JOY_AXIS_RIGHT_Y, -1.0)
+	await _frames(3)
+	_check(is_equal_approx(_khai.facing_yaw, PI * 0.5), "The right stick changes third-person facing without L2.")
+	_pad_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _frames(3)
+	_check(_khai.pad_aim_direction().is_equal_approx(Vector3.LEFT), "L2 does not start aiming from Khai's facing.")
+	_pad_axis(JOY_AXIS_RIGHT_X, 1.0)
+	await _frames(3)
+	_check(_khai.pad_aim_direction().is_equal_approx(Vector3.FORWARD), "Right-stick aim is not camera-relative.")
+	_pad_axis(JOY_AXIS_RIGHT_X, 0.0)
+	await _frames(3)
+	_check(_khai.pad_aim_direction().is_equal_approx(Vector3.FORWARD), "Centering the stick loses the aim direction.")
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	await _frames(3)
+	_check(_khai.pad_aim_direction().is_zero_approx(), "Releasing L2 does not clear aim.")
+
+
+func _pad_axis(axis: JoyAxis, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = value
+	Input.parse_input_event(event)
+
+
+func _pad_button(button: JoyButton, pressed: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = pressed
+	Input.parse_input_event(event)
 
 
 func _place(position: Vector3, yaw: float) -> void:

@@ -22,9 +22,9 @@
   "hurt_knockback_x": 7.0,
   "hurt_knockback_y": 7.0,
   "wall_slide_speed": 2.5,
-  "wall_jump_x": 9.0,
+  "wall_jump_x": 11.0,
   "wall_jump_height": 3.0,
-  "wall_jump_lock": 0.14,
+  "wall_jump_lock": 0.18,
   "wall_coyote": 0.1,
   "hurtbox_width": 0.8,
   "hurtbox_height": 1.8

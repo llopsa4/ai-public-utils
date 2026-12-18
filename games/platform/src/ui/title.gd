@@ -28,6 +28,7 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred(TitleMenu.GAME_SCENE)
 		return
 	SaveSlots.selected = 0
+	Music.set_scene(self, "title")
 	_build_backdrop()
 	menu = TitleMenu.new()
 	add_child(menu)

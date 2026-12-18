@@ -4,7 +4,8 @@ extends Node
 ## carried currency as Remains where the hero fell and puts them back at the last shrine rested at
 ## (the room spawn until then); touching the Remains gives it back. Resting at a shrine restores
 ## health, makes it the respawn point and brings every enemy back. Dying also resets the enemies,
-## since it ends at a shrine.
+## since it ends at a shrine. On Story (DESIGN §15) dying keeps the currency: nothing is dropped and
+## any older pile stays where it lies.
 
 const DATA_PATH := "res://data/world.json"
 
@@ -55,10 +56,15 @@ func _physics_process(_delta: float) -> void:
 	var interact_pressed := interact_held and not _interact_was_held
 	_interact_was_held = interact_held
 	var near := _shrine_in_reach()
-	_display.show_prompt("Rest  [E / Y]" if near != null else "")
+	_display.show_prompt("Rest  [%s]" % Controls.binding_hint(Controls.INTERACT) if near != null else "")
 	if near != null and interact_pressed and _hero.is_on_floor():
 		rest_at(near)
 	_try_recover()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		_interact_was_held = Input.is_action_pressed(Controls.INTERACT)
 
 
 ## Full health, respawn point here, enemies back.
@@ -68,6 +74,7 @@ func rest_at(shrine: Shrine) -> void:
 	_hero.last_safe = _hero.position
 	_reset_enemies()
 	_display.show_message("Rested")
+	Sfx.emit(_hero, "shrine_rest")
 	var fx := Fx.of(_hero)
 	if fx != null:
 		fx.rest(Vector2(shrine.position.x, shrine.position.y + shrine.size.y * 0.32))
@@ -126,11 +133,13 @@ func _try_recover() -> void:
 	remains.queue_free()
 	remains = null
 	wallet.add(amount)
+	Sfx.emit(_hero, "pickup")
 	_display.show_message("Remains recovered  +%d" % amount)
 	remains_recovered.emit(amount)
 
 
 func _on_slain(enemy: Enemy) -> void:
+	Sfx.emit(_hero, "death_enemy", enemy.center())
 	var fx := Fx.of(_hero)
 	if fx != null:
 		fx.enemy_death(enemy.center(), enemy.is_boss())
@@ -141,11 +150,14 @@ func _on_slain(enemy: Enemy) -> void:
 
 func _on_hero_died() -> void:
 	var fell_at := _hero.center()
+	Sfx.emit(_hero, "death_hero")
 	var fx := Fx.of(_hero)
 	if fx != null:
 		fx.hero_death(fell_at)
-	var amount := wallet.take_all()
-	place_remains(_floor_under(fell_at), amount)
+	var amount := 0
+	if not Difficulty.keeps_currency():
+		amount = wallet.take_all()
+		place_remains(_floor_under(fell_at), amount)
 	if amount > 0:
 		remains_dropped.emit(amount)
 	_hero.respawn(respawn_point)

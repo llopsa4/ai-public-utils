@@ -24,6 +24,21 @@ PS1-inspired, not a strict copy. Readability and low build cost come first.
 
 ## Area palettes
 
+The visual pass keeps the 854×480 world render, nearest filtering, per-vertex lighting and blob
+shadows. Use weathered surfaces and material-specific texture, not a single grain across the scene.
+Give the camp layered broadleaf crowns, irregular red-earth trails, warm bamboo, and worn woven
+roofs. Keep tall grass distinct from decorative undergrowth. In the tunnel, use warm lamp pools,
+visible red clay and enough fill to separate Khai, guards and doorways from the walls.
+
+Keep the approved portrait art, outfits, rigs and motion clips. Use cloth seams and restrained
+tonal variation to improve character silhouettes. Use warm charcoal, faded brass, parchment text
+and clear focus borders across the title, HUD and radio. The sensor, alert, and interaction cues
+retain their meanings. Camera adjustments are limited to framing within existing zones.
+
+Review the look in a separate playable copy before integration. Match the baseline and candidate
+camera and gameplay pose for the camp, tunnel junction and rice store. Review the title, HUD and
+a fully displayed radio line at 1280×800. The user approves the sample before its art is installed.
+
 Each area uses a limited palette. The colours below are the anchors. Textures may use shades between
 neighbouring anchors, but no new hues. The first half's other areas (rubber plantation, rice paddies
 and hamlets) get their palettes when they are designed.
@@ -73,8 +88,9 @@ Alert colours belong to the HUD units (S5, S7) and are not set here.
 
 ## 3D characters (S4)
 
-- **Body:** the Quaternius Universal Base Characters Superhero male, unchanged. The user chose the
-  muscular build over a slimmed one on 2026-12-10. The portraits keep their approved build.
+- **Body:** the Quaternius Universal Base Characters Superhero male.
+  - **Khai** is slimmed toward his bones. The user asked for a leaner Khai on 2026-12-10.
+  - **The guerrilla** keeps the original muscular build.
 - **Height in game:** scaled to 0.92, about 1.67 m.
 - **Textures:** one 256×256 skin texture per character, with the clothes painted in. The gear uses
   an 8×8 palette. Filtering is nearest. There are no normal or roughness maps.

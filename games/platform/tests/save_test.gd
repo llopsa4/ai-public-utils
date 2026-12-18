@@ -74,11 +74,17 @@ func _format_round_trip() -> void:
 
 func _refused_files() -> void:
 	var older := SaveGame.new().to_dict()
-	older["format"] = SaveGame.FORMAT_VERSION - 1
+	older["format"] = 0
+	var newer := SaveGame.new().to_dict()
+	newer["format"] = SaveGame.FORMAT_VERSION + 1
+	var unknown_difficulty := SaveGame.new().to_dict()
+	unknown_difficulty["difficulty"] = "nightmare"
 	var cases := {
 		"broken JSON": "{\"format\": 1, \"area\": ",
 		"not an object": "[1, 2, 3]",
 		"older format": JSON.stringify(older),
+		"newer format": JSON.stringify(newer),
+		"an unknown difficulty": JSON.stringify(unknown_difficulty),
 		"no format": "{\"area\": \"x\"}",
 	}
 	var wrong_type := SaveGame.new().to_dict()

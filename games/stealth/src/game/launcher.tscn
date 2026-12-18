@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/main.tscn" id="1_game"]
+[ext_resource type="Script" path="res://src/game/greybox_menu.gd" id="2_menu"]
+
+[node name="RedEarth" instance=ExtResource("1_game")]
+
+[node name="GreyboxMenu" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 10
+script = ExtResource("2_menu")

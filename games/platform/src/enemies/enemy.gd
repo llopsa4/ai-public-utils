@@ -1,7 +1,7 @@
 class_name Enemy
 extends CharacterBody3D
 ## Shared enemy body: health, hit flash, strike target (group Combat.TARGETS) and hero hazard (group
-## Combat.HAZARDS). `position` is the body's centre on the play plane. Each type keeps its decisions
+## Combat.HAZARDS). Looks: an EnemyView with the type's model, posed from `view_pose()`. `position` is the body's centre on the play plane. Each type keeps its decisions
 ## in `think()`, which reads only its own fields and the hero's centre, so tests can call it without
 ## a scene. Stats: data/enemies.json, merged with the placement entry (e.g. "range").
 
@@ -12,12 +12,19 @@ const LAYER_ENEMY := 4
 const GRAVITY := 40.0
 const FLASH_TIME := 0.1
 const FAR := Vector2(1e6, 1e6)
+## How long a flinch shows the hurt clip.
+const HURT_TIME := 0.3
+const TELEGRAPH_TINT := Color(1.0, 0.45, 0.1, 0.45)
+const HIT_TINT := Color(1.0, 1.0, 1.0, 0.65)
+const BLOCK_TINT := Color(0.6, 0.75, 1.0, 0.5)
 
 ## The enemy type key in data/enemies.json; the world pays currency by it.
 var kind: String
 var data: Dictionary
 var size: Vector2
 var health: Health
+## Health in data/enemies.json; the difficulty scales it (DESIGN §15).
+var base_health: int
 var pogo_able := true
 var contact_damage: int
 var attack_damage: int
@@ -26,11 +33,12 @@ var facing := 1
 var defeated := false
 ## Strikes that landed; tests read it.
 var hits := 0
+var view: EnemyView
 
 var _flash := 0.0
+var _was_telegraphing := false
 var _blocked_flash := 0.0
-var _material: StandardMaterial3D
-var _look: Node3D
+var _hurt := 0.0
 
 
 static func load_type(type_name: String) -> Dictionary:
@@ -43,7 +51,8 @@ func _init(type_name: String, base: Vector2, extra: Dictionary = {}) -> void:
 	data = load_type(type_name)
 	data.merge(extra, true)
 	size = Vector2(data["size"][0], data["size"][1])
-	health = Health.new(int(data["health"]))
+	base_health = int(data["health"])
+	health = Health.new(Difficulty.enemy_health(base_health))
 	contact_damage = int(data["contact_damage"])
 	attack_damage = int(data.get("attack_damage", 0))
 	facing = int(data.get("facing", -1))
@@ -62,10 +71,32 @@ func _ready() -> void:
 	box.size = Vector3(size.x, size.y, 0.8)
 	shape.shape = box
 	add_child(shape)
-	_material = StandardMaterial3D.new()
-	_look = Node3D.new()
-	add_child(_look)
-	_build_look()
+	view = EnemyView.new(kind)
+	# Walker models stand on the floor; the bat's is centred like its body.
+	view.position.y = 0.0 if data.get("flies", false) else -size.y * 0.5
+	add_child(view)
+	_update_look(0.0)
+
+
+func _enter_tree() -> void:
+	if not Difficulty.events.changed.is_connected(_on_difficulty_changed):
+		Difficulty.events.changed.connect(_on_difficulty_changed)
+
+
+func _exit_tree() -> void:
+	if Difficulty.events.changed.is_connected(_on_difficulty_changed):
+		Difficulty.events.changed.disconnect(_on_difficulty_changed)
+
+
+## A preset change applies at once: the new maximum, and the health left kept in proportion (rounded
+## up, so a change never defeats anything).
+func _on_difficulty_changed(_preset: String) -> void:
+	var old_max := health.max_points
+	health.max_points = Difficulty.enemy_health(base_health)
+	if health.points >= old_max:
+		health.points = health.max_points
+	elif health.points > 0:
+		health.points = clampi(ceili(float(health.points) * health.max_points / old_max - 0.0001), 1, health.max_points)
 
 
 func center() -> Vector2:
@@ -99,6 +130,8 @@ func take_strike(direction: Vector2, damage: int, origin: Vector2) -> bool:
 	hits += 1
 	_flash = FLASH_TIME
 	_on_struck(direction)
+	if _flinches():
+		_hurt = HURT_TIME
 	if health.damage(damage):
 		defeat()
 	return true
@@ -110,6 +143,8 @@ func blocks(_direction: Vector2, _origin: Vector2) -> bool:
 
 
 func defeat() -> void:
+	if view != null and view.is_inside_tree():
+		view.leave_corpse()
 	set_down()
 	slain.emit(self)
 
@@ -128,6 +163,12 @@ func is_boss() -> bool:
 	return false
 
 
+## In a fight to the finish with the hero (a boss from waking until it is defeated or reset); the
+## boss music plays while this is true.
+func fighting() -> bool:
+	return false
+
+
 ## Name of this enemy in a save: the placement's "id", else its type.
 func save_id() -> String:
 	return str(data.get("id", kind))
@@ -141,6 +182,10 @@ func reset() -> void:
 	velocity = Vector3.ZERO
 	facing = int(data.get("facing", -1))
 	visible = true
+	_was_telegraphing = false
+	_flash = 0.0
+	_blocked_flash = 0.0
+	_hurt = 0.0
 	process_mode = Node.PROCESS_MODE_INHERIT
 	add_to_group(Combat.TARGETS)
 	add_to_group(Combat.HAZARDS)
@@ -150,10 +195,37 @@ func reset() -> void:
 func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	_blocked_flash = maxf(_blocked_flash - delta, 0.0)
+	_hurt = maxf(_hurt - delta, 0.0)
 	var hero := get_tree().get_first_node_in_group(Player.GROUP) as Player
 	_act(delta, hero.center() if hero != null else FAR)
+	var telegraphing := is_telegraphing()
+	if telegraphing and not _was_telegraphing:
+		Sfx.emit(self, "telegraph", center())
+	_was_telegraphing = telegraphing
 	position.z = 0.0
-	_update_look()
+	_update_look(delta)
+
+
+## The clip for the current state: [clip, at]. `at` 0..1 holds the clip at that point (state
+## timers drive attacks); a negative `at` loops it at -at times normal speed.
+func view_pose() -> Array:
+	return [&"idle", -1.0]
+
+
+## The overlay colour now: hit white over block blue over the orange telegraph; alpha 0 = none.
+func view_tint() -> Color:
+	if _flash > 0.0:
+		return HIT_TINT
+	if _blocked_flash > 0.0:
+		return BLOCK_TINT
+	if is_telegraphing():
+		return TELEGRAPH_TINT
+	return Color(0, 0, 0, 0)
+
+
+## Is the hurt clip showing (a flinch, never over a windup or an attack)?
+func flinching() -> bool:
+	return _hurt > 0.0 and not is_telegraphing() and not attack_rect().has_area()
 
 
 # --- For each type ---------------------------------------------------------------------------
@@ -170,12 +242,9 @@ func _on_reset() -> void:
 	pass
 
 
-func _build_look() -> void:
-	pass
-
-
-func _base_color() -> Color:
-	return Color(0.5, 0.5, 0.5)
+## Does a landed blow show the hurt clip? Called after `_on_struck`.
+func _flinches() -> bool:
+	return true
 
 
 # --- Shared helpers --------------------------------------------------------------------------
@@ -190,6 +259,17 @@ func _aware_of(hero: Vector2) -> bool:
 func _beyond_range() -> bool:
 	var r: float = data.get("range", 0.0)
 	return r > 0.0 and (center().x - spawn.x) * facing > r
+
+
+## Loop rate for walking: the move clip at the walk speed, idle when standing.
+func _walk_pose(speed: float) -> Array:
+	var rate := absf(velocity.x) / speed
+	return [&"move", -maxf(rate, 0.5)] if rate > 0.1 else [&"idle", -1.0]
+
+
+## How far a state timer counting down from `total` has run, 0..1.
+static func _ran(time_left: float, total: float) -> float:
+	return clampf(1.0 - time_left / total, 0.0, 1.0) if total > 0.0 else 1.0
 
 
 ## A walker steps: x velocity from its decision, gravity, slide along the world.
@@ -213,26 +293,13 @@ func _blocked_ahead() -> bool:
 	return space.intersect_ray(drop).is_empty()
 
 
-func _part(box: Vector3, at: Vector3, parent: Node3D = null, material: Material = null) -> MeshInstance3D:
-	var mesh := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = box
-	mesh.mesh = b
-	mesh.material_override = material if material != null else _material
-	mesh.position = at
-	(parent if parent != null else _look).add_child(mesh)
-	return mesh
-
-
-func _update_look() -> void:
-	_look.scale.x = facing
-	var c := _base_color()
-	if is_telegraphing():
-		c = Color(0.95, 0.45, 0.15)
-	if _blocked_flash > 0.0:
-		c = Color(0.6, 0.75, 1.0)
-	if _flash > 0.0:
-		c = Color(1.0, 1.0, 1.0)
-	_material.albedo_color = c
-	_material.emission_enabled = is_telegraphing()
-	_material.emission = Color(0.9, 0.3, 0.05)
+func _update_look(delta: float) -> void:
+	if view == null or view.model == null:
+		return
+	var p := [&"hurt", 1.0 - _hurt / HURT_TIME] if flinching() else view_pose()
+	var at: float = p[1]
+	if at < 0.0:
+		view.pose(p[0], facing, delta * -at, true)
+	else:
+		view.pose(p[0], facing, 0.0, false, at)
+	view.tint(view_tint())

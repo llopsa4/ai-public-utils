@@ -1,0 +1,34 @@
+{
+  "music": {
+    "bus": "Music",
+    "folder": "res://art/audio/music/",
+    "tracks": {
+      "title":       { "file": "title",       "db": -6.0, "fade": 2.5 },
+      "outskirts":   { "file": "outskirts",   "db": -6.0, "fade": 2.5 },
+      "gate_warden": { "file": "gate_warden", "db": -5.0, "fade": 0.8 }
+    }
+  },
+  "bus": "Effects",
+  "folder": "res://art/audio/sfx/",
+  "voices": 12,
+  "land_min_fall": 4.0,
+  "hearing": { "near": 9.0, "far": 32.0, "far_db": -22.0 },
+  "events": {
+    "strike":       { "files": ["strike_1", "strike_2", "strike_3"], "db": -3.0, "pitch": [0.94, 1.06], "cooldown": 0.0 },
+    "hit":          { "files": ["hit_1", "hit_2", "hit_3"], "db": -2.0, "pitch": [0.92, 1.08], "cooldown": 0.0 },
+    "block":        { "files": ["block_1", "block_2"], "db": -3.0, "pitch": [0.95, 1.05], "cooldown": 0.0 },
+    "hurt":         { "files": ["hurt_1", "hurt_2"], "db": -1.0, "pitch": [0.96, 1.04], "cooldown": 0.0 },
+    "dodge":        { "files": ["dodge"], "db": -4.0, "pitch": [0.95, 1.05], "cooldown": 0.0 },
+    "jump":         { "files": ["jump"], "db": -5.0, "pitch": [0.94, 1.06], "cooldown": 0.05 },
+    "land":         { "files": ["land"], "db": -4.0, "pitch": [0.92, 1.05], "cooldown": 0.1 },
+    "wall_cling":   { "files": ["wall_cling"], "db": -5.0, "pitch": [0.95, 1.05], "cooldown": 0.4 },
+    "telegraph":    { "files": ["telegraph"], "db": -4.0, "pitch": [0.9, 1.1], "cooldown": 0.15 },
+    "shrine_rest":  { "files": ["shrine_rest"], "db": -3.0, "pitch": [1.0, 1.0], "cooldown": 0.0 },
+    "pickup":       { "files": ["pickup"], "db": -4.0, "pitch": [1.0, 1.0], "cooldown": 0.0 },
+    "death_enemy":  { "files": ["death_enemy"], "db": -3.0, "pitch": [0.9, 1.1], "cooldown": 0.05 },
+    "death_hero":   { "files": ["death_hero"], "db": -1.0, "pitch": [1.0, 1.0], "cooldown": 0.0 },
+    "menu_move":    { "files": ["menu_move"], "db": -2.0, "pitch": [1.0, 1.0], "cooldown": 0.03 },
+    "menu_confirm": { "files": ["menu_confirm"], "db": -2.0, "pitch": [1.0, 1.0], "cooldown": 0.05 },
+    "menu_back":    { "files": ["menu_back"], "db": -2.0, "pitch": [1.0, 1.0], "cooldown": 0.05 }
+  }
+}

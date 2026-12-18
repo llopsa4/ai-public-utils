@@ -1,6 +1,6 @@
 # Platform art style
 
-The look is settled in [DESIGN §10](../DESIGN.md) (low-poly, dark muted palette, rim light, fog, glowing accents); these rules hold for every asset.
+The look is settled in [DESIGN §10](../DESIGN.md) (dark muted palette, rim light, fog, glowing accents; model detail per [§16](../DESIGN.md): High and Standard sets); these rules hold for every asset.
 
 - **Sources:** models come from Quaternius (CC0) or are authored in Blender; materials from Poly Haven
   (CC0) or painted in Krita. Nothing paid, nothing with an unclear licence.

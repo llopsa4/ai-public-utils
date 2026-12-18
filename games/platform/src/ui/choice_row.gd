@@ -28,6 +28,7 @@ func set_index(i: int, notify := true) -> void:
 	index = clamped
 	text = "%s     ‹ %s ›" % [label, choices[index]]
 	if notify and moved:
+		Sfx.emit(self, "menu_move")
 		changed.emit(index)
 
 
@@ -43,9 +44,10 @@ func _pressed() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not has_focus():
 		return
-	if event.is_action_pressed("ui_left", true):
+	var exact_direction := event is InputEventJoypadMotion
+	if event.is_action_pressed("ui_left", true, exact_direction):
 		set_index(index - 1)
 		accept_event()
-	elif event.is_action_pressed("ui_right", true):
+	elif event.is_action_pressed("ui_right", true, exact_direction):
 		set_index(index + 1)
 		accept_event()

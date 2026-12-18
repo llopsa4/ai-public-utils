@@ -8,6 +8,23 @@
     "fog": "jungle"
   },
   "zones": [
+    { "name": "slice_approach", "min": [-32.0, -0.5, 0.0], "max": [32.0, 1.0, 4.0],
+      "tilt_degrees": 54.0, "distance": 5.2, "look_ahead": 1.8, "fov": 63.0, "fog": "jungle",
+      "level_group": "red_earth_slice" },
+    { "name": "slice_culvert", "min": [-19.8, -2.0, -16.3], "max": [-18.2, -0.15, -11.7],
+      "tilt_degrees": 6.0, "distance": 1.15, "look_ahead": 0.9, "fov": 70.0, "pivot_height": 0.43, "fog": "jungle" },
+    { "name": "slice_crawl", "min": [19.25, -5.0, -55.9], "max": [20.75, -2.5, -51.1],
+      "tilt_degrees": 6.0, "distance": 1.15, "look_ahead": 0.9, "fov": 70.0, "pivot_height": 0.43, "fog": "tunnel" },
+    { "name": "slice_duct_east", "min": [20.3, -5.0, -72.65], "max": [30.7, -2.5, -71.35],
+      "tilt_degrees": 6.0, "distance": 1.15, "look_ahead": 0.9, "fov": 70.0, "pivot_height": 0.43, "fog": "tunnel" },
+    { "name": "slice_duct_bend", "min": [29.3, -5.0, -77.2], "max": [30.7, -2.5, -72.35],
+      "tilt_degrees": 6.0, "distance": 1.15, "look_ahead": 0.9, "fov": 70.0, "pivot_height": 0.43, "fog": "tunnel" },
+    { "name": "slice_ditch", "min": [-20.5, -2.0, -26.0], "max": [-17.5, 0.5, -4.0],
+      "tilt_degrees": 42.0, "distance": 5.0, "look_ahead": 1.6, "fov": 62.0, "fog": "jungle" },
+    { "name": "slice_store", "min": [28.0, -6.0, -83.5], "max": [36.5, -1.5, -76.5],
+      "tilt_degrees": 24.0, "distance": 4.4, "look_ahead": 1.2, "fov": 66.0, "fog": "tunnel" },
+    { "name": "slice_tunnel", "min": [2.0, -6.0, -88.0], "max": [46.0, -1.5, -46.5],
+      "tilt_degrees": 14.0, "distance": 3.4, "look_ahead": 1.2, "fov": 66.0, "fog": "tunnel" },
     {
       "name": "tunnel",
       "min": [

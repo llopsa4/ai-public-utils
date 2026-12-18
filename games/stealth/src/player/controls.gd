@@ -5,6 +5,9 @@ extends RefCounted
 
 const SAVE_PATH := "user://controls.cfg"
 const SECTION := "bindings"
+const PAD_AIM := &"pad_aim"
+const SENSOR_TOGGLE := &"sensor_toggle"
+const PAUSE := &"pause"
 
 ## action -> binding. A binding is {"key": physical keycode} or {"mouse": button index}.
 const DEFAULTS := {
@@ -15,23 +18,88 @@ const DEFAULTS := {
 	"quiet_walk": {"key": KEY_SHIFT},
 	"cycle_stance": {"key": KEY_CTRL},
 	"toggle_first_person": {"key": KEY_F},
+	"aim": {"mouse": MOUSE_BUTTON_RIGHT},
+	"fire": {"mouse": MOUSE_BUTTON_LEFT},
+	"interact": {"key": KEY_SPACE},
+	"equip_next": {"key": KEY_E},
+	"equip_previous": {"key": KEY_Q},
+	"flashlight": {"key": KEY_L},
+	"camera_left": {"key": KEY_LEFT},
+	"camera_right": {"key": KEY_RIGHT},
+}
+
+const PAD_BUTTONS := {
+	"quiet_walk": JOY_BUTTON_LEFT_SHOULDER,
+	"cycle_stance": JOY_BUTTON_X,
+	"toggle_first_person": JOY_BUTTON_Y,
+	"interact": JOY_BUTTON_A,
+	"equip_previous": JOY_BUTTON_DPAD_LEFT,
+	"equip_next": JOY_BUTTON_DPAD_RIGHT,
+	"flashlight": JOY_BUTTON_DPAD_DOWN,
+	SENSOR_TOGGLE: JOY_BUTTON_DPAD_UP,
+	PAUSE: JOY_BUTTON_START,
+	"ui_accept": JOY_BUTTON_A,
+	"ui_cancel": JOY_BUTTON_B,
+}
+
+const PAD_AXES := {
+	"move_left": [JOY_AXIS_LEFT_X, -1.0],
+	"move_right": [JOY_AXIS_LEFT_X, 1.0],
+	"move_forward": [JOY_AXIS_LEFT_Y, -1.0],
+	"move_back": [JOY_AXIS_LEFT_Y, 1.0],
+	"camera_left": [JOY_AXIS_RIGHT_X, -1.0],
+	"camera_right": [JOY_AXIS_RIGHT_X, 1.0],
+	"look_left": [JOY_AXIS_RIGHT_X, -1.0],
+	"look_right": [JOY_AXIS_RIGHT_X, 1.0],
+	"look_up": [JOY_AXIS_RIGHT_Y, -1.0],
+	"look_down": [JOY_AXIS_RIGHT_Y, 1.0],
+	PAD_AIM: [JOY_AXIS_TRIGGER_LEFT, 1.0],
+	"fire": [JOY_AXIS_TRIGGER_RIGHT, 1.0],
+	"ui_left": [JOY_AXIS_LEFT_X, -1.0],
+	"ui_right": [JOY_AXIS_LEFT_X, 1.0],
+	"ui_up": [JOY_AXIS_LEFT_Y, -1.0],
+	"ui_down": [JOY_AXIS_LEFT_Y, 1.0],
 }
 
 
-## Adds every action that is missing, using its default binding. Existing actions are kept.
+## Adds missing defaults and registers the fixed pad events alongside desktop bindings.
 static func register_defaults() -> void:
 	for action: String in DEFAULTS:
 		if not InputMap.has_action(action):
-			InputMap.add_action(action, 0.2)
+			InputMap.add_action(action, 0.35 if action == "fire" else 0.2)
 			InputMap.action_add_event(action, event_from_binding(DEFAULTS[action]))
+	for action: String in PAD_AXES:
+		var mapping: Array = PAD_AXES[action]
+		var event := InputEventJoypadMotion.new()
+		event.device = -1
+		event.axis = mapping[0]
+		event.axis_value = mapping[1]
+		_add_pad_event(action, event, 0.35 if action == PAD_AIM or action == "fire" else 0.2)
+	for action: String in PAD_BUTTONS:
+		var event := InputEventJoypadButton.new()
+		event.device = -1
+		event.button_index = PAD_BUTTONS[action]
+		_add_pad_event(action, event)
 
 
-## Replaces all bindings of an action with one binding.
+static func _add_pad_event(action: String, event: InputEvent, deadzone := 0.2) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action, deadzone)
+	if not InputMap.action_has_event(action, event):
+		InputMap.action_add_event(action, event)
+
+
+## Replaces the desktop binding of an action and preserves its fixed pad events.
 static func rebind(action: String, binding: Dictionary) -> bool:
-	if not DEFAULTS.has(action) or event_from_binding(binding) == null:
+	var replacement := event_from_binding(binding)
+	if not DEFAULTS.has(action) or replacement == null:
 		return false
-	InputMap.action_erase_events(action)
-	InputMap.action_add_event(action, event_from_binding(binding))
+	if not InputMap.has_action(action):
+		register_defaults()
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventKey or event is InputEventMouseButton:
+			InputMap.action_erase_event(action, event)
+	InputMap.action_add_event(action, replacement)
 	return true
 
 
@@ -72,6 +140,10 @@ static func label_of(action: String) -> String:
 	if binding.has("mouse"):
 		return "Mouse %d" % int(binding["mouse"])
 	return "Unbound"
+
+
+static func interact_label() -> String:
+	return "%s / A" % label_of("interact")
 
 
 static func save(path: String = SAVE_PATH) -> Error:

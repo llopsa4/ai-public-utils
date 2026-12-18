@@ -41,6 +41,8 @@ func _process(delta: float) -> void:
 ## The zone settings that apply at a world position. Falls back to the default zone.
 func zone_at(position: Vector3) -> Dictionary:
 	for zone: Dictionary in _config.get("zones", []):
+		if zone.has("level_group") and not _player.get_parent().is_in_group(zone["level_group"]):
+			continue
 		var low := _vector(zone["min"])
 		var box := AABB(low, _vector(zone["max"]) - low)
 		if box.has_point(position):
@@ -73,7 +75,7 @@ func update_camera(delta: float, instant: bool = false) -> void:
 func _place_third_person(follow: Dictionary, delta: float, instant: bool) -> void:
 	var yaw := float(_player.get("view_yaw"))
 	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
-	var pivot := _player.global_position + Vector3.UP * float(follow["pivot_height"])
+	var pivot := _player.global_position + Vector3.UP * float(blended["pivot_height"])
 	var tilt := deg_to_rad(float(blended["tilt_degrees"]))
 	var offset := (-forward * cos(tilt) + Vector3.UP * sin(tilt)) * float(blended["distance"])
 	var wanted := _pull_in_from_walls(pivot, pivot + offset, follow)
@@ -95,7 +97,8 @@ func _place_first_person(first_person_fov: float) -> void:
 func _pull_in_from_walls(pivot: Vector3, wanted: Vector3, follow: Dictionary) -> Vector3:
 	if not is_inside_tree():
 		return wanted
-	var query := PhysicsRayQueryParameters3D.create(pivot, wanted)
+	# Level geometry only (layer 1): guards walking past must not pull the camera in.
+	var query := PhysicsRayQueryParameters3D.create(pivot, wanted, 1)
 	if _player is CollisionObject3D:
 		query.exclude = [(_player as CollisionObject3D).get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
@@ -123,6 +126,7 @@ func _zone_values(zone: Dictionary) -> Dictionary:
 		"distance": float(zone["distance"]),
 		"look_ahead": float(zone["look_ahead"]),
 		"fov": float(zone["fov"]),
+		"pivot_height": float(zone.get("pivot_height", _config["follow"]["pivot_height"])),
 	}
 
 

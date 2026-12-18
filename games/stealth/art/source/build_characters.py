@@ -4,7 +4,8 @@ Run from games/stealth:
     blender -b --factory-startup --python-exit-code 1 --python art/source/build_characters.py -- khai
     blender -b --factory-startup --python-exit-code 1 --python art/source/build_characters.py -- guerrilla
 
-Body: Universal Base Characters (Superhero male, dark skin, its own eyebrows) with one hairstyle.
+Body: Universal Base Characters (Superhero male, dark skin, its own eyebrows) with one hairstyle;
+Khai's is slimmed toward his bones.
 Clips: Universal Animation Library 1 and 2. UAL1 uses Rigify names (DEF-...); its rest pose is
 identical to UAL2's Unreal-style names, which the body shares, so its keys are renamed only.
 Clothes are painted into a 256x256 copy of the skin texture by body region; scarf, strap, hat and
@@ -19,6 +20,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.geometry import intersect_point_line
 from mathutils.kdtree import KDTree
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,17 +39,19 @@ def srgb(hex_code):
 CHARACTERS = {
     "khai": {
         "hair": "Hair_SimpleParted",
-        "shirt": srgb("#26231F"),      # faded black cadre shirt
-        "trousers": srgb("#4A4234"),   # dark khaki, so shirt and trousers read apart
+        "shirt": srgb("#39332C"),      # faded black cadre shirt
+        "trousers": srgb("#5B5140"),   # dark khaki, so shirt and trousers read apart
         "sleeve_x": 9.0,               # long sleeves to the wrist
         "trouser_z": 0.12,             # to the ankle
+        "slim": True,                  # the user wants Khai leaner than the guerrilla (2026-12-10)
     },
     "guerrilla": {
         "hair": "Hair_Buzzed",
-        "shirt": srgb("#3C4630"),      # dark jungle green
-        "trousers": srgb("#1E1D1C"),
+        "shirt": srgb("#515B40"),      # faded jungle green
+        "trousers": srgb("#302D27"),
         "sleeve_x": 0.56,              # rolled to the elbow
         "trouser_z": 0.32,             # rolled to mid-calf
+        "slim": False,
     },
 }
 SKIN_TINT = (1.22, 1.10, 0.96)         # warms the pack's dark skin toward STYLE's sun-browned tone
@@ -225,6 +229,34 @@ def region(bone, co, spec):
     return "skin"
 
 
+# How far each bone's flesh is pulled toward the bone, for a lean body (1 keeps it).
+SLIM = {"spine_01": 0.86, "spine_02": 0.8, "spine_03": 0.78, "clavicle_l": 0.8, "clavicle_r": 0.8,
+        "upperarm_l": 0.72, "upperarm_r": 0.72, "lowerarm_l": 0.8, "lowerarm_r": 0.8,
+        "neck_01": 0.8, "pelvis": 0.92, "thigh_l": 0.85, "thigh_r": 0.85, "calf_l": 0.88,
+        "calf_r": 0.88}
+
+
+def slim(rig, body):
+    """Pull each vertex toward its bones in the rest pose, weighted like its skinning."""
+    bones = rig.data.bones
+    names = {g.index: g.name for g in body.vertex_groups}
+    for v in body.data.vertices:
+        total, centre, factor = 0.0, Vector(), 0.0
+        for g in v.groups:
+            name = names[g.group]
+            if name not in bones or g.weight <= 0:
+                continue
+            bone = bones[name]
+            _, t = intersect_point_line(v.co, bone.head_local, bone.tail_local)
+            point = bone.head_local.lerp(bone.tail_local, max(0.0, min(1.0, t)))
+            centre += point * g.weight
+            factor += SLIM.get(name, 1.0) * g.weight
+            total += g.weight
+        if total:
+            centre /= total
+            v.co = centre + (v.co - centre) * (factor / total)
+
+
 def paint_body(body, spec, name):
     """Downsize the skin to 256x256, warm it, and paint clothes over it by body region."""
     skin = small_image(QUAT / "base" / "T_Superhero_Male_Dark.png", TEX, "skin")
@@ -261,7 +293,23 @@ def paint_body(body, spec, name):
         px = (xs[inside] - 0.5).astype(int)
         py = (ys[inside] - 0.5).astype(int)
         col = np.array(colors[kind], dtype=np.float32)
-        painted[py, px, :3] = col * shade[py, px, None]
+        fold = shade[py, px]
+        if kind in {"shirt", "trousers"}:
+            points = np.array([tuple(world @ mesh.vertices[v].co) for v in tri.vertices])
+            samples = (l1[inside, None] * points[0] + l2[inside, None] * points[1]
+                       + (1 - l1[inside, None] - l2[inside, None]) * points[2])
+            x, y, z = samples.T
+            weave = 0.032 * np.sin(px * 2.37 + py * 1.42)
+            creases = 0.105 * np.sin(z * 64 + 2.3 * np.sin(x * 13 + y * 17))
+            weather = 0.075 * np.sin(x * 14 + z * 11) * np.cos(z * 21 - y * 13)
+            if kind == "shirt":
+                seam = (np.abs(x) < 0.013) & (y < 0) & (z > 1.13) & (z < 1.48)
+                hem = np.abs(z - 1.025 + 0.025 * np.cos(x * 12)) < 0.012
+            else:
+                seam = (np.abs(y - 0.015) < 0.012) & (np.abs(x) > 0.08)
+                hem = np.abs(z - (spec["trouser_z"] + 0.027)) < 0.012
+            fold = np.clip(fold + weave + creases + weather + 0.17 * seam + 0.14 * hem, 0.65, 1.44)
+        painted[py, px, :3] = np.clip(col * fold[:, None], 0, 1)
     image = save_image(painted, f"{name}_skin")
     mesh.materials.clear()
     mesh.materials.append(image_material(f"{name}_skin", image))
@@ -546,31 +594,99 @@ def crawl_poses(rig, swim):
 
 
 def crawl(rig, swim, count, still=False):
+    """Prone crawl in the manner of dw's authored crawl: the hips sway and lift, the chest twists
+    with each pull, the hands pull back at travel speed then reach forward, and each knee draws up
+    and out to the side as that leg pushes."""
     base = crawl_poses(rig, swim)
-    plant = 0.6
+    contact = 0.64
+    span = CRAWL_STRIDE * contact
 
-    def limb_y(phase, front, length):
-        # Planted: slides back at body speed. Swing: lifts and returns forward.
-        if phase < plant:
-            return front + length * phase / plant, 0.0
-        t = (phase - plant) / (1 - plant)
-        return front + length * (1 - t), math.sin(math.pi * t)
+    def smooth(t):
+        return t * t * (3 - 2 * t)
 
     def pose_at(f):
+        ratio = f / count
+        phase = 2 * math.pi * ratio
         apply_pose(rig, base)
-        travel = 0.0 if still else CRAWL_STRIDE * plant
-        for side, sign, offset in (("l", 1, 0.0), ("r", -1, 0.5)):
-            phase = ((f / count) + offset) % 1.0 if not still else 0.3 + offset * 0.0
-            y, lift = limb_y(phase, -0.78, travel)
+        # Body: side sway, a small lift with each pull, roll and yaw into the reaching arm.
+        sway = 0.035 * math.sin(phase) if not still else 0.0
+        lift = 0.012 * (1 - math.cos(2 * phase)) if not still else 0.004 * math.sin(phase)
+        pelvis = rig.pose.bones["pelvis"]
+        matrix = pelvis.matrix.copy()
+        matrix.translation += Vector((sway, 0.0, lift))
+        pelvis.matrix = matrix
+        bpy.context.view_layer.update()
+        if not still:
+            bone_world_rotate(rig, "pelvis", Matrix.Rotation(0.09 * math.sin(phase), 3, "Y")
+                              @ Matrix.Rotation(0.07 * math.sin(phase), 3, "Z"))
+            bone_world_rotate(rig, "spine_03", Matrix.Rotation(-0.16 * math.sin(phase), 3, "Y"))
+            bone_world_rotate(rig, "Head", Matrix.Rotation(0.08 * math.sin(phase), 3, "Y"))
+        hip_y = (rig.pose.bones["thigh_l"].head.y + rig.pose.bones["thigh_r"].head.y) / 2
+        for index, (side, sign) in enumerate((("l", 1), ("r", -1))):
+            cycle = (ratio + 0.5 * index) % 1.0
+            reach, wrist_lift = 0.04 * sign, 0.0
+            if not still and cycle < contact:
+                reach = cycle * CRAWL_STRIDE - span * 0.5
+            elif not still:
+                t = (cycle - contact) / (1 - contact)
+                reach = (0.5 - smooth(t)) * span
+                wrist_lift = 0.09 * math.sin(math.pi * t) ** 2
             two_bone(rig, f"upperarm_{side}", f"lowerarm_{side}", f"hand_{side}",
-                     Vector((sign * 0.27, y, 0.05 + 0.06 * lift)), Vector((sign, 0.3, -1)),
-                     Vector((0, -1, -0.15)))
-            leg_phase = (phase + 0.5) % 1.0 if not still else 0.3
-            y, lift = limb_y(leg_phase, 0.45, travel)
-            two_bone(rig, f"thigh_{side}", f"calf_{side}", f"foot_{side}",
-                     Vector((sign * (0.26 + 0.08 * lift), y + 0.35, 0.09 + 0.05 * lift)),
-                     Vector((sign, 0, -0.4)), Vector((sign * 0.1, 0.3, -1)))
+                     Vector((sign * 0.2, -0.66 + reach, 0.045 + wrist_lift)),
+                     Vector((sign * 0.5, 0.2, -1)), Vector((-sign * 0.25, -1, -0.15)))
+            # The leg on the same side as the reaching arm draws its knee up and out.
+            push = 0.5 - 0.5 * math.cos(2 * math.pi * (cycle + 0.13)) if not still else 0.28 + 0.15 * index
+            ankle = Vector((sign * (0.16 + 0.12 * push), hip_y + 0.80 - 0.30 * push, 0.13 + 0.04 * push))
+            two_bone(rig, f"thigh_{side}", f"calf_{side}", f"foot_{side}", ankle,
+                     Vector((sign, 0, -0.25)), Vector((sign * 0.15, 0.9, -1)))
     return record(rig, "crawl_idle" if still else "crawl", count, pose_at)
+
+
+def steady_run(rig, jog):
+    """The jog with most of its bounce and arm swing taken out and a slight forward lean. The feet
+    keep the jog's world positions, so the stride and natural speed are unchanged."""
+    frames = range(int(jog.frame_range[0]), int(jog.frame_range[1]) + 1)
+    poses = sample(rig, jog, frames)
+    feet, heights = [], []
+    for pose in poses:
+        apply_pose(rig, pose)
+        bones = rig.pose.bones
+        heights.append(bones["pelvis"].head.z)
+        feet.append({side: (bones[f"foot_{side}"].matrix.copy(), bones[f"calf_{side}"].head.copy())
+                     for side in ("l", "r")})
+    mean = sum(heights) / len(heights)
+    arms = [f"{part}_{side}" for part in ("upperarm", "lowerarm") for side in ("l", "r")]
+    calm = {}
+    for bone in arms:
+        quats = [pose[bone].to_quaternion() for pose in poses]
+        total = quats[0].copy()
+        for i, q in enumerate(quats[1:], 2):
+            total = total.slerp(q, 1 / i)
+        calm[bone] = total
+
+    def pose_at(f):
+        apply_pose(rig, poses[f])
+        bones = rig.pose.bones
+        for bone in arms:
+            pb = bones[bone]
+            location = pb.matrix_basis.to_translation()
+            rotation = pb.matrix_basis.to_quaternion().slerp(calm[bone], 0.45)
+            pb.matrix_basis = Matrix.Translation(location) @ rotation.to_matrix().to_4x4()
+        bpy.context.view_layer.update()
+        pelvis = bones["pelvis"]
+        matrix = pelvis.matrix.copy()
+        matrix.translation.z = mean - 0.02 + (heights[f] - mean) * 0.3
+        pelvis.matrix = matrix
+        bpy.context.view_layer.update()
+        bone_world_rotate(rig, "spine_01", Matrix.Rotation(math.radians(6), 3, "X"))
+        for side in ("l", "r"):
+            foot, knee = feet[f][side]
+            hip = bones[f"thigh_{side}"].head
+            pole = knee - (hip + foot.translation) / 2
+            two_bone(rig, f"thigh_{side}", f"calf_{side}", f"foot_{side}", foot.translation, pole)
+            bones[f"foot_{side}"].matrix = foot
+            bpy.context.view_layer.update()
+    return record(rig, "run", len(poses), pose_at)
 
 
 # ---------------------------------------------------------------------------- measurement
@@ -604,6 +720,8 @@ def build(name):
     lib2 = import_library(UAL2, rename=False)
     rig, body = import_body(spec)
     rig.name = f"{name}_rig"
+    if spec["slim"]:
+        slim(rig, body)
     paint_body(body, spec, name)
     restyle(rig, body, name)
     dress(name, rig, body)
@@ -615,6 +733,7 @@ def build(name):
     lookup = {c: a for c, a, _ in clips}
     for pb in rig.pose.bones:
         pb.rotation_mode = "QUATERNION"
+    clips = [(c, steady_run(rig, a) if c == "run" else a, loop) for c, a, loop in clips]
     clips.append(("quiet_walk", quiet_walk(rig, lookup["walk"]), True))
     clips.append(("wall_press", wall_press(rig, lookup["idle"]), True))
     clips.append(("crawl", crawl(rig, lib1["Swim_Fwd_Loop"], CRAWL_FRAMES), True))

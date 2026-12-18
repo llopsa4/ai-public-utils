@@ -63,7 +63,7 @@ const STICK := {
 }
 const BUTTON_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
-	JOY_BUTTON_BACK: "Back", JOY_BUTTON_GUIDE: "Guide", JOY_BUTTON_START: "Start",
+	JOY_BUTTON_BACK: "View", JOY_BUTTON_GUIDE: "Guide", JOY_BUTTON_START: "Start",
 	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
 	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
 	JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down",
@@ -308,6 +308,14 @@ static func button_label(action: String) -> String:
 		return ""
 	var b: int = buttons[action]
 	return BUTTON_NAMES.get(b, "Button %d" % b)
+
+
+## A compact prompt with one usable keyboard binding and the gameplay button.
+static func binding_hint(action: String) -> String:
+	var key := key_label(action, 0)
+	if key.is_empty():
+		key = key_label(action, 1)
+	return "%s / %s" % [key, button_label(action)]
 
 
 static func _ready_check() -> void:

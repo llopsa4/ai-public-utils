@@ -1,0 +1,63 @@
+{
+  "input_buffer": 0.12,
+  "abilities": {
+    "missile": {
+      "name": "Missile",
+      "cost": 1,
+      "cooldown": 0.25,
+      "effect": "missile",
+      "params": {
+        "speed": 16.0,
+        "range": 18.0,
+        "spawn_offset": 0.9,
+        "hit_damage": 40.0,
+        "splash_radius": 2.2,
+        "splash_damage": 15.0,
+        "homing_turn_degrees": 120.0,
+        "homing_cone_degrees": 60.0,
+        "homing_range": 12.0
+      }
+    },
+    "bolt": {
+      "name": "Bolt",
+      "cost": 0,
+      "cooldown": 0.45,
+      "effect": "bolt",
+      "params": {
+        "speed": 6.5,
+        "range": 22.0,
+        "spawn_offset": 0.9,
+        "damage": 12.0,
+        "burst_radius": 0.5
+      }
+    }
+  },
+  "roles": {
+    "striker": {
+      "name": "Striker",
+      "primary": "missile"
+    },
+    "fighter": {
+      "name": "Fighter",
+      "primary": "bolt"
+    }
+  },
+  "loadouts": {
+    "leader": {
+      "team": "squad",
+      "hull": 100.0,
+      "roles": ["striker"],
+      "charge_bar": {
+        "segments": 3,
+        "seconds_per_segment": 1.5,
+        "refill_delay": 0.0,
+        "start_full": true
+      }
+    },
+    "fighter": {
+      "team": "hostile",
+      "hull": 80.0,
+      "roles": ["fighter"]
+    }
+  }
+}

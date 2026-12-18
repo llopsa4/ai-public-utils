@@ -11,7 +11,6 @@ var state := State.PATROL
 var _time := 0.0
 var _behind := 0.0
 var _knock := 0.0
-var _shield: MeshInstance3D
 
 
 func _init(base: Vector2 = Vector2.ZERO, extra: Dictionary = {}) -> void:
@@ -44,7 +43,7 @@ func think(dt: float, hero: Vector2, blocked: bool) -> float:
 			_behind = 0.0
 			if absf(dx) <= float(data["attack_range"]):
 				state = State.WINDUP
-				_time = data["windup"]
+				_time = Difficulty.windup(data["windup"])
 				return 0.0
 			return 0.0 if blocked else facing * float(data["walk_speed"])
 		State.WINDUP:
@@ -107,25 +106,16 @@ func _on_reset() -> void:
 	_knock = 0.0
 
 
-func _base_color() -> Color:
-	return Color(0.4, 0.42, 0.48)
+func _flinches() -> bool:
+	return state == State.PATROL or state == State.ADVANCE
 
 
-func _build_look() -> void:
-	var h := size.y
-	_part(Vector3(size.x * 0.7, h * 0.75, 0.6), Vector3(-0.05, -h * 0.1, 0.0))
-	_part(Vector3(0.45, 0.45, 0.45), Vector3(-0.05, h * 0.38, 0.0))
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.55, 0.5, 0.42)
-	iron.metallic = 0.5
-	_shield = _part(Vector3(0.15, h * 0.85, 0.8), Vector3(size.x * 0.5, -h * 0.05, 0.0), null, iron)
-
-
-func _update_look() -> void:
-	super()
-	var x := size.x * 0.5
-	if state == State.WINDUP:
-		x -= 0.2
-	elif state == State.BASH:
-		x += 0.25
-	_shield.position.x = x
+func view_pose() -> Array:
+	match state:
+		State.WINDUP:
+			return [&"telegraph", _ran(_time, Difficulty.windup(data["windup"]))]
+		State.BASH:
+			return [&"attack", 0.6 * _ran(_time, data["bash_time"])]
+		State.RECOVER:
+			return [&"attack", 0.6 + 0.4 * _ran(_time, data["recovery"])]
+	return _walk_pose(float(data["walk_speed"]))

@@ -27,8 +27,14 @@ var _time := 0.0
 var _pause := 0.0
 var _leap := Vector2.ZERO
 var _leap_gravity := 0.0
-var _blade_pivot: Node3D
 var _wave: MeshInstance3D
+
+## Clips per attack: [windup, strike]; names from art/source/enemies.md.
+const CLIPS := {
+	Attack.CLEAVE: [&"telegraph", &"attack"],
+	Attack.LUNGE: [&"telegraph_lunge", &"lunge"],
+	Attack.SLAM: [&"telegraph_slam", &"slam"],
+}
 
 
 func _init(base: Vector2 = Vector2.ZERO, extra: Dictionary = {}) -> void:
@@ -58,7 +64,7 @@ func think(dt: float, hero: Vector2, blocked: bool) -> Vector2:
 			_pause = maxf(_pause - dt, 0.0)
 			if absf(dx) <= float(spec()["range"]):
 				if _pause <= 0.0:
-					_enter(State.WINDUP, spec()["windup"])
+					_enter(State.WINDUP, Difficulty.windup(spec()["windup"]))
 				return Vector2.ZERO
 			return Vector2(0.0 if blocked else facing * float(data["walk_speed"]), 0.0)
 		State.WINDUP:
@@ -127,6 +133,10 @@ func is_boss() -> bool:
 	return true
 
 
+func fighting() -> bool:
+	return engaged and not defeated
+
+
 ## Once beaten it stays down (also across saves, SaveKeeper); before that, a reset puts it back to sleep at full health.
 func reset() -> void:
 	if defeated:
@@ -185,23 +195,30 @@ func _on_reset() -> void:
 	_pause = 0.0
 
 
-func _base_color() -> Color:
-	return Color(0.32, 0.33, 0.38)
+func _flinches() -> bool:
+	return false
 
 
-func _build_look() -> void:
-	var h := size.y
-	_part(Vector3(size.x * 0.8, h * 0.42, 0.7), Vector3(0.0, h * 0.1, 0.0))
-	_part(Vector3(size.x * 0.6, h * 0.42, 0.6), Vector3(0.0, -h * 0.29, 0.0))
-	_part(Vector3(0.5, 0.5, 0.5), Vector3(0.05, h * 0.38, 0.0))
-	_part(Vector3(size.x * 1.0, 0.25, 0.8), Vector3(0.0, h * 0.3, 0.0))
-	_blade_pivot = Node3D.new()
-	_blade_pivot.position = Vector3(0.25, h * 0.12, 0.45)
-	_look.add_child(_blade_pivot)
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.72, 0.72, 0.75)
-	steel.metallic = 0.6
-	_part(Vector3(0.16, 2.0, 0.1), Vector3(0.0, 1.0, 0.0), _blade_pivot, steel)
+func view_pose() -> Array:
+	var clips: Array = CLIPS[attack]
+	match state:
+		State.DORMANT:
+			return [&"idle", -1.0]
+		State.WINDUP:
+			return [clips[0], _ran(_time, Difficulty.windup(spec()["windup"]))]
+		State.LEAP:
+			# Airborne with the blade raised; the slam clip starts on landing.
+			return [clips[0], 1.0]
+		State.ACTIVE:
+			return [clips[1], 0.5 * _ran(_time, spec()["active"])]
+		State.RECOVER:
+			return [clips[1], 0.5 + 0.5 * _ran(_time, spec()["recovery"])]
+	return _walk_pose(float(data["walk_speed"]))
+
+
+func _ready() -> void:
+	super()
+	# The cleave and slam shockwave: a dust band over the attack box while it is active.
 	var dust := StandardMaterial3D.new()
 	dust.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dust.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -215,19 +232,10 @@ func _build_look() -> void:
 	add_child(_wave)
 
 
-func _update_look() -> void:
-	super()
-	var angle := -0.4
-	match state:
-		State.WINDUP:
-			angle = {Attack.CLEAVE: 1.2, Attack.LUNGE: -1.2, Attack.SLAM: 2.6}[attack]
-		State.LEAP:
-			angle = 2.6
-		State.ACTIVE:
-			angle = {Attack.CLEAVE: -2.3, Attack.LUNGE: -1.57, Attack.SLAM: -2.9}[attack]
-		State.RECOVER:
-			angle = -2.6 if attack != Attack.LUNGE else -1.57
-	_blade_pivot.rotation.z = angle
+func _update_look(delta: float) -> void:
+	super(delta)
+	if _wave == null:
+		return
 	var box := attack_rect()
 	_wave.visible = state == State.ACTIVE and attack != Attack.LUNGE
 	if _wave.visible:

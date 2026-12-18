@@ -17,7 +17,6 @@ var _p0 := Vector2.ZERO
 var _p1 := Vector2.ZERO
 var _p2 := Vector2.ZERO
 var _target := Vector2.ZERO
-var _wings: Array[MeshInstance3D] = []
 
 
 func _init(base: Vector2 = Vector2.ZERO, extra: Dictionary = {}) -> void:
@@ -34,7 +33,7 @@ func think(dt: float, hero: Vector2) -> Vector2:
 			if hero.distance_to(center()) < float(data["aggro_range"]):
 				_target = hero
 				state = State.TELEGRAPH
-				_time = data["telegraph"]
+				_time = Difficulty.windup(data["telegraph"])
 				return center()
 			return home + bob
 		State.TELEGRAPH:
@@ -102,19 +101,16 @@ func _on_reset() -> void:
 	home = spawn
 
 
-func _base_color() -> Color:
-	return Color(0.32, 0.28, 0.3)
+func view_pose() -> Array:
+	match state:
+		State.TELEGRAPH:
+			return [&"telegraph", _ran(_time, Difficulty.windup(data["telegraph"]))]
+		State.SWOOP:
+			return [&"attack", _t]
+	return [&"idle", -1.0]
 
 
-func _build_look() -> void:
-	_part(Vector3(0.4, 0.4, 0.35), Vector3.ZERO)
-	for side: float in [-1.0, 1.0]:
-		_wings.append(_part(Vector3(0.55, 0.08, 0.4), Vector3(side * 0.42, 0.05, 0.0)))
-
-
-func _update_look() -> void:
-	super()
-	var flap := sin(_clock * (30.0 if state == State.TELEGRAPH else 14.0)) * 0.6
-	for i in _wings.size():
-		_wings[i].rotation.z = flap * (1.0 if i == 0 else -1.0)
-	_look.position.x = sin(_clock * 70.0) * 0.05 if state == State.TELEGRAPH else 0.0
+func _update_look(delta: float) -> void:
+	super(delta)
+	# The shriek shivers the model, as the grey box did.
+	view.position.x = sin(_clock * 70.0) * 0.05 if state == State.TELEGRAPH else 0.0

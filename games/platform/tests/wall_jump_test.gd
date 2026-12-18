@@ -56,7 +56,12 @@ func _cling_slows_the_fall() -> void:
 	_check(absf(m.velocity.y + m.wall_slide_speed) < 0.01, "the cling slides at wall_slide_speed (%.2f)" % m.velocity.y)
 	_check(m.facing == -1, "a clinging hero faces away from the wall")
 	m.step(0.0, false, false, false, false, DT, 1)
-	_check(not m.is_clinging(), "letting go of the direction drops the cling")
+	_check(m.is_clinging(), "letting go of the direction keeps the cling")
+	m.step(-1.0, false, false, false, false, DT, 1)
+	_check(not m.is_clinging(), "holding away from the wall drops the cling")
+	var touch := _falling(true)
+	touch.step(0.0, false, false, false, false, DT, 1)
+	_check(touch.is_clinging(), "touching a wall while falling clings with no input")
 	var rising := PlayerMotor.new()
 	rising.wall_jump_enabled = true
 	rising.velocity = Vector2(0.0, 5.0)

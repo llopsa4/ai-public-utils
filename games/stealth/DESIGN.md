@@ -92,13 +92,16 @@ All names are final, as of 2026-12-10.
 
 ## §7 Camera
 
-- An elevated third-person camera follows behind Khai, looking ahead in the direction he faces.
-  Each area sets its own tilt and distance: lower in tunnels, higher in open jungle.
+- An elevated third-person camera follows Khai's position and looks ahead along its own heading.
+  It never turns by itself: the camera-turn buttons (Left and Right arrows, or the right stick on
+  a controller) rotate it around him, and movement is relative to where it looks. Each area sets
+  its own tilt and distance: lower in tunnels, higher in open jungle.
 - **F** toggles a first-person view with mouse-look, for scouting and precise shots.
 
 ## §8 Controls
 
-- Keyboard and mouse first. A controller is optional and added later.
+- Keyboard and mouse remain supported alongside the Steam Deck controller. The first playable
+  slice supports controller-only play from the title screen through quit.
 - **WASD:** move.
 - **Shift:** quiet walk.
 - **Ctrl:** cycle standing, crouching and crawling.
@@ -106,7 +109,25 @@ All names are final, as of 2026-12-10.
 - **Right mouse (held):** raise the weapon. He faces the cursor and aims at it on the ground.
 - **Left click:** fire or throw.
 - **F:** toggle the first-person view.
+- **Left and Right arrows:** turn the camera around Khai.
 - All keys can be rebound.
+
+### Steam Deck controls
+
+- Left stick moves. Hold L1 to quiet-walk, press X to cycle stance and Y to toggle first person.
+  Walking into a wall still presses Khai against it.
+- Hold L2 to aim and press R2 to use the selected weapon or tool. In third person, Khai starts
+  aiming in his current facing direction. While L2 is held, point the right stick in the desired
+  screen-relative direction. Centering the stick holds the last direction until L2 is released.
+  In first person, the right stick looks around with or without L2. In third person, the right
+  stick left/right turns the camera while L2 is not held.
+- A performs the prompted interaction, including takedowns, body handling and objective actions.
+  D-pad left/right cycles equipment. D-pad up toggles the sensor and down toggles the flashlight
+  when available.
+- Menu pauses. In menus, the left stick and D-pad move focus, A confirms and B goes back. Radio
+  screens show how to advance and skip. Gameplay buttons act in their gameplay context.
+- The Deck layout and look sensitivity use fixed defaults. Keyboard and mouse retain their
+  existing rebinding.
 
 ## §9 Stealth and visual feedback
 

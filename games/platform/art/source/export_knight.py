@@ -283,7 +283,7 @@ def bake(rig, body_probes, name, cache):
     track.mute = True
 
 
-def main(folder, output):
+def main(folder, output, refine=None):
     bpy.ops.wm.open_mainfile(filepath=str(folder / "KnightCharacter.blend"))
     rig = bpy.data.objects["HumanArmature"]
     body = bpy.data.objects["Knight"]
@@ -340,6 +340,9 @@ def main(folder, output):
     for track in animated.nla_tracks:
         track.mute = False
     rig.scale = (1.8 / 5.61,) * 3
+
+    if refine is not None:
+        refine(rig, body, helmet, blade)
 
     output.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLB",

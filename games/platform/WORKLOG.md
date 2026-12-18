@@ -1,13 +1,12 @@
 # Platform current status
 
-Updated 2026-12-10 (Phase 1 complete: Gate 2 approved). Shared procedure: [WORKFLOW.md](../WORKFLOW.md). Per-agent activity
+Updated 2026-12-16 (P34 preview ready). Shared procedure: [WORKFLOW.md](../WORKFLOW.md). Per-agent activity
 and requests: [from Claude](handoff/from-claude.md), [from Codex](handoff/from-codex.md).
 Per-unit history lives in git log and the PLAN.md rows, not here.
 
 ## Mode
-- **Codex + Claude** since 2026-12-10 (default): Claude designs and writes new or tricky gameplay
-  code; Codex sources and builds models in Blender and integrates them
-  ([modes](../WORKFLOW.md#modes-and-ownership)).
+- **Codex + Claude**, confirmed by the user on 2026-12-10. Follow the owners in [PLAN.md](PLAN.md).
+  Follow the dependencies and user approvals in the plan.
 
 ## Current state
 - P1 done: DESIGN §1–§12 settled (dark-fantasy metroidvania with roguelike/RPG elements, fallen
@@ -153,5 +152,168 @@ Per-unit history lives in git log and the PLAN.md rows, not here.
   a strike on the dummy): sparks and arc draw; spark sizes were then enlarged from 0.09 to 0.14.
   Not measured for frame time (P27 does that).
 
+- P19 done (built by Claude at the user's request; the unit is Codex's): 22 CC0 clips in
+  `art/audio/sfx/*.ogg` (mono Ogg Vorbis, 165 KB in all), made by `art/source/build_sfx.py` from five
+  OpenGameArt packs (artisticdude, Kenney x2, rubberduck, StarNinjas) with one provenance row per clip.
+  Names: `strike_1-3`, `hit_1-3`, `block_1-2`, `hurt_1-2`, `telegraph`, `death_enemy`, `death_hero`,
+  `dodge`, `jump`, `land`, `wall_cling`, `shrine_rest`, `pickup`, `menu_move`, `menu_confirm`,
+  `menu_back` (numbered ones are variants for P20 to pick from at random). Trimmed, balanced per event
+  to a target RMS with the peak under -1.5 dBFS. All load in Godot 4.6.3 as `AudioStreamOggVorbis`.
+  Chosen by name and measured duration, loudness and brightness, **not heard**: the user judges them
+  by playing once P20 wires them, and any clip can be swapped by editing `CLIPS` in the script.
+  `telegraph` is one shared clip (no separate boss version).
+
+- P20 done (feel awaits the user): `Sfx` (`src/audio/sfx.gd`, numbers in `data/audio.json`): one node
+  under the scene root (made on first use by `Sfx.emit(anchor, event, at)`, survives scene changes,
+  plays while paused), 12 voices on the Effects bus, a random variant that never repeats back to
+  back, a pitch spread, a per-event cooldown, and for world events an `at` point that fades with
+  distance from the hero (full within 9 m, -22 dB at 32 m, silent beyond). Effects volume 0 mutes the
+  bus and `play` returns false. `PlayerMotor` gains `jumped(from_wall)`, `dodged` and `clung`
+  signals (a cling reports once); hooks: `Player` (strike, jump, dodge, wall cling, land from a fall
+  of 4 m/s or more, hurt, hit, block), `Enemy` (telegraph on the first frame of a windup),
+  `ShrineLoop` (rest, pickup on recovering Remains, enemy death, hero death), `MenuScreen`
+  (confirm on a button, move on up/down, back) and `ChoiceRow` (move when a choice changes).
+  `tests/audio_test.gd` (166 checks: data and files, motor events, node rules, the hooks in the
+  real room, the menus); all 18 suites pass. Heard only through a dummy audio driver: the user
+  judges levels and variety by playing and tunes `data/audio.json` (`db`, `pitch`, `cooldown`).
+
+- P21 done: three stereo Vorbis tracks in `art/audio/music/`: `title.ogg` (51.70 s),
+  `outskirts.ogg` (15.36 s) and `gate_warden.ogg` (108.00 s). The title track's fade-out was
+  trimmed and crossfaded into its opening. The decoded seams were checked, and Godot imports all
+  three with looping enabled from the beginning. Source and licence details are in `art/PROVENANCE.md`.
+  All 18 suites reported passing assertions. Slice, smoke and wall-jump emitted resource cleanup
+  messages at shutdown on the full run. In-game listening follows P22.
+
+- P22 done (feel awaits the user): `Music` (`src/audio/music.gd`, tracks and fade times in
+  `data/audio.json` "music"): one node under the scene root (made on first use by
+  `Music.set_scene(anchor, track, bosses)`, survives scene changes, plays while paused), one looping
+  player per track on the Music bus, crossfaded with an equal-power curve at the speed of the track
+  fading in (2.5 s for title and outskirts, 0.8 s for the boss). `Title` asks for `title`, `Main` for
+  `outskirts` and hands over `room.enemies`; the boss track (`gate_warden`) plays while any boss
+  `fighting()` (new on `Enemy`, false; `GateWarden`: engaged and not defeated), so from waking
+  until defeat or the hero dying (which resets the enemies). Music volume 0 mutes the bus and
+  `audible()` is empty. `tests/music_test.gd` (48 checks: data, the right track per situation,
+  crossfades end with one track, interrupted fades, mute, and the hooks in Title and Main); all 19
+  suites pass. Heard only through a dummy audio driver: the user judges levels (`db` per track) and
+  fade times by playing.
+
+- P23 preview done: `art/models/level/outskirts_kit.glb` (2,072 triangles, two embedded 1K
+  Poly Haven diffuse maps) includes the level surfaces, three masonry backdrops and six kit pieces.
+  Godot Compatibility imports the kit and renders the Broken rampart, Courtyard and Gatehouse
+  previews at 1280 × 720 on the UHD 620. The art review script uses the game camera and lighting,
+  with slight framing offsets, and hides the placeholders and HUD. Screenshots are in
+  `out/p23-level/`. All 19 suites passed. Camera and settings logged cleanup errors at shutdown.
+  The user approved all three P23 previews on 2026-12-10.
+
+- P24 done: the playable slice and title backdrop load the approved castle art from
+  `data/levels/outskirts.json`. All 19 collision boxes retain their original sizes and positions.
+  The shrine still lights its floor, ledge and nearby actors. The rest of the castle art uses
+  per-vertex shading, with the same meshes, textures and placements. Installed captures are in
+  `out/p24-installed/`. All 19 suites passed, including the full route. Warden and world tests
+  logged cleanup errors at shutdown. Standalone Windows export: `out/p24-export-split/Platform.exe`.
+  Frame times on the plugged-in UHD 620 with vsync off: 1280×720 windowed avg 3.57 ms, p95 5.84,
+  p99 7.08, max 23.02 on repeat (first run p95 13.60); 1920×1080 fullscreen avg 6.06 ms, p95 10.66,
+  p99 13.19, max 33.21. Both resolutions met the 11 ms p95 target on the recorded passing runs.
+
+- P28 done and P29 Deck check pending on `v3` at `fd7e851c`. Local input, prompt, test and
+  planning edits are uncommitted. Import and all 19 headless suites passed. Inspected the title,
+  shrine prompt and map at 1280×800 on Windows and smoke-tested `out/p28-controller/Platform.exe`.
+  The published output was not rebuilt. See [TESTING.md](TESTING.md) for the hardware checklist.
+
+- P25 previews done on `v3` at `fd7e851c`. Four uncommitted enemy GLBs, their Blender rebuild
+  script, and provenance are under `art/`. Godot imported 28 clips. All 19 headless suites
+  passed, with resource cleanup warnings in several suites at shutdown. The Godot Compatibility
+  preview captured all four models beside the hero at 1280×720 on the UHD 620. Pose sheets and
+  Gatehouse captures are in `out/p25-enemies/`. The user approved all four previews on
+  2026-12-10.
+
+- P26 done (played and approved by the user 2026-12-11): `EnemyView` (`src/enemies/enemy_view.gd`) loads
+  `art/models/enemies/<kind>.glb`, poses it by manual seek like the knight (same 67° turn, mirrored
+  by facing), adds two rim lights limited to render layer 4 (`1 << 3`), and tints the model with an
+  overlay: orange during every windup, white on a landed hit, blue on a block. Each type's
+  `view_pose()` maps its states to clips (windup → telegraph clip over the windup timer; attack clip
+  first half over the active time, second half over the recovery; walk/idle loops by speed; the
+  Warden's per-attack clips, raised blade held through the slam leap). Flinch (`hurt`, 0.3 s) for the
+  soldier while chasing, the sentinel when not attacking and the bat; never the Warden or over a
+  windup or attack. Defeat leaves a corpse copy that plays `death`, holds 0.6 s, sinks and frees
+  itself. The grey-box looks are gone; the Warden keeps its shockwave band. Hurtboxes, timers and
+  decisions unchanged. `tests/enemy_view_test.gd`; all 20 suites pass (resource cleanup warnings at
+  shutdown as before). Windowed captures of all four in the slice: `out/p26-installed/`. The P27
+  measurements below include the installed models and both rim lights per enemy.
+
+- P30 done (feel awaits the user): `Difficulty` (`src/difficulty/difficulty.gd`, a static preset like
+  `Abilities`, with `events.changed`; multipliers, names and one-line descriptions in
+  `data/difficulty.json`). The hero's health now counts in half points (`Difficulty.HALVES` = 2 per
+  square; `Player.take_damage` takes whole points and scales them: Story 1, Normal 2, Hard 4 halves per
+  point); `HealthDisplay` draws full, half and empty squares. Enemy health is `ceil(base × preset)`
+  (`Enemy.base_health`); a change mid-game rescales every enemy at once, keeping the health left in
+  proportion (rounded up, never below 1) and resetting nothing. Windups and the bat's shriek go through
+  `Difficulty.windup()` where they start (soldier, bat, sentinel, each Warden attack); active,
+  recovery, speeds and reach are unchanged. Story death keeps the currency and drops no Remains (an
+  older pile stays). Save format 2 adds `difficulty`; format 1 loads as Normal and is rewritten as 2.
+  `SaveKeeper` sets the preset from the slot, or gives a new slot the current one. Title: an empty or
+  unreadable slot opens "Choose a difficulty" (Normal focused, a line about the focused preset). In
+  game: a Difficulty row on the pause page (after Settings) and at the top of the pause menu's
+  Settings → Gameplay; the title's Gameplay page only says where difficulty is chosen.
+  `tests/difficulty_test.gd`; `combat_test` (spike damage in halves), `save_test` (refused formats
+  are now 0 and 3, plus an unknown preset) and `screens_test` (picker before a new slot; the pause
+  menu's extra row) updated. All 21 suites pass. P27 also checked the new-slot picker in the export.
+
+- P31 done (feel awaits the user): edge smoothing. `Settings` video gains `antialiasing` (`off`, `msaa2`,
+  `msaa4`; default `msaa2`), applied by `Settings.apply_antialiasing()` to the root viewport's `msaa_3d`
+  at startup (also when a video flag is on the command line) and on every change; `project.godot`
+  carries the same default (2×). Video page: "Edge smoothing" row after Vertical sync. FXAA and other
+  screen-space AA are not available in the Compatibility renderer (Godot warns), so MSAA is the only
+  mode. `tests/settings_test.gd` and `tests/screens_test.gd` extended; all 21 suites pass.
+  Frame time, exported, AC power, vsync off, `-- --measure` tour: 1280×720 windowed off avg 2.61 / p95
+  4.66 ms, 2× avg 4.96 / p95 8.24, 4× avg 6.04 / p95 9.65; 1920×1080 fullscreen off avg 5.81 / p95
+  10.23, 2× avg 11.59 / p95 17.05, 4× avg 13.79 / p95 20.10. Only 1280×720 stays within the 11 ms p95
+  aim with smoothing on; at 1080p it costs about a frame at 60 Hz, so the default is 2× and the player
+  can switch it off. Captures: `out/p31-antialiasing/` (full frames and 4× crops). Existing settings
+  files without the key get the default.
+
+- P27 done on `v3` at `fd7e851c` from the uncommitted Platform tree through P31. The standalone
+  [Windows build](out/p27-current/Platform.exe) opens to the title. In an isolated Windows profile,
+  the Audio menu wrote settings and a new Normal slot saved on close and continued after restart.
+  Godot imported the project and all 21 headless suites passed. Some suites reported resource
+  cleanup errors at exit. All 32 packaged models, clips and fonts have provenance entries. The
+  published output was not rebuilt. On the plugged-in UHD 620 with vsync off, the seven-room probe
+  measured:
+  - 1280×720 windowed, default 2× MSAA: average 4.66 ms, p95 7.81 ms, p99 9.21 ms, max 36.59 ms.
+  - 1920×1080 fullscreen, MSAA off: average 4.71 ms, p95 8.02 ms, p99 9.33 ms, max 21.22 ms.
+  - 1920×1080 fullscreen, default 2× MSAA: average 9.15 ms, p95 13.87 ms, p99 15.89 ms, max 34.22 ms.
+
+  The 11 ms p95 target passes at 720p with 2× MSAA and at 1080p with MSAA off. Logs are in
+  `out/p27-checks/`. The initial P26-only export reached 7.17 ms p95 at 720p and 11.02 ms at 1080p.
+
+- P32 drafted by Codex at the user's request. The [High model brief](art/source/detail.md)
+  supplies Blender work per model, working targets and triangle limits, High GLB paths and
+  matched gameplay shots for review. The six baseline triangle counts were checked against
+  their GLBs. Godot import and all 21 headless suites passed on the uncommitted `v3` tree at
+  `fd7e851c`. The user approved the brief on 2026-12-13.
+
+- P33 done (uncommitted, on the `v3` tree): `ModelDetail` (`src/models/model_detail.gd`) returns the
+  High GLB `art/models/high/<same file name>` when Video "model_detail" is `high` and the file exists,
+  else Standard. `Settings` default `standard` (until P38); a "Model detail" row follows Edge
+  smoothing. The knight, enemy views and castle kit load through it and swap at once on a change,
+  keeping pose, facing and tint (also behind the pause menu). No High file exists yet.
+  `tests/model_detail_test.gd` uses in-memory stand-ins; `settings_test` and `screens_test` extended.
+  All 22 suites pass (resource cleanup messages at exit as before). Video page checked at 1280×720.
+
+- P34 preview ready on the uncommitted `v3` tree at `fd7e851c`. Blender 5.1.2 used the same
+  CC0 Quaternius source archive recorded in [knight.md](art/source/knight.md). The High
+  mesh has 11,290 triangles against the 12,000 working target. The build reuses the Standard
+  exporter with an optional mesh refinement step after animation baking. The Standard rebuild
+  matched the shipped GLB byte for byte. The High rebuild matched except for sub-microunit UV
+  rounding. Joint transforms, inverse binds and all ten clips matched the Standard GLB exactly.
+  Godot 4.6.3 imported the candidate in an isolated review project, where all 22 headless suites
+  passed. The knight suite also passed with each model selected, headless and windowed. Some
+  headless suites emitted resource cleanup messages at exit. Matched 720p frames at 2× MSAA
+  are in `out/p34-knight/captures/` with a [comparison sheet](out/p34-knight/comparison.png).
+  Candidate GLB: `out/p34-knight/knight.glb`. The app installation and central provenance entry
+  await the user's art verdict. Published output was not rebuilt.
+
 ## Next action
-- Gate 2 approved 2026-12-10: Phase 1 is complete. Phase 2 (polish the first slice) is grilled and planned: DESIGN §14, PLAN P18–P27. P18 is built; the user judges its feel by playing (tune `data/fx.json`). Next: P19 (Codex, sound effects), then P20 (Sonnet, audio wiring).
+- Gate 3: the user confirmed completing the playthrough on 2026-12-13. Their verdict is pending.
+- P34 (Codex): get the user's verdict on the knight preview before installing it, then P35 and P36.
+- P29 (Codex): finish the built-in controller playthrough when a Steam Deck is available.

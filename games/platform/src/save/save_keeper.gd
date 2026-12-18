@@ -2,7 +2,8 @@ class_name SaveKeeper
 extends Node
 ## Plays one save slot (DESIGN §13). On setup it loads the slot into the world: abilities, beaten
 ## bosses (kept down), the last shrine (the hero starts there, at full health), carried currency
-## and the remains. Empty or refused slots start a new game. It counts play time while the tree runs
+## and the remains, and sets its difficulty. Empty or refused slots start a new game at the difficulty
+## chosen on the new-slot picker (whatever `Difficulty.current` is). It counts play time while the tree runs
 ## unpaused and autosaves on resting, gaining an unlock, beating a boss and on quit (window close,
 ## or `save_now()` from quit to title). Saves asked for in one frame are written once, at its end.
 
@@ -24,6 +25,8 @@ func setup(slot_number: int, loop: ShrineLoop, room: TestRoom) -> void:
 	game = SaveSlots.load_slot(slot)
 	if game == null:
 		game = SaveGame.new()
+		game.difficulty = Difficulty.current
+	Difficulty.set_preset(game.difficulty)
 	game.area = room.area_name
 	Abilities.restore(game.abilities)
 	for e: Enemy in room.enemies:
@@ -79,6 +82,7 @@ func _flush() -> void:
 
 func _gather() -> void:
 	game.abilities = Abilities.owned()
+	game.difficulty = Difficulty.current
 	for e: Enemy in _room.enemies:
 		if e.is_boss() and e.defeated and not game.bosses.has(e.save_id()):
 			game.bosses.append(e.save_id())

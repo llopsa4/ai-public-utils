@@ -21,17 +21,21 @@ Each folder keeps its licence file.
   The normal and roughness maps were left out because the look uses base colour only.
 
 **Changes, by [`source/build_characters.py`](source/build_characters.py):**
-- Khai and the guerrilla (`models/khai.glb`, `models/guerrilla.glb`) use the unchanged muscular
-  body.
+- Khai (`models/khai.glb`) uses the body slimmed toward his bones. The guerrilla
+  (`models/guerrilla.glb`) keeps the original muscular build.
 - The skin texture is reduced to 256×256 and warmed. The clothes are painted over it by body
   region.
 - The hair is a flat dark colour.
 - The scarf, strap, hat, pouches and belt are original low-poly geometry with an 8×8 palette.
 - The UAL1 clips are applied by renaming the bones. Their rest pose matches UAL2 and the body.
-- Four clips are authored from library clips:
+- Five clips are authored from library clips:
+  - `run`: Jog_Fwd_Loop with most of the bounce and arm swing removed and a forward lean. The
+    feet keep the jog's positions.
   - `quiet_walk`: Walk_Loop with a lean and bent arms.
   - `wall_press`: Idle_Loop with the arms placed on the wall.
-  - `crawl` and `crawl_idle`: Swim_Fwd_Loop's prone torso, with the arms and legs driven by IK.
+  - `crawl` and `crawl_idle`: Swim_Fwd_Loop's prone torso, moved the way dw's authored crawl
+    moves. The hips sway and lift, the chest twists with each pull, the elbows pull, and the knees
+    draw up and out.
 - Each model has about 15,800 triangles and 14 clips.
 
 ## Generated portraits
@@ -72,3 +76,23 @@ alpha and colours drawn from the 32 opaque colours of the previously approved ne
   byte-for-byte at `portraits/hale_{neutral,angry,sad}.png` and under `portraits/source/` with the
   same names. The original source PNGs are archived in `portraits/source/hale_v1/` and their
   original 128×128 versions in `portraits/source/hale_v1/128/`.
+
+## Jungle camp and tunnel (S10)
+
+- Quaternius, [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html),
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). `Bush_1` and `PalmTree_1`
+  were rescaled, recoloured and batched into the camp foliage.
+- Quaternius, [Medieval Village Pack](https://quaternius.com/packs/medievalvillage.html),
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). `Crate` was rescaled and
+  recoloured as camp cover C1. The source GLBs are conversions from the
+  [quaternius-showcase archive](https://github.com/trebeljahr/quaternius-showcase/tree/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb)
+  and live in `art/quaternius/slice/`.
+- The terrain, ditch, hedge, huts, tunnel, other cover and props were authored for Red Earth.
+  `art/source/build_slice.py` combines the geometry and asset derivatives into `art/models/slice.glb`.
+
+## Approved slice visual pass (V6–V10)
+
+- 2026-12-16 · Original Blender surface and foliage work for Red Earth, using the existing
+  Quaternius sources above. The revised clothing textures derive from the existing character
+  sources in S4. The title backdrop is an in-engine capture of the approved jungle camp.
+  The original source packs and approved radio portraits are retained.

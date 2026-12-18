@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends MenuScreen
-## The pause menu (P16, DESIGN §13): Esc or pad Start stops the game and shows Resume, Map, Settings
-## and Quit to title (which autosaves first). Esc, Start or pad B go back a page, and resume from the
+## The pause menu (P16, DESIGN §13): Esc or pad Start stops the game and shows Resume, Map, Settings,
+## Difficulty (a row that applies at once, DESIGN §15) and Quit to title (which autosaves first). Esc, Start or pad B go back a page, and resume from the
 ## first page. While the map is open over the menu, the menu hides and the map keeps Esc/Start/B for
 ## itself; closing the map shows the menu again. `auto_change` false keeps the scene change out
 ## (headless tests listen to `quit_to_title` instead).
@@ -16,6 +16,7 @@ var keeper: SaveKeeper
 var map_view: MapView
 var auto_change := true
 var settings: SettingsPages
+var difficulty: ChoiceRow
 
 var _active := false
 var _was_paused := false
@@ -45,9 +46,12 @@ func _ready() -> void:
 		map_view.opened.connect(_on_map_opened)
 		map_view.closed.connect(_on_map_closed)
 	add_button(col, "Settings", go.bind(SettingsPages.PAGE))
-	add_button(col, "Quit to title", _quit_to_title)
-	set_page_hooks(PAGE, resume_button)
 	settings = SettingsPages.new()
+	settings.in_game = true
+	settings.menu = self
+	difficulty = settings.difficulty_row(col)
+	add_button(col, "Quit to title", _quit_to_title)
+	set_page_hooks(PAGE, resume_button, settings.refresh)
 	settings.build(self)
 
 

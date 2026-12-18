@@ -1,0 +1,20 @@
+{
+  "hover_height": 0.9,
+  "collision_radius": 0.6,
+  "max_speed": 7.5,
+  "acceleration": 32.0,
+  "deceleration": 14.0,
+  "turn_rate_degrees": 180.0,
+  "bank_degrees": 20.0,
+  "bank_response": 8.0,
+  "bob_height": 0.05,
+  "bob_hz": 0.8,
+  "dash": {
+    "speed": 22.0,
+    "duration": 0.16,
+    "invulnerable": 0.24,
+    "cooldown": 0.8,
+    "input_buffer": 0.12,
+    "blink_hz": 20.0
+  }
+}

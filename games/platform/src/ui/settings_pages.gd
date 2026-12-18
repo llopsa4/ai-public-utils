@@ -4,7 +4,9 @@ extends RefCounted
 ## with Video, Audio, Controls and Gameplay pages under it. Rows read and write `Settings` (P12) and
 ## `Controls` (P14) directly, and every change saves itself. The controls page lists
 ## `Controls.ACTIONS` with two keyboard slots and one pad button each; Enter on a cell starts the
-## `Rebinder` (Esc or pad Start cancels), Delete clears a keyboard slot.
+## `Rebinder` (Esc or pad Start cancels), Delete clears a keyboard slot. With `in_game` (the pause
+## menu's copy) the Gameplay page also changes the difficulty of the game being played (DESIGN §15);
+## on the title it only says where difficulty is chosen, since it belongs to a save slot.
 
 const PAGE := "settings"
 const VIDEO_PAGE := "settings_video"
@@ -30,6 +32,10 @@ const EMPTY_KEY := "—"
 
 var menu: MenuScreen
 var rebinder: Rebinder
+## Set before `build`: a game is being played, so its difficulty can be changed here.
+var in_game := false
+## The Gameplay page's difficulty row (null on the title).
+var difficulty: ChoiceRow
 
 var _refreshers: Array[Callable] = []
 var _cells := {}  # Button -> [action, Controls.Kind, slot]
@@ -73,7 +79,18 @@ func _build_video() -> void:
 		Settings.set_value(Settings.VIDEO, "resolution", [r.x, r.y]))
 	_refreshers.append(func() -> void: size_row.set_index(Settings.resolutions().find(Settings.resolution()), false))
 	_toggle(col, "Vertical sync", Settings.VIDEO, "vsync")
-	menu.add_note(col, "Fullscreen uses the desktop's size; the window size applies when windowed.")
+	var aa_keys: Array = Settings.ANTIALIASING.keys()
+	var aa_row := ChoiceRow.new().setup("Edge smoothing", ["Off", "2×", "4×"])
+	col.add_child(aa_row)
+	aa_row.changed.connect(func(i: int) -> void: Settings.set_value(Settings.VIDEO, "antialiasing", aa_keys[i]))
+	_refreshers.append(func() -> void: aa_row.set_index(aa_keys.find(Settings.antialiasing()), false))
+	var detail_row := ChoiceRow.new().setup("Model detail", ["Standard", "High"])
+	col.add_child(detail_row)
+	detail_row.changed.connect(func(i: int) -> void:
+		Settings.set_value(Settings.VIDEO, "model_detail", ModelDetail.CHOICES[i]))
+	_refreshers.append(func() -> void:
+		detail_row.set_index(ModelDetail.CHOICES.find(Settings.model_detail()), false))
+	menu.add_note(col, "Fullscreen uses the desktop's size; the window size applies when windowed. Edge smoothing removes jagged outlines; lower it, or the model detail, if the game stutters.")
 	_reset_and_back(col, Settings.VIDEO)
 	menu.set_page_hooks(VIDEO_PAGE, fullscreen, refresh)
 
@@ -90,11 +107,33 @@ func _build_audio() -> void:
 
 func _build_gameplay() -> void:
 	var col := menu.make_page(GAMEPLAY_PAGE, "Gameplay")
+	if in_game:
+		difficulty = difficulty_row(col)
 	var shake := _toggle(col, "Screen shake", Settings.GAMEPLAY, "screen_shake")
 	_toggle(col, "Hitstop", Settings.GAMEPLAY, "hitstop")
 	menu.add_note(col, "Hitstop is the brief freeze when a strike lands. Screen shake nudges the picture when you hit or are hurt.")
+	if not in_game:
+		menu.add_note(col, "Difficulty belongs to each save slot: pick it when a new game starts, and change it from the pause menu or its Settings.")
 	_reset_and_back(col, Settings.GAMEPLAY)
-	menu.set_page_hooks(GAMEPLAY_PAGE, shake, refresh)
+	menu.set_page_hooks(GAMEPLAY_PAGE, difficulty if difficulty != null else shake, refresh)
+
+
+## A Story / Normal / Hard row that changes `Difficulty` at once, with a note describing the choice.
+## The pause menu uses it too.
+func difficulty_row(col: Control) -> ChoiceRow:
+	var names: Array[String] = []
+	for p in Difficulty.PRESETS:
+		names.append(Difficulty.display_name(p))
+	var row := ChoiceRow.new().setup("Difficulty", names, Difficulty.PRESETS.find(Difficulty.current))
+	col.add_child(row)
+	var note := menu.add_note(col, Difficulty.about())
+	row.changed.connect(func(i: int) -> void:
+		Difficulty.set_preset(Difficulty.PRESETS[i])
+		note.text = Difficulty.about())
+	_refreshers.append(func() -> void:
+		row.set_index(Difficulty.PRESETS.find(Difficulty.current), false)
+		note.text = Difficulty.about())
+	return row
 
 
 func _build_controls() -> void:
