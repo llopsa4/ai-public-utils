@@ -9,5 +9,6 @@
   {"id":"1714","title":"1714","folder":"1714","entry":"godot"},
   {"id":"platform","title":"Platform","folder":"platform","entry":"godot"},
   {"id":"dead-woods-3d","title":"Dead Woods 3D","folder":"dw","entry":"godot"},
-  {"id":"downlink","title":"Downlink","folder":"downlink","entry":"godot"}
+  {"id":"downlink","title":"Downlink","folder":"downlink","entry":"godot"},
+  {"id":"high-ground","title":"High Ground","folder":"high-ground","entry":"godot"}
 ]

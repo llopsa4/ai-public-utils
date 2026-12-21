@@ -5,8 +5,10 @@
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <ApplicationIcon>GameLibrary.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../tools/releases/catalog.json" />
+    <Resource Include="GameLibrary.ico" />
   </ItemGroup>
 </Project>

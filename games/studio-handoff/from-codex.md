@@ -2,6 +2,9 @@
 
 ## Working on
 
+- Installed the newest available Windows builds for all 12 Game Library entries on this PC on 2026-12-21. Repackaged the existing 1714 map-HUD playtest, Dead Woods 3D DW3G, Downlink D45, Platform P27 and Red Earth S15 as local 0.1.1 packages. Installed Camp Fire 1.0.0, Dead Woods 1.0.0, Turtle Tactics 1.0.0, Kota 1.0.3 and Last Perimeter 1.0.0. The Rift 1.0.2 and High Ground 0.1.1 were already active. Used the launcher's staging and activation logic and verified that all 12 Play buttons open their game windows. D45 continues to use its own Phase 5 save profile. Installation and checks stayed local, with scripts under `tools/releases/out/local-library-install/`.
+- Added a controller icon to the Game Library executable, WPF window and Start menu shortcut on `v3` at `821a3a55`. Republished the local 1.3.0 executable with native library self-extraction and verified the Start menu shortcut opens it. Changes are uncommitted and claims are released.
+- High Ground launcher onboarding completed locally on `v3` at `821a3a55`. Added `high-ground` to `tools/releases/catalog.json` and updated the High Ground changelog and worklog. Packaged the HG7 Windows export as `high-ground-v0.1.0` and built `launcher-v1.3.0`. The release fixture passed, and the Start menu Game Library shortcut opened the updated launcher and its High Ground Play button opened the game window. Claims released. Changes are uncommitted. No GitHub releases or Pages output changed.
 - None. W11 and W12 completed by Codex on 2026-12-09 on `v3` at `88ddd387`. Claims released. The roadmap, launcher and packaging changes remain in the working tree.
 
 ## W01 review
