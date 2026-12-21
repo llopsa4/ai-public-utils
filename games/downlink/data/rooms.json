@@ -1,0 +1,90 @@
+{
+  "_about": "The Canyons run (DESIGN §18). Spots are [u, v] in screen axes of the isometric camera: u runs right across the screen and v down it, in world units from the room centre. Cover spots add a yaw in degrees. A wave's 'spots' places the kinds it names (the turret) at fixed [u, v] spots instead of the entry sides. Each new enemy debuts as the only new kind in its room (turrets alone in room 3, interceptors alone in room 5, the gunship with two fighter escorts in room 7, since a wave holds 2-5 ships) and mixes into later rooms. The 'canyon' layout keeps the rocks where src/level/canyon_room.tscn places them.",
+  "fade_seconds": 0.35,
+  "wave_delay_seconds": 1.5,
+  "enemy_scenes": {
+    "fighter": "res://src/enemies/fighter.tscn",
+    "turret": "res://src/enemies/turret.tscn",
+    "interceptor": "res://src/enemies/interceptor.tscn",
+    "gunship": "res://src/enemies/gunship.tscn"
+  },
+  "spawn_edges": {
+    "left": { "from": [-10.5, -7.0], "to": [-10.5, 7.0] },
+    "right": { "from": [10.5, -7.0], "to": [10.5, 7.0] },
+    "top": { "from": [-9.0, -9.5], "to": [9.0, -9.5] },
+    "bottom": { "from": [-9.0, 9.5], "to": [9.0, 9.5] }
+  },
+  "exit_beacon": {
+    "spot": [5.0, -9.5],
+    "radius": 1.2
+  },
+  "layouts": {
+    "canyon": {},
+    "cross": {
+      "WestCover": [-6.0, 0.0, -40.0],
+      "EastCover": [6.0, 0.0, -50.0],
+      "NorthCover": [0.0, -5.0, 40.0],
+      "SouthCover": [0.0, 5.0, 50.0],
+      "FarCover": [-5.5, -6.5, 30.0]
+    },
+    "wall": {
+      "FarCover": [-8.0, -3.0, 45.0],
+      "WestCover": [-4.0, -3.5, 45.0],
+      "NorthCover": [0.5, -4.0, 40.0],
+      "EastCover": [5.0, -3.0, 50.0],
+      "SouthCover": [-2.0, 5.0, -20.0]
+    },
+    "flanks": {
+      "WestCover": [-7.0, -2.0, -45.0],
+      "FarCover": [-6.5, 3.5, -40.0],
+      "EastCover": [7.0, 2.0, -45.0],
+      "NorthCover": [6.5, -4.0, -50.0],
+      "SouthCover": [0.5, -6.0, 20.0]
+    }
+  },
+  "rooms": [
+    {
+      "layout": "canyon",
+      "waves": [{ "enemies": { "fighter": 3 }, "sides": ["left", "right", "bottom"] }]
+    },
+    {
+      "layout": "cross",
+      "waves": [{ "enemies": { "fighter": 3 }, "sides": ["top", "bottom"] }]
+    },
+    {
+      "layout": "wall",
+      "waves": [{
+        "enemies": { "turret": 3 },
+        "sides": [],
+        "spots": { "turret": [[-6.0, -7.0], [3.0, -7.5], [-2.0, 7.8]] }
+      }]
+    },
+    {
+      "layout": "flanks",
+      "waves": [{
+        "enemies": { "fighter": 3, "turret": 2 },
+        "sides": ["top", "bottom"],
+        "spots": { "turret": [[-9.5, 0.8], [9.5, -1.0]] }
+      }]
+    },
+    {
+      "layout": "canyon",
+      "waves": [{ "enemies": { "interceptor": 3 }, "sides": ["left", "right"] }]
+    },
+    {
+      "layout": "cross",
+      "waves": [{
+        "enemies": { "fighter": 2, "interceptor": 2, "turret": 1 },
+        "sides": ["left", "right", "bottom"],
+        "spots": { "turret": [[-2.5, -8.0]] }
+      }]
+    },
+    {
+      "layout": "wall",
+      "waves": [
+        { "enemies": { "gunship": 1, "fighter": 2 }, "sides": ["bottom", "left", "right"] },
+        { "enemies": { "gunship": 1, "interceptor": 2, "fighter": 1 }, "sides": ["bottom", "left", "right"] }
+      ]
+    }
+  ]
+}

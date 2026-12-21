@@ -1,0 +1,103 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://art/fonts/Barlow-Regular.ttf" id="1_regular"]
+[ext_resource type="FontFile" path="res://art/fonts/Barlow-SemiBold.ttf" id="2_semibold"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+content_margin_left = 9.0
+content_margin_top = 6.0
+content_margin_right = 9.0
+content_margin_bottom = 7.0
+bg_color = Color(0.034, 0.079, 0.102, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.40, 0.65, 0.72, 0.54)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="DensePanel"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.025, 0.054, 0.075, 0.93)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.40, 0.65, 0.72, 0.54)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxLine" id="Rule"]
+color = Color(0.40, 0.65, 0.72, 0.40)
+thickness = 1
+
+[sub_resource type="StyleBoxFlat" id="Button"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.078, 0.20, 0.24, 0.85)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="ButtonHover"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.12, 0.31, 0.36, 0.94)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="ButtonPressed"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16, 0.40, 0.44, 1)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="ButtonDisabled"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.075, 0.12, 0.14, 0.82)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="ButtonFocus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.89, 0.92, 1)
+anti_aliasing = false
+
+[resource]
+default_font = ExtResource("1_regular")
+default_font_size = 12
+Button/colors/font_color = Color(0.88, 0.96, 0.97, 1)
+Button/colors/font_disabled_color = Color(0.52, 0.64, 0.67, 1)
+Button/colors/font_focus_color = Color(0.94, 1, 1, 1)
+Button/colors/font_hover_color = Color(0.94, 1, 1, 1)
+Button/colors/font_pressed_color = Color(0.94, 1, 1, 1)
+Button/fonts/font = ExtResource("2_semibold")
+Button/styles/disabled = SubResource("ButtonDisabled")
+Button/styles/focus = SubResource("ButtonFocus")
+Button/styles/hover = SubResource("ButtonHover")
+Button/styles/normal = SubResource("Button")
+Button/styles/pressed = SubResource("ButtonPressed")
+DenseGlassPanel/base_type = &"PanelContainer"
+DenseGlassPanel/styles/panel = SubResource("DensePanel")
+GlassDetail/base_type = &"Label"
+GlassDetail/colors/font_color = Color(0.68, 0.80, 0.83, 1)
+GlassDetail/font_sizes/font_size = 10
+GlassHeading/base_type = &"Label"
+GlassHeading/colors/font_color = Color(0.55, 0.91, 0.94, 1)
+GlassHeading/font_sizes/font_size = 14
+GlassHeading/fonts/font = ExtResource("2_semibold")
+HSeparator/styles/separator = SubResource("Rule")
+Label/colors/font_color = Color(0.88, 0.96, 0.97, 1)
+PanelContainer/styles/panel = SubResource("Panel")
+VBoxContainer/constants/separation = 3

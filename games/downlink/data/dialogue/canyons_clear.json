@@ -1,0 +1,17 @@
+{
+  "id": "canyons_clear",
+  "_about": "D31: plays once per session, when room 7 is cleared, before the Canyons clear screen.",
+  "speakers": { "ines": { "name": "Ines Varga", "title": "Carrier operator" } },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "That's the Canyons clear, Lead. The signal's no closer, but the way down is open."
+    },
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Bring the link home and get some sleep. The colony's waited this long."
+    }
+  ]
+}

@@ -6,6 +6,8 @@ extends RefCounted
 const EFFECTS := {
 	"missile": preload("res://src/combat/missile.gd"),
 	"bolt": preload("res://src/enemies/bolt.gd"),
+	"autocannon": preload("res://src/combat/autocannon_round.gd"),
+	"spread": preload("res://src/enemies/gunship_spread.gd"),
 }
 
 var id: String
@@ -16,6 +18,16 @@ var effect: String
 ## Effect tuning, read by the effect script.
 var params: Dictionary
 var cooldown_left := 0.0
+## A held weapon fires while its button is held (the autocannon).
+var hold := false
+## Charge segments a held weapon takes per use, instead of `cost`.
+var drain := 0.0
+## Seconds the charge bar waits to refill after each drained use.
+var refill_pause := 0.0
+## Full segments a drained weapon needs before it fires again after running dry.
+var restart_segments := 1
+## True once the weapon could not pay a round, until restart_segments are full again.
+var ran_dry := false
 
 
 func _init(ability_id: String, data: Dictionary) -> void:
@@ -25,6 +37,10 @@ func _init(ability_id: String, data: Dictionary) -> void:
 	cooldown = float(data.get("cooldown", 0.0))
 	effect = data["effect"]
 	params = data.get("params", {})
+	hold = bool(data.get("hold", false))
+	drain = float(data.get("drain", 0.0))
+	refill_pause = float(data.get("refill_pause", 0.0))
+	restart_segments = int(data.get("restart_segments", 1))
 	if not EFFECTS.has(effect):
 		push_error("Ability %s has an unknown effect: %s" % [id, effect])
 

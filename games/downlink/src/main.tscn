@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://src/hud/combat_hud.gd" id="3_hud"]
 [ext_resource type="Script" path="res://src/enemies/enemy_bars.gd" id="4_bars"]
 [ext_resource type="Script" path="res://src/dialogue/dialogue_box.gd" id="5_dialogue"]
+[ext_resource type="Theme" path="res://art/ui/glass_cockpit.tres" id="6_glass"]
 
 [node name="Downlink" type="Control"]
 layout_mode = 3
@@ -35,6 +36,7 @@ render_target_update_mode = 4
 [node name="CanyonRoom" parent="RoomViewport" instance=ExtResource("2_canyon")]
 
 [node name="EnemyBars" type="Control" parent="."]
+process_mode = 3
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -46,6 +48,7 @@ script = ExtResource("4_bars")
 viewport_path = NodePath("../RoomViewport")
 
 [node name="CombatHud" type="Control" parent="."]
+process_mode = 3
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -53,6 +56,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+texture_filter = 2
+theme = ExtResource("6_glass")
 script = ExtResource("3_hud")
 ship_path = NodePath("../RoomViewport/CanyonRoom/Leader")
 
@@ -64,5 +69,61 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+texture_filter = 2
+theme = ExtResource("6_glass")
 script = ExtResource("5_dialogue")
 dialogue_path = "res://data/dialogue/opening.json"
+
+[node name="Panel" type="PanelContainer" parent="Briefing"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -238.0
+offset_top = 16.0
+offset_right = 238.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"DenseGlassPanel"
+
+[node name="Columns" type="HBoxContainer" parent="Briefing/Panel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 13
+
+[node name="Portrait" type="Control" parent="Briefing/Panel/Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(102, 102)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+
+[node name="Copy" type="VBoxContainer" parent="Briefing/Panel/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Speaker" type="Label" parent="Briefing/Panel/Columns/Copy"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GlassHeading"
+theme_override_font_sizes/font_size = 16
+
+[node name="Rule" type="HSeparator" parent="Briefing/Panel/Columns/Copy"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Body" type="Label" parent="Briefing/Panel/Columns/Copy"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+visible_characters_behavior = 1
+
+[node name="Controls" type="Label" parent="Briefing/Panel/Columns/Copy"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GlassDetail"
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2

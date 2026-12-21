@@ -5,6 +5,8 @@ extends CharacterBody3D
 ## always has room to dodge. It fires through the same Abilities node as every ship (loadout
 ## "fighter" in data/abilities.json: hull, team and the bolt); its movement tuning lives in
 ## data/enemies.json. Tests drive it through start_phase() and `seed_random()`.
+## Hull damage stages (DESIGN §17) scale its flight speeds and acceleration, so a damaged fighter
+## is easier to catch.
 
 signal phase_changed(phase: int)
 
@@ -49,6 +51,12 @@ func _ready() -> void:
 	var circle: Dictionary = settings["circle"]
 	_phase_left = _rng.randf_range(float(circle["first_min_seconds"]), float(circle["first_max_seconds"]))
 	hull.damaged.connect(func(_damage: RefCounted, _left: float) -> void: _flash_left = settings["flash_seconds"])
+	hull.configure_stages(settings["damage_stages"])
+
+
+## The damage-stage factor on flight speeds and acceleration (1.0 when intact).
+func speed_multiplier() -> float:
+	return float(settings["damage_stages"]["speed_multipliers"][hull.stage])
 
 
 ## Makes the fighter's random choices repeatable (tests).
@@ -110,8 +118,8 @@ func _physics_process(delta: float) -> void:
 			if _phase_left <= 0.0:
 				start_phase(Phase.CIRCLE)
 
-	var wanted := _wanted_velocity() + _separation()
-	velocity = velocity.move_toward(wanted, float(settings["acceleration"]) * delta)
+	var wanted := _wanted_velocity() * speed_multiplier() + _separation()
+	velocity = velocity.move_toward(wanted, float(settings["acceleration"]) * speed_multiplier() * delta)
 	velocity.y = 0.0
 	move_and_slide()
 	position.y = settings["hover_height"]

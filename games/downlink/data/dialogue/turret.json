@@ -1,0 +1,17 @@
+{
+  "id": "turret",
+  "_about": "D31: plays once per session, when the first gun turret appears (room 3).",
+  "speakers": { "ines": { "name": "Ines Varga", "title": "Carrier operator" } },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Gun emplacements on the canyon floor, Lead. They can't move, so they wait for you to show yourself."
+    },
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Keep rock between you and the barrels until you're ready to strike."
+    }
+  ]
+}

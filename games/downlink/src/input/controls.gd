@@ -19,6 +19,9 @@ static func defaults() -> Dictionary:
 		"paradigm_previous": [_mouse(MOUSE_BUTTON_WHEEL_UP)],
 		"dialogue_advance": [_key(KEY_ENTER), _key(KEY_KP_ENTER), _key(KEY_SPACE), _mouse(MOUSE_BUTTON_LEFT)],
 		"dialogue_skip": [_key(KEY_ESCAPE)],
+		# Shares Esc with dialogue_skip: an open dialogue box handles the key first (its _input), so
+		# the pause menu, which listens in _unhandled_input, only sees it when no box is open.
+		"pause": [_key(KEY_ESCAPE)],
 	}
 
 

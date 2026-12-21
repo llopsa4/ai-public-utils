@@ -34,3 +34,60 @@
   in a fixed `Downlink` folder under `%APPDATA%`.
 - D12 gives the canyon textured cliffs, a dry riverbed, scanned rock cover and scattered wreckage,
   and adds worn-metal finishes to the leader and fighters.
+- D13 gives the combat HUD, briefing, menus and mission results a pixel console theme with teal
+  missile charge, amber hostile hull bars and a teal reticle.
+- D14 moves the title menu into a live canyon scene with a hovering leader, a smoking wreck,
+  drifting dust and a pixel Downlink wordmark.
+- D15c replaces the leader and fighters with larger, original ducted-fan VTOL drones.
+- D16 adds combat effects. Missiles get a model, a nozzle flare and a smoke trail, and they
+  explode with a camera shake and leave scorch marks that fade. Enemy bolts are glowing amber
+  slugs that spark on impact. Hits flash the hull white. Destroyed fighters explode, throw debris
+  and leave a smoking wreck. Losing the leader ends in a teal static burst before Link lost. The
+  dash leaves a teal streak and a dust puff. Fans spin, exhaust grows with speed, and fast flight
+  kicks up dust.
+- D20 installs the approved combat HUD with distinct empty, recharging and ready missile cells,
+  a ready reticle notch, a steady amber warning at or below 25% hull, and brighter damaged
+  hostile hull bars.
+- The native reticle now scales immediately when the window is resized in either charge state.
+- D24 installs the glass cockpit across combat, the title, briefing, and both results.
+  Edge instruments show hull, missile charge, dash, heading and ground speed. Aiming near
+  a fighter displays its hull and distance. Critical hull adds a warning at the top.
+- The approved floating combat HUD opens up the canyon view and marks direct hits on the lead
+  drone schematic. In D26, ships trail thin smoke at 66% hull and heavy smoke with sputtering
+  exhaust at 33%. The cockpit warning and red damage tint follow the 33% threshold.
+
+## 2026-12-19
+
+- D28 adds route choice: from room 4, a cleared room lights two exit beacons, Upgrade and Repair,
+  each with a grey icon. Upgrade pauses on a panel to pick one of three boosts for the rest of
+  the run (hull plating, fast charge, heavy warhead or quick dash). Repair restores 40% hull.
+
+- D34 gives the turret, interceptor and heavy gunship their final models, lights exit beacons with distinct reward glyphs, and adds a tracer, muzzle flash and impact sparks to the autocannon.
+- D35 packages the seven-room Canyons run for local Windows playtesting, including route rewards,
+  the autocannon and Ines's radio calls.
+- D39 adds saving: the game keeps Salvage, rooms cleared, unlocks and heard radio lines in one save
+  file. The title offers Continue and New game (which asks before erasing a save). Quitting in the
+  middle of a run counts as a link drop on the next launch, and the Salvage is kept.
+- D40 adds the surface base: after a run (Link lost or Canyons clear) a report shows rooms cleared,
+  enemies destroyed and Salvage recovered, and Return to base lands the drone on a canyon shelf with
+  five grey buildings. Weapons are locked there. Hovering on the Launch pad for 1.5 seconds starts the next
+  run, and the Fabricator opens on the first arrival. Continue on the title now lands at the base.
+- D41 adds a pause menu: Esc pauses behind a glass panel with Resume, Abandon run (in a run) and Quit to
+  title. Abandon run goes straight to the Link lost report and keeps the Salvage. Quit to title saves the
+  run as a link drop. Esc still skips a dialogue instead of pausing.
+
+- D44 replaces the surface base's grey stand-ins with five finished buildings. The Fabricator
+  opens its blast shutter and lights up in teal. Dust drifts past the sealed buildings, and
+  the launch pad lights its countdown ring as the drone hovers.
+- D43 gives Ines her lines at the base. The first arrival after a run plays two or three lines (one version
+  for Link lost, one for Canyons clear) that explain Salvage and point out the Fabricator. The first
+  Fabricator panel brings one line about permanent upgrades before it opens. The full opening briefing now
+  plays only on a save's first launch, and every later launch plays one short line from a pool of five,
+  never the same twice in a row.
+- D42 adds the Fabricator. Flying into its zone at the base opens a glass panel with four permanent
+  upgrade tracks of three ranks each (hull plating, charge cells, dash coils, field repair), bought with
+  Salvage at 30, 60 and 100. Ranks apply in every room of every run, stack with the run's own boosts and
+  are saved with each purchase. Esc or Close shuts the panel and nudges the drone back out.
+
+- D45 packages the surface-base loop, Fabricator upgrades and Ines’s new lines for a
+  local Windows playtest with a separate save profile.

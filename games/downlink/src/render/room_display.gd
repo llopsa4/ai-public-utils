@@ -1,4 +1,5 @@
 extends Control
+## Presents the independent 3D viewport with nearest filtering on the output-resolution canvas.
 
 const SETTINGS_PATH := "res://data/render.json"
 

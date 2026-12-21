@@ -1,0 +1,17 @@
+{
+  "id": "gunship",
+  "_about": "D31: plays once per session, when the first heavy gunship appears (room 7).",
+  "speakers": { "ines": { "name": "Ines Varga", "title": "Carrier operator" } },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Heavy gunship. Thick hull, slow to turn, and it throws bolts in a wide fan."
+    },
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "When its gun pods pulse, a fan is coming. Slip between the bolts or get behind rock."
+    }
+  ]
+}

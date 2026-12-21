@@ -1,6 +1,6 @@
 {
   "hover_height": 0.9,
-  "collision_radius": 0.6,
+  "collision_radius": 0.84,
   "max_speed": 7.5,
   "acceleration": 32.0,
   "deceleration": 14.0,
@@ -9,6 +9,11 @@
   "bank_response": 8.0,
   "bob_height": 0.05,
   "bob_hz": 0.8,
+  "damage_stages": {
+    "damaged_at": 0.66,
+    "crippled_at": 0.33,
+    "speed_multipliers": [1.0, 0.85, 0.70]
+  },
   "dash": {
     "speed": 22.0,
     "duration": 0.16,

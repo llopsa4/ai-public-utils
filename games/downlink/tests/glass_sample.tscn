@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://art/ui/glass_cockpit.tres" id="1_glass"]
+
+[node name="GlassSample" type="PanelContainer"]
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 143.0
+mouse_filter = 2
+theme = ExtResource("1_glass")
+texture_filter = 2
+
+[node name="Stack" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Heading" type="Label" parent="Stack"]
+layout_mode = 2
+theme_type_variation = &"GlassHeading"
+text = "Drone feed"
+
+[node name="Rule" type="HSeparator" parent="Stack"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Resolution" type="Label" parent="Stack"]
+layout_mode = 2
+theme_type_variation = &"GlassDetail"

@@ -4,6 +4,7 @@ extends CharacterBody3D
 ## a half turn takes 180 / rate seconds) and dashes with brief invulnerability. Input arrives
 ## through `move_input` and `request_dash()`, so the player pilot and tests drive it the same way.
 ## Weapons aim at the cursor separately, through the abilities. Tuning lives in data/leader.json.
+## Hull damage stages (DESIGN §17) scale top speed and acceleration; the dash keeps full strength.
 
 signal dashed(direction: Vector3)
 
@@ -22,11 +23,14 @@ var _dash_direction := Vector3.ZERO
 var _clock := 0.0
 
 @onready var visual: Node3D = $Visual
+@onready var hull: Node = get_node_or_null("Hull")
 
 
 func _ready() -> void:
 	settings = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))
 	_dash_settings = settings["dash"]
+	if hull != null:
+		hull.configure_stages(settings["damage_stages"])
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	position.y = settings["hover_height"]
 	var shape := CylinderShape3D.new()
@@ -49,6 +53,17 @@ func is_invulnerable() -> bool:
 
 func dash_ready() -> bool:
 	return _cooldown_left <= 0.0
+
+
+## The damage-stage factor on top speed and acceleration (1.0 when intact).
+func speed_multiplier() -> float:
+	var stage: int = hull.stage if hull != null else 0
+	return float(settings["damage_stages"]["speed_multipliers"][stage])
+
+
+## Top speed after the damage stage.
+func top_speed() -> float:
+	return float(settings["max_speed"]) * speed_multiplier()
 
 
 ## The ground direction of the nose (-Z).
@@ -83,10 +98,11 @@ func _physics_process(delta: float) -> void:
 		_dash_time_left = maxf(_dash_time_left - delta, 0.0)
 		velocity = _dash_direction * float(_dash_settings["speed"])
 		if not is_dashing():
-			velocity = velocity.limit_length(settings["max_speed"])
+			velocity = velocity.limit_length(top_speed())
 	else:
-		var target := wanted * float(settings["max_speed"])
-		var rate: float = settings["acceleration"] if stick != Vector2.ZERO else settings["deceleration"]
+		var target := wanted * top_speed()
+		var rate: float = float(settings["acceleration"]) * speed_multiplier() if stick != Vector2.ZERO \
+			else float(settings["deceleration"])
 		velocity = velocity.move_toward(target, rate * delta)
 
 	velocity.y = 0.0

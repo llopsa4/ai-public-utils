@@ -8,7 +8,7 @@ const SCENE_PATH := "res://src/enemies/bolt.tscn"
 const GROUP := "bolts"
 const Damage := preload("res://src/combat/damage.gd")
 const Hull := preload("res://src/combat/hull.gd")
-const Blast := preload("res://src/combat/blast.gd")
+const Fx := preload("res://src/fx/fx.gd")
 
 var direction := Vector3.FORWARD
 var params: Dictionary
@@ -19,6 +19,7 @@ var source: Node
 var _travelled := 0.0
 var _last_position := Vector3.ZERO
 var _exclude: Array[RID] = []
+var _tail: CPUParticles3D
 
 
 ## The effect entry point (see ability.gd). Aims from the user's ship toward the aim point.
@@ -33,7 +34,7 @@ static func activate(user: Node3D, ability: RefCounted, aim_point: Variant, role
 		heading.y = 0.0
 	heading = heading.normalized()
 
-	var bolt: Node3D = load(SCENE_PATH).instantiate()
+	var bolt: Node3D = Fx.resource(SCENE_PATH).instantiate()  # cached: reloading hitched
 	var user_hull := Hull.of(user)
 	bolt.direction = heading
 	bolt.params = ability.params
@@ -42,6 +43,18 @@ static func activate(user: Node3D, ability: RefCounted, aim_point: Variant, role
 	bolt.source = user
 	user.get_parent().add_child(bolt)
 	bolt.launch(origin, origin + heading * float(ability.params["spawn_offset"]))
+
+
+## The look (DESIGN §13): a glowing amber slug with a short fading tail.
+func _ready() -> void:
+	var look: Dictionary = Fx.settings()["bolt"]
+	add_child(Fx.glow(look["slug"]["color"], float(look["slug"]["size"])))
+	var core := Fx.glow(look["core"]["color"], float(look["core"]["size"]))
+	core.mesh.material.render_priority = 1  # drawn over the slug
+	add_child(core)
+	_tail = Fx.particles(look["tail"])
+	_tail.name = "Tail"
+	add_child(_tail)
 
 
 func launch(origin: Vector3, spawn_point: Vector3) -> void:
@@ -98,5 +111,6 @@ func _strike(collider: Object) -> void:
 
 
 func _burst() -> void:
-	Blast.spawn(get_parent(), global_position, float(params.get("burst_radius", 0.5)))
+	Fx.release(_tail)
+	Fx.flipbook(self, global_position, "bolt_impact")
 	queue_free()

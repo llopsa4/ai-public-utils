@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://src/combat/ship_abilities.gd" id="4_abilities"]
 
 [ext_resource type="PackedScene" path="res://art/models/leader.glb" id="5_airframe"]
+[ext_resource type="Script" path="res://src/fx/ship_fx.gd" id="6_fx"]
 
 [sub_resource type="CylinderShape3D" id="Shape_ship"]
 height = 0.4
@@ -30,3 +31,7 @@ script = ExtResource("3_hull")
 [node name="Abilities" type="Node" parent="."]
 script = ExtResource("4_abilities")
 loadout = "leader"
+
+[node name="Fx" type="Node" parent="."]
+script = ExtResource("6_fx")
+profile = "leader"

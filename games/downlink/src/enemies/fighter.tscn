@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://src/combat/ship_abilities.gd" id="3_abilities"]
 
 [ext_resource type="PackedScene" path="res://art/models/fighter.glb" id="5_airframe"]
+[ext_resource type="Script" path="res://src/fx/ship_fx.gd" id="6_fx"]
 
 [sub_resource type="CylinderShape3D" id="Shape_fighter"]
 height = 0.4
@@ -27,3 +28,7 @@ team = "hostile"
 [node name="Abilities" type="Node" parent="."]
 script = ExtResource("3_abilities")
 loadout = "fighter"
+
+[node name="Fx" type="Node" parent="."]
+script = ExtResource("6_fx")
+profile = "fighter"

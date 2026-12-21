@@ -1,0 +1,17 @@
+{
+  "id": "launch_1",
+  "_about": "D43: one of the five launch lines. A launch after run 1 plays one at random, never the same twice in a row.",
+  "speakers": {
+    "ines": {
+      "name": "Ines Varga",
+      "title": "Carrier operator"
+    }
+  },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Drone's armed and the link is clean. Bring something back."
+    }
+  ]
+}

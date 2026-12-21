@@ -1,0 +1,30 @@
+{
+  "_about": "The Fabricator's permanent upgrades (DESIGN §19, D42). Each track has one rank per entry of 'costs' (Salvage, paid one rank at a time, no refunds). 'delta' is the change per rank: a stat track multiplies its leader stat by 1 + delta x rank (max_hull: more hull; seconds_per_segment: faster charge refill; dash_cooldown: shorter cooldown), and 'field_repair' restores delta x rank of max hull at the start of each room. Ranks stack with the run-only boosts of data/rewards.json and apply to the leader in every room of every run.",
+  "costs": [30, 60, 100],
+  "tracks": {
+    "hull": {
+      "name": "Hull plating",
+      "text": "+10% max hull",
+      "stat": "max_hull",
+      "delta": 0.10
+    },
+    "charge": {
+      "name": "Charge cells",
+      "text": "-8% charge refill time",
+      "stat": "seconds_per_segment",
+      "delta": -0.08
+    },
+    "dash": {
+      "name": "Dash coils",
+      "text": "-10% dash cooldown",
+      "stat": "dash_cooldown",
+      "delta": -0.10
+    },
+    "repair": {
+      "name": "Field repair",
+      "text": "+5% hull restored at each room start",
+      "stat": "field_repair",
+      "delta": 0.05
+    }
+  }
+}

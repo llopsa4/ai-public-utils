@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/main.tscn" id="1_room"]
+[ext_resource type="Script" path="res://src/base/base_flow.gd" id="2_flow"]
+[ext_resource type="PackedScene" path="res://src/game/pause_menu.tscn" id="3_pause"]
+[ext_resource type="PackedScene" path="res://src/base/fabricator_panel.tscn" id="4_fabricator"]
+
+[node name="Base" instance=ExtResource("1_room")]
+
+[node name="Briefing" parent="." index="4"]
+dialogue_path = ""
+
+[node name="FabricatorPanel" parent="." instance=ExtResource("4_fabricator")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+
+[node name="BaseFlow" type="Node" parent="."]
+script = ExtResource("2_flow")

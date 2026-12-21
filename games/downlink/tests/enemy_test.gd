@@ -1,11 +1,16 @@
 extends SceneTree
 ## D5: the enemy fighters. Each one circles, strafes and recovers; its bolts hit a still ship and miss
 ## a dashing one; fighters keep apart and strafe at most two at a time; missiles hurt them; every
-## one has a hull bar. Headless. Run with a window and an absolute directory after `--` to also save a
+## one has a hull bar. D30: the turret, interceptor and gunship stand-ins have their loadouts, sizes
+## and damage stages; the turret holds fire without line of sight; the interceptor closes faster on
+## a crippled target; the gunship fires its fan; each debuts in its room and mixes in later. Headless. Run with a window and an absolute directory after `--` to also save a
 ## 1920×1080 capture of the three fighters in the room.
+
+const WindowCapture := preload("res://tests/window_capture.gd")
 
 const Fighter := preload("res://src/enemies/fighter.gd")
 const Bolt := preload("res://src/enemies/bolt.gd")
+const Interceptor := preload("res://src/enemies/interceptor.gd")
 const Hull := preload("res://src/combat/hull.gd")
 const Damage := preload("res://src/combat/damage.gd")
 const ShipAbilities := preload("res://src/combat/ship_abilities.gd")
@@ -42,6 +47,12 @@ func _run() -> void:
 	await _test_separation()
 	await _test_strafe_limit()
 	await _test_missile_damage()
+	await _test_new_kinds()
+	await _test_turret_sight()
+	await _test_interceptor_pursuit()
+	await _test_interceptor_cycle()
+	await _test_gunship_spread()
+	_test_debut_rooms()
 	await _capture()
 	_finish()
 
@@ -247,6 +258,235 @@ func _test_missile_damage() -> void:
 		"a fighter at zero hull is destroyed")
 
 
+# --- D30: new enemies ----------------------------------------------------------------------------
+
+## Each stand-in is a hostile ship with its loadout's hull, sized to the concept brief against the
+## fighter (art/STYLE.md: about 0.95×, 0.85× and 1.6×), and its damage stages slow it.
+func _test_new_kinds() -> void:
+	_reset_leader()
+	var table := ShipAbilities.load_table()
+	var fighter := _solo_fighter(Vector3(0, 0, -9))
+	fighter.set_physics_process(false)
+	var fighter_length := _visual_length(fighter)
+	fighter.free()
+	var sizes := {"turret": 0.95, "interceptor": 0.85, "gunship": 1.6}
+	for kind: String in sizes:
+		var enemy := _add_enemy(kind, Vector3(0, 0, -8))
+		enemy.set_physics_process(false)
+		var enemy_hull: Node = Hull.of(enemy)
+		_check(enemy_hull.team == "hostile" and is_equal_approx(enemy_hull.max_hull, table["loadouts"][kind]["hull"]),
+			"the %s is a hostile ship with its loadout's hull" % kind)
+		var ratio := _visual_length(enemy) / fighter_length
+		_check(absf(ratio - float(sizes[kind])) <= 0.12,
+			"the %s stand-in is %.2f× the fighter (brief %.2f×)" % [kind, ratio, sizes[kind]])
+		var shape: Shape3D = enemy.get_node("Collision").shape
+		_check(shape is CylinderShape3D and is_equal_approx(shape.radius, enemy.settings["collision_radius"]),
+			"the %s hitbox uses its data radius" % kind)
+		enemy_hull.take_damage(Damage.new(enemy_hull.max_hull * 0.5))
+		var damaged: float = enemy.speed_multiplier()
+		enemy_hull.take_damage(Damage.new(enemy_hull.max_hull * 0.2))
+		_check(is_equal_approx(damaged, 0.85) and is_equal_approx(enemy.speed_multiplier(), 0.7),
+			"the %s slows to 85%% damaged and 70%% crippled" % kind)
+		enemy.free()
+	var interceptor: Dictionary = _enemy_settings()["interceptor"]
+	_check(float(interceptor["chase"]["speed"]) > float(ship.settings["max_speed"]),
+		"an interceptor chases faster than the leader flies")
+	var gunship: Dictionary = _enemy_settings()["gunship"]
+	_check(float(gunship["standoff"]["speed"]) < float(_enemy_settings()["fighter"]["circle"]["speed"])
+		and float(table["loadouts"]["gunship"]["hull"]) >= 3.0 * float(table["loadouts"]["fighter"]["hull"]),
+		"a gunship is slower than a fighter with at least three times its hull")
+
+
+## Behind a rock the turret never fires; in the open it fires once it has watched the leader for
+## its lock time, aimed at it.
+func _test_turret_sight() -> void:
+	_reset_leader()
+	_clear_enemies()
+	_set_rocks_solid(true)
+	var rock: Node3D = room.get_node("Cover/NorthCover")
+	var rock_ground := Vector3(rock.global_position.x, 0, rock.global_position.z)
+	var turret := _add_enemy("turret", rock_ground + Vector3(0, 0, -2.6))
+	turret.skip_rest()
+	ship.global_position = Vector3(rock_ground.x, 0.9, rock_ground.z + 3.0)
+	var shots: Array[Vector3] = []
+	turret.abilities.used.connect(func(_ability: RefCounted, _slot: String) -> void:
+		var to_ship: Vector3 = ship.global_position - turret.global_position
+		to_ship.y = 0.0
+		shots.append(to_ship.normalized()))
+	var saw := false
+	for frame in range(2 * Engine.physics_ticks_per_second):
+		await physics_frame
+		saw = saw or turret.can_see_target()
+	_check(turret.target == ship and not saw, "a rock blocks the turret's sight of the leader")
+	_check(shots.is_empty() and is_equal_approx(hull.hull, hull.max_hull), "a turret holds fire without line of sight")
+
+	ship.global_position = Vector3(rock_ground.x + 5.0, 0.9, rock_ground.z + 1.0)
+	var frames := 0
+	while shots.is_empty() and frames < 3 * Engine.physics_ticks_per_second:
+		await physics_frame
+		frames += 1
+	var lock := float(turret.settings["lock_seconds"])
+	_check(not shots.is_empty(), "the turret fires once it sees the leader")
+	_check(frames >= int(lock * Engine.physics_ticks_per_second) - 1,
+		"it watches for its lock time first (%.2f s)" % (float(frames) / Engine.physics_ticks_per_second))
+	var bolt: Node3D = get_nodes_in_group(Bolt.GROUP).back() if not get_nodes_in_group(Bolt.GROUP).is_empty() else null
+	_check(bolt != null and not shots.is_empty() and bolt.direction.dot(shots[0]) > 0.98, "its shell is aimed at the leader")
+	turret.free()
+	await _until_no_bolts()
+	_set_rocks_solid(false)
+	_reset_leader()
+
+
+## An interceptor reaches attack range sooner when the leader is crippled.
+func _test_interceptor_pursuit() -> void:
+	var intact := await _frames_to_reach(false)
+	var crippled := await _frames_to_reach(true)
+	_check(intact > 0 and crippled > 0 and crippled < intact * 0.92,
+		"an interceptor closes on a crippled leader faster (%d frames) than on an intact one (%d)" % [crippled, intact])
+	_reset_leader()
+
+
+func _frames_to_reach(crippled: bool) -> int:
+	_reset_leader()
+	_clear_enemies()
+	if crippled:
+		hull.take_damage(Damage.new(hull.max_hull * 0.7))
+	var interceptor := _add_enemy("interceptor", Vector3(0, 0, -11))
+	interceptor.abilities.process_mode = Node.PROCESS_MODE_DISABLED
+	var frames := 0
+	while interceptor.phase != Interceptor.Phase.BURST and frames < 6 * Engine.physics_ticks_per_second:
+		await physics_frame
+		frames += 1
+	var reached: bool = interceptor.phase == Interceptor.Phase.BURST
+	interceptor.free()
+	return frames if reached else -1
+
+
+## Chase, a burst of needles at the leader, a break away, and chase again.
+func _test_interceptor_cycle() -> void:
+	_reset_leader()
+	_clear_enemies()
+	var interceptor := _add_enemy("interceptor", Vector3(0, 0, -9))
+	interceptor.seed_random(3)
+	var seen: Array[int] = [interceptor.phase]
+	interceptor.phase_changed.connect(func(phase: int) -> void: seen.append(phase))
+	var shots := [0]
+	interceptor.abilities.used.connect(func(_ability: RefCounted, _slot: String) -> void: shots[0] += 1)
+	var frames := 0
+	while seen.size() < 4 and frames < 8 * Engine.physics_ticks_per_second:
+		await physics_frame
+		frames += 1
+	var phases := Interceptor.Phase
+	_check(seen == [phases.CHASE, phases.BURST, phases.BREAK, phases.CHASE],
+		"an interceptor chases, bursts, breaks away and chases again")
+	_check(shots[0] == int(interceptor.settings["burst"]["shots"]),
+		"one burst fires %d needles" % int(interceptor.settings["burst"]["shots"]))
+	interceptor.free()
+	await _until_no_bolts()
+	_check(hull.hull < hull.max_hull, "needles at a still leader hit it")
+	_reset_leader()
+
+
+## One volley is a fan of `count` bolts across the arc, centred on the leader; the next is turned by
+## half a gap.
+func _test_gunship_spread() -> void:
+	_reset_leader()
+	_clear_enemies()
+	await _until_no_bolts()
+	var gunship := _add_enemy("gunship", Vector3(0, 0, -8))
+	var params: Dictionary = gunship.abilities.ability("primary").params
+	var volleys: Array = []
+	gunship.abilities.used.connect(func(_ability: RefCounted, _slot: String) -> void:
+		var to_ship: Vector3 = ship.global_position - gunship.global_position
+		to_ship.y = 0.0
+		var angles: Array[float] = []
+		for bolt: Node3D in get_nodes_in_group(Bolt.GROUP):
+			if not bolt.has_meta("volley"):
+				bolt.set_meta("volley", volleys.size())
+				angles.append(to_ship.normalized().signed_angle_to(bolt.direction, Vector3.UP))
+		angles.sort()
+		volleys.append(angles))
+	gunship.set_volley_left(0.0)
+	var frames := 0
+	while volleys.size() < 1 and frames < Engine.physics_ticks_per_second:
+		await physics_frame
+		frames += 1
+	gunship.abilities.ability("primary").cooldown_left = 0.0
+	gunship.set_volley_left(0.0)
+	while volleys.size() < 2 and frames < 2 * Engine.physics_ticks_per_second:
+		await physics_frame
+		frames += 1
+	gunship.free()
+	var count := int(params["count"])
+	var arc := deg_to_rad(float(params["arc_degrees"]))
+	var gap := arc / float(count - 1)
+	var first: Array = volleys[0] if volleys.size() > 0 else []
+	var second: Array = volleys[1] if volleys.size() > 1 else []
+	_check(first.size() == count and second.size() == count, "each volley fires %d bolts" % count)
+	if first.size() == count and second.size() == count:
+		_check(absf(first[0] + arc * 0.5) < 0.02 and absf(first[count - 1] - arc * 0.5) < 0.02,
+			"the fan spans %.0f degrees centred on the leader" % float(params["arc_degrees"]))
+		_check(absf(second[0] + arc * 0.5 - gap * 0.5) < 0.03 and absf(second[count - 1] - arc * 0.5 - gap * 0.5) < 0.03,
+			"the next volley is turned by half a gap")
+	await _until_no_bolts()
+	_reset_leader()
+
+
+## Each new enemy debuts in its room as the only new kind (the turret and interceptor alone), and
+## appears with other kinds later in the run. Turret waves give one spot per turret.
+func _test_debut_rooms() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json"))
+	var rooms: Array = data["rooms"]
+	var debuts := {"fighter": 1, "turret": 3, "interceptor": 5, "gunship": 7}
+	var alone := ["turret", "interceptor"]
+	for kind: String in debuts:
+		_check(data["enemy_scenes"].has(kind), "the %s has an enemy scene" % kind)
+	for kind: String in ["turret", "interceptor", "gunship"]:
+		var number: int = debuts[kind]
+		var first_room := -1
+		var mixed_later := false
+		for index in range(rooms.size()):
+			var waves: Array = rooms[index]["waves"]
+			for wave_index in range(waves.size()):
+				var enemies_in: Dictionary = waves[wave_index]["enemies"]
+				if not enemies_in.has(kind):
+					continue
+				if first_room < 0:
+					first_room = index + 1
+				elif enemies_in.size() > 1:
+					mixed_later = true
+		_check(first_room == number, "the %s debuts in room %d" % [kind, number])
+		var debut: Dictionary = rooms[number - 1]["waves"][0]["enemies"]
+		var only_new := debut.has(kind)
+		for other: String in debut:
+			only_new = only_new and (other == kind or int(debuts.get(other, 99)) < number)
+		_check(only_new, "the %s is the only new kind in room %d" % [kind, number])
+		if kind in alone:
+			_check(debut.keys() == [kind], "the %s debuts alone" % kind)
+		_check(mixed_later, "the %s mixes with other kinds after its debut" % kind)
+	var spots_ok := true
+	for room_data: Dictionary in rooms:
+		for wave: Dictionary in room_data["waves"]:
+			var turrets := int(wave["enemies"].get("turret", 0))
+			spots_ok = spots_ok and (turrets == 0 or wave.get("spots", {}).get("turret", []).size() == turrets)
+	_check(spots_ok, "every turret wave gives one spot per turret")
+
+
+func _enemy_settings() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://data/enemies.json"))
+
+
+## The longest flat side of a ship's visual meshes, in its own axes.
+func _visual_length(body: Node3D) -> float:
+	var box := AABB()
+	var first := true
+	for mesh: MeshInstance3D in body.get_node("Visual").find_children("*", "MeshInstance3D", true, false):
+		var local := body.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+		box = local if first else box.merge(local)
+		first = false
+	return maxf(box.size.x, box.size.z)
+
+
 # --- capture -------------------------------------------------------------------------------------
 
 func _capture() -> void:
@@ -266,7 +506,7 @@ func _capture() -> void:
 	for frame in range(20):
 		await RenderingServer.frame_post_draw
 	var path: String = arguments[0].path_join("fighters-%dx%d.png" % [root.size.x, root.size.y])
-	_check(root.get_texture().get_image().save_png(path) == OK, "saved " + path)
+	_check(WindowCapture.save(root, path) == OK, "saved " + path)
 
 
 # --- helpers -------------------------------------------------------------------------------------
@@ -276,6 +516,13 @@ func _add_fighter(ground: Vector3) -> Node3D:
 	enemies.add_child(fighter)
 	fighter.global_position = Vector3(ground.x, 0.9, ground.z)
 	return fighter
+
+
+func _add_enemy(kind: String, ground: Vector3) -> Node3D:
+	var enemy: Node3D = load("res://src/enemies/%s.tscn" % kind).instantiate()
+	enemies.add_child(enemy)
+	enemy.global_position = Vector3(ground.x, 0.9, ground.z)
+	return enemy
 
 
 ## Removes the room's own fighters and adds one at `ground`.

@@ -1,0 +1,17 @@
+{
+  "id": "launch_3",
+  "_about": "D43: one of the five launch lines. A launch after run 1 plays one at random, never the same twice in a row.",
+  "speakers": {
+    "ines": {
+      "name": "Ines Varga",
+      "title": "Carrier operator"
+    }
+  },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Weapons come live once you're clear of the shelf. Keep your charge bar honest."
+    }
+  ]
+}

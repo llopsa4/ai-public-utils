@@ -1,0 +1,5 @@
+{
+  "charge_ready_flash_seconds": 0.18,
+  "target_radius_pixels": 20.0,
+  "target_linger_seconds": 0.55
+}

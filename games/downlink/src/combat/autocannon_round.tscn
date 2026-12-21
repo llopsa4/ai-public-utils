@@ -1,0 +1,32 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/combat/autocannon_round.gd" id="1_round"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_round"]
+shading_mode = 0
+albedo_color = Color(0.81, 1, 0.94, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_round"]
+material = SubResource("StandardMaterial3D_round")
+size = Vector3(0.083, 0.083, 0.43)
+
+[sub_resource type="StandardMaterial3D" id="Material_tail"]
+shading_mode = 0
+albedo_color = Color(0.13, 0.65, 0.59, 1)
+
+[sub_resource type="PrismMesh" id="Mesh_tail"]
+material = SubResource("Material_tail")
+size = Vector3(0.10, 0.41, 0.09)
+
+[node name="AutocannonRound" type="Node3D"]
+script = ExtResource("1_round")
+
+[node name="Tracer" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("BoxMesh_round")
+
+[node name="Tail" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.39)
+rotation_degrees = Vector3(90, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_tail")

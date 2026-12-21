@@ -1,0 +1,17 @@
+{
+  "id": "autocannon",
+  "_about": "D31: plays once per session, in the first room the leader enters carrying the autocannon.",
+  "speakers": { "ines": { "name": "Ines Varga", "title": "Carrier operator" } },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "You've got the autocannon on the second hardpoint. Tab or the wheel swaps weapons, and the swap takes a moment."
+    },
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Hold the trigger and it chews through the charge bar. Rock stops the rounds, so find a clear line first."
+    }
+  ]
+}

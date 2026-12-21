@@ -1,0 +1,27 @@
+{
+  "id": "base_canyons_clear",
+  "_about": "D43: plays once per save, on the first arrival at the base after a run that ended in Canyons clear.",
+  "speakers": {
+    "ines": {
+      "name": "Ines Varga",
+      "title": "Carrier operator"
+    }
+  },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Canyons clear and the link in one piece. Good flying, Lead. I've set a fresh drone down on the forward base."
+    },
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "The recovery crews pulled Salvage off every wreck, and you keep it after any run, win or lose. The Fabricator over there turns it into upgrades."
+    },
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Fly into its bay to spend it. Weapons stay locked on the shelf, and the pad launches the next run."
+    }
+  ]
+}

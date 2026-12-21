@@ -1,0 +1,17 @@
+{
+  "id": "route_choice",
+  "_about": "D31: plays once per session, the first time a cleared room lights two beacons.",
+  "speakers": { "ines": { "name": "Ines Varga", "title": "Carrier operator" } },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Two beacons this time, Lead. Each one routes you through a different relay, and the icon says what's waiting there."
+    },
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Upgrades last until the link drops. Repairs patch the hull. Fly into the one you want; the other goes dark."
+    }
+  ]
+}

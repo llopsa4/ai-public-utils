@@ -1,11 +1,17 @@
 {
   "fighter": {
+    "salvage": 3,
     "hover_height": 0.9,
-    "collision_radius": 0.6,
+    "collision_radius": 0.84,
     "acceleration": 14.0,
     "turn_rate_degrees": 240.0,
     "bank_degrees": 25.0,
     "bank_response": 6.0,
+    "damage_stages": {
+      "damaged_at": 0.66,
+      "crippled_at": 0.33,
+      "speed_multipliers": [1.0, 0.85, 0.70]
+    },
     "circle": {
       "radius": 6.0,
       "radius_tolerance": 2.0,
@@ -32,6 +38,90 @@
       "strength": 1.4
     },
     "flash_seconds": 0.12
+  },
+  "turret": {
+    "_about": "DESIGN §18. A gun emplacement bolted to the canyon floor. Its body origin sits at the shared firing height (hover_height) and the grey stand-in reaches down to the floor; its top stays below a cover rock. It fires only while it sees its target: lock_seconds of unbroken sight before the first shot of a burst, the head within aim_tolerance_degrees. Damage stages slow the head's traverse.",
+    "salvage": 4,
+    "hover_height": 0.9,
+    "collision_radius": 0.9,
+    "collision_height": 1.1,
+    "range": 13.0,
+    "traverse_degrees": 110.0,
+    "aim_tolerance_degrees": 8.0,
+    "lock_seconds": 0.5,
+    "burst_shots": 2,
+    "rest_seconds": 1.5,
+    "first_rest_min_seconds": 0.6,
+    "first_rest_max_seconds": 1.6,
+    "damage_stages": {
+      "damaged_at": 0.66,
+      "crippled_at": 0.33,
+      "speed_multipliers": [1.0, 0.85, 0.70]
+    }
+  },
+  "interceptor": {
+    "_about": "DESIGN §18. Fast and fragile. It chases its target, fires a quick burst once within attack_range, then breaks away and chases again. Against a damaged or crippled target it chases harder (target_stage_bonus scales its chase speed and acceleration by the target's stage). At most max_at_once interceptors burst together; the others orbit at range until a place frees up.",
+    "salvage": 4,
+    "hover_height": 0.9,
+    "collision_radius": 0.65,
+    "acceleration": 20.0,
+    "turn_rate_degrees": 420.0,
+    "bank_degrees": 32.0,
+    "bank_response": 8.0,
+    "damage_stages": {
+      "damaged_at": 0.66,
+      "crippled_at": 0.33,
+      "speed_multipliers": [1.0, 0.85, 0.70]
+    },
+    "chase": {
+      "speed": 9.0,
+      "attack_range": 5.0,
+      "orbit_speed": 5.0,
+      "target_stage_bonus": [1.0, 1.2, 1.4]
+    },
+    "burst": {
+      "speed": 3.5,
+      "seconds": 0.75,
+      "windup_seconds": 0.2,
+      "turn_degrees": 160.0,
+      "shots": 3,
+      "max_at_once": 2
+    },
+    "break": {
+      "speed": 8.5,
+      "seconds": 0.9,
+      "angle_degrees": 65.0
+    },
+    "separation": {
+      "radius": 2.2,
+      "strength": 1.4
+    }
+  },
+  "gunship": {
+    "_about": "DESIGN §18. Slow, with a big hull. It holds a standoff ring around its target, drifting sideways and switching direction now and then, and fires a wide fan of bolts every volley_seconds after a windup that telegraphs it. Every other volley turns the fan by half a gap, so a drone that stands in one gap is caught by the next.",
+    "salvage": 15,
+    "hover_height": 0.9,
+    "collision_radius": 1.35,
+    "acceleration": 3.5,
+    "turn_rate_degrees": 55.0,
+    "bank_degrees": 8.0,
+    "bank_response": 3.0,
+    "damage_stages": {
+      "damaged_at": 0.66,
+      "crippled_at": 0.33,
+      "speed_multipliers": [1.0, 0.85, 0.70]
+    },
+    "standoff": {
+      "radius": 7.5,
+      "radius_tolerance": 2.0,
+      "speed": 2.2,
+      "drift_min_seconds": 3.0,
+      "drift_max_seconds": 5.5
+    },
+    "volley_seconds": 2.8,
+    "windup_seconds": 0.7,
+    "first_volley_min_seconds": 1.2,
+    "first_volley_max_seconds": 2.2
   },
   "bars": {
     "width": 64.0,

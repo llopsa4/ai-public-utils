@@ -1,0 +1,17 @@
+{
+  "id": "interceptor",
+  "_about": "D31: plays once per session, when the first interceptor appears (room 5).",
+  "speakers": { "ines": { "name": "Ines Varga", "title": "Carrier operator" } },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "Interceptors, Lead. Fast and thin-skinned. One missile each."
+    },
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "They go after anything that's limping. The more you smoke, the harder they push."
+    }
+  ]
+}

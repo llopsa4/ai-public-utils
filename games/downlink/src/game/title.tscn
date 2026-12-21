@@ -1,12 +1,103 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://src/game/menu.tscn" id="1_menu"]
+[ext_resource type="PackedScene" path="res://src/game/title_backdrop.tscn" id="2_backdrop"]
+[ext_resource type="Script" path="res://src/game/title.gd" id="3_title"]
+[ext_resource type="Shader" path="res://src/game/title_backdrop.gdshader" id="4_grade"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grade"]
+shader = ExtResource("4_grade")
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_title"]
+viewport_path = NodePath("TitleViewport")
 
 [node name="TitleScreen" instance=ExtResource("1_menu")]
+script = ExtResource("3_title")
 primary_scene = "res://src/game/mission.tscn"
 
-[node name="Title" parent="Center/Stack" index="0"]
-text = "Downlink"
+[node name="Backdrop" parent="." index="0"]
+visible = false
 
-[node name="Primary" parent="Center/Stack" index="1"]
-text = "Play"
+[node name="Center" parent="." index="1"]
+anchors_preset = -1
+anchor_right = 0.44
+
+[node name="Panel" parent="Center" index="0"]
+custom_minimum_size = Vector2(240, 0)
+
+[node name="Title" parent="Center/Panel/Stack" index="0"]
+theme_override_font_sizes/font_size = 33
+text = "Downlink"
+uppercase = true
+
+[node name="Primary" parent="Center/Panel/Stack/Actions" index="0"]
+text = "New game"
+
+[node name="NewGame" type="Button" parent="Center/Panel/Stack/Actions" index="1"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(72, 27)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "New game"
+
+[node name="Confirm" type="VBoxContainer" parent="Center/Panel/Stack" index="3"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Warning" type="Label" parent="Center/Panel/Stack/Confirm"]
+layout_mode = 2
+text = "Erase the saved game?"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Panel/Stack/Confirm"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Erase" type="Button" parent="Center/Panel/Stack/Confirm/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 27)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_left = NodePath("../Cancel")
+focus_neighbor_right = NodePath("../Cancel")
+focus_next = NodePath("../Cancel")
+focus_previous = NodePath("../Cancel")
+theme_override_font_sizes/font_size = 14
+text = "Erase and start"
+
+[node name="Cancel" type="Button" parent="Center/Panel/Stack/Confirm/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 27)
+layout_mode = 2
+focus_neighbor_left = NodePath("../Erase")
+focus_neighbor_right = NodePath("../Erase")
+focus_next = NodePath("../Erase")
+focus_previous = NodePath("../Erase")
+theme_override_font_sizes/font_size = 14
+text = "Cancel"
+
+[node name="TitleViewport" type="SubViewport" parent="." index="2"]
+own_world_3d = true
+size = Vector2i(640, 360)
+render_target_update_mode = 4
+
+[node name="Canyon" parent="TitleViewport" instance=ExtResource("2_backdrop")]
+
+[node name="TitleImage" type="TextureRect" parent="." index="3"]
+show_behind_parent = true
+texture_filter = 1
+material = SubResource("ShaderMaterial_grade")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("ViewportTexture_title")
+expand_mode = 1

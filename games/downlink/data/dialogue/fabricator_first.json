@@ -1,0 +1,17 @@
+{
+  "id": "fabricator_first",
+  "_about": "D43: plays once per save, the first time the Fabricator's panel is about to open.",
+  "speakers": {
+    "ines": {
+      "name": "Ines Varga",
+      "title": "Carrier operator"
+    }
+  },
+  "lines": [
+    {
+      "speaker": "ines",
+      "mood": "neutral",
+      "text": "That's the Fabricator, Lead. What you buy here is permanent: it goes on every drone I drop, run after run."
+    }
+  ]
+}

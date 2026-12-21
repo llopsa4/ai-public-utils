@@ -1,4 +1,5 @@
 {
+  "_about": "Abilities (DESIGN §5-§7, §18). cost spends whole charge segments per use. A held weapon (hold: true) fires while the button is held; instead of a cost it takes drain segments per round and pauses the refill for refill_pause seconds after each round, so it empties a segment in about cooldown / drain seconds of fire. Once it cannot pay a round it needs restart_segments full segments to fire again. A loadout's swap_seconds is the weapon swap delay (Tab or the scroll wheel).",
   "input_buffer": 0.12,
   "abilities": {
     "missile": {
@@ -18,6 +19,22 @@
         "homing_range": 12.0
       }
     },
+    "autocannon": {
+      "name": "Autocannon",
+      "cost": 0,
+      "cooldown": 0.125,
+      "effect": "autocannon",
+      "hold": true,
+      "drain": 0.11,
+      "refill_pause": 0.3,
+      "restart_segments": 1,
+      "params": {
+        "speed": 34.0,
+        "range": 15.0,
+        "spawn_offset": 0.9,
+        "damage": 5.0
+      }
+    },
     "bolt": {
       "name": "Bolt",
       "cost": 0,
@@ -30,6 +47,44 @@
         "damage": 12.0,
         "burst_radius": 0.5
       }
+    },
+    "turret_shell": {
+      "name": "Turret shell",
+      "cost": 0,
+      "cooldown": 0.3,
+      "effect": "bolt",
+      "params": {
+        "speed": 8.0,
+        "range": 14.0,
+        "spawn_offset": 0.9,
+        "damage": 12.0
+      }
+    },
+    "needle": {
+      "name": "Needle",
+      "cost": 0,
+      "cooldown": 0.12,
+      "effect": "bolt",
+      "params": {
+        "speed": 11.0,
+        "range": 10.0,
+        "spawn_offset": 0.7,
+        "damage": 5.0
+      }
+    },
+    "spread": {
+      "name": "Spread",
+      "cost": 0,
+      "cooldown": 1.0,
+      "effect": "spread",
+      "params": {
+        "count": 5,
+        "arc_degrees": 64.0,
+        "speed": 6.0,
+        "range": 18.0,
+        "spawn_offset": 1.6,
+        "damage": 12.0
+      }
     }
   },
   "roles": {
@@ -37,9 +92,25 @@
       "name": "Striker",
       "primary": "missile"
     },
+    "ravager": {
+      "name": "Ravager",
+      "primary": "autocannon"
+    },
     "fighter": {
       "name": "Fighter",
       "primary": "bolt"
+    },
+    "turret": {
+      "name": "Turret",
+      "primary": "turret_shell"
+    },
+    "interceptor": {
+      "name": "Interceptor",
+      "primary": "needle"
+    },
+    "gunship": {
+      "name": "Gunship",
+      "primary": "spread"
     }
   },
   "loadouts": {
@@ -47,6 +118,7 @@
       "team": "squad",
       "hull": 100.0,
       "roles": ["striker"],
+      "swap_seconds": 0.3,
       "charge_bar": {
         "segments": 3,
         "seconds_per_segment": 1.5,
@@ -58,6 +130,21 @@
       "team": "hostile",
       "hull": 80.0,
       "roles": ["fighter"]
+    },
+    "turret": {
+      "team": "hostile",
+      "hull": 120.0,
+      "roles": ["turret"]
+    },
+    "interceptor": {
+      "team": "hostile",
+      "hull": 40.0,
+      "roles": ["interceptor"]
+    },
+    "gunship": {
+      "team": "hostile",
+      "hull": 320.0,
+      "roles": ["gunship"]
     }
   }
 }

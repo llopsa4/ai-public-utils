@@ -1,0 +1,156 @@
+{
+  "caps": {
+    "flipbooks": 24,
+    "scorches": 12,
+    "debris": 30,
+    "wrecks": 6,
+    "released_emitters": 24,
+    "afterimages": 6,
+    "particle_budget": 1400
+  },
+  "base_dust": {
+    "amount": 14, "lifetime": 1.65, "size": 0.18, "grow": 2.0,
+    "velocity": [0.55, 1.1], "rise": 0.025,
+    "color": [0.76, 0.65, 0.52, 0.32]
+  },
+  "flipbooks": {
+    "missile_explosion": { "texture": "res://art/effects/missile_explosion.png", "columns": 4, "frames": 8, "frame_seconds": 0.05 },
+    "fighter_explosion": { "texture": "res://art/effects/fighter_explosion.png", "columns": 4, "frames": 12, "frame_seconds": 0.06 },
+    "bolt_impact": { "texture": "res://art/effects/bolt_impact.png", "columns": 4, "frames": 8, "frame_seconds": 0.04 },
+    "link_lost_static": { "texture": "res://art/effects/link_lost_static.png", "columns": 4, "frames": 8, "frame_seconds": 0.05 },
+    "autocannon_muzzle": { "texture": "res://art/effects/autocannon_muzzle.png", "columns": 3, "frames": 3, "frame_seconds": 0.023, "depth_test": true },
+    "autocannon_impact": { "texture": "res://art/effects/autocannon_impact.png", "columns": 4, "frames": 4, "frame_seconds": 0.025, "depth_test": true }
+  },
+  "scorch": {
+    "texture": "res://art/effects/scorch.png",
+    "size": 2.35,
+    "lift": 0.04,
+    "hold_seconds": 6.0,
+    "fade_seconds": 4.0,
+    "opacity": 0.9
+  },
+  "shake": {
+    "missile_hit": { "pixels": 1.0, "seconds": 0.18 },
+    "leader_hit": { "pixels": 1.0, "seconds": 0.1 },
+    "ship_destroyed": { "pixels": 2.0, "seconds": 0.32 }
+  },
+  "hull_flash": { "seconds": 0.08, "color": [1.0, 1.0, 1.0, 0.75] },
+  "missile": {
+    "flare": { "color": [1.0, 0.86, 0.55, 1.0], "size": 0.22, "offset": 0.34, "flicker": 0.25 },
+    "smoke": {
+      "amount": 48, "lifetime": 0.6, "size": 0.16, "grow": 2.6,
+      "velocity": [0.1, 0.35], "rise": 0.5,
+      "color": [0.62, 0.6, 0.57, 0.55]
+    }
+  },
+  "bolt": {
+    "slug": { "color": [1.0, 0.56, 0.18, 0.95], "size": 0.3 },
+    "core": { "color": [1.0, 0.9, 0.7, 0.98], "size": 0.14 },
+    "tail": {
+      "amount": 10, "lifetime": 0.16, "size": 0.16, "grow": 0.3,
+      "velocity": [0.0, 0.0], "rise": 0.0,
+      "color": [1.0, 0.5, 0.15, 0.8]
+    }
+  },
+  "debris": {
+    "scenes": ["res://art/models/debris_plate.glb", "res://art/models/debris_shard.glb", "res://art/models/debris_trim.glb"],
+    "count": 6,
+    "up_speed": [3.0, 5.0],
+    "out_speed": [1.5, 3.5],
+    "spin_degrees": [240.0, 720.0],
+    "gravity": 14.0,
+    "bounce": 0.3,
+    "rest_seconds": 8.0,
+    "sink_seconds": 0.6
+  },
+  "wreck": {
+    "scene": "res://art/models/fighter_wreck.glb",
+    "smoke": {
+      "amount": 24, "lifetime": 3.2, "size": 0.5, "grow": 2.5,
+      "velocity": [0.45, 0.8], "rise": 0.05,
+      "color": [0.3, 0.27, 0.25, 0.65],
+      "offset": [0.0, 0.45, 0.0]
+    }
+  },
+  "damage_smoke": {
+    "damaged": {
+      "amount": 12, "lifetime": 1.15, "size": 0.15, "grow": 2.2, "spread": 13.0,
+      "velocity": [0.55, 0.85], "rise": 0.2,
+      "color": [0.42, 0.39, 0.36, 0.72]
+    },
+    "crippled": {
+      "amount": 20, "lifetime": 1.45, "size": 0.25, "grow": 2.5, "spread": 24.0,
+      "velocity": [0.6, 1.1], "rise": 0.25,
+      "color": [0.23, 0.21, 0.20, 0.8]
+    }
+  },
+  "ships": {
+    "leader": {
+      "fans": { "idle_revs": 3.0, "full_revs": 5.5 },
+      "exhaust": {
+        "amount": 16, "lifetime": 0.3, "size": 0.12, "grow": 1.2,
+        "velocity": [0.9, 1.5], "rise": 0.0,
+        "color": [0.55, 0.95, 1.0, 0.22],
+        "full_color": [0.65, 1.0, 1.0, 0.6],
+        "full_size": 0.2
+      },
+      "hover_dust": {
+        "amount": 18, "lifetime": 0.7, "size": 0.26, "grow": 1.8,
+        "velocity": [0.8, 1.6], "rise": 0.35,
+        "color": [0.78, 0.63, 0.47, 0.4],
+        "radius": 1.1,
+        "min_speed": 5.0
+      },
+      "dash": {
+        "ghosts": 3,
+        "ghost_interval": 0.05,
+        "ghost_seconds": 0.22,
+        "ghost_color": [0.04, 0.84, 0.98, 0.35],
+        "puff": {
+          "amount": 12, "lifetime": 0.55, "size": 0.3, "grow": 2.0,
+          "velocity": [1.4, 2.6], "rise": 0.4,
+          "color": [0.78, 0.63, 0.47, 0.5]
+        }
+      },
+      "full_speed": 7.5,
+      "hit_shake": "leader_hit",
+      "wreck": false,
+      "debris": false,
+      "link_lost": true
+    },
+    "turret": {
+      "fans": { "idle_revs": 0.0, "full_revs": 0.0 },
+      "full_speed": 1.0,
+      "hit_shake": "",
+      "wreck": false,
+      "debris": true,
+      "link_lost": false
+    },
+    "fighter": {
+      "fans": { "idle_revs": 4.0, "full_revs": 6.5 },
+      "exhaust": {
+        "amount": 16, "lifetime": 0.28, "size": 0.1, "grow": 1.2,
+        "velocity": [0.8, 1.3], "rise": 0.0,
+        "color": [1.0, 0.62, 0.3, 0.2],
+        "full_color": [1.0, 0.7, 0.4, 0.55],
+        "full_size": 0.17
+      },
+      "hover_dust": {
+        "amount": 14, "lifetime": 0.6, "size": 0.24, "grow": 1.8,
+        "velocity": [0.8, 1.4], "rise": 0.35,
+        "color": [0.78, 0.63, 0.47, 0.35],
+        "radius": 0.95,
+        "min_speed": 5.5
+      },
+      "full_speed": 8.5,
+      "hit_shake": "",
+      "wreck": true,
+      "debris": true,
+      "link_lost": false
+    }
+  },
+  "endings": {
+    "room_clear_delay": 0.9,
+    "link_lost_delay": 1.35
+  }
+}

@@ -6,6 +6,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# The smoke test starts a game, so it saves apart from the player's save.
+	var save_game := load("res://src/game/save_game.gd")
+	save_game.path = "user://smoke_test_save.json"
+	save_game.erase()
 	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene", "")
 	if main_scene.is_empty() or change_scene_to_file(main_scene) != OK:
 		push_error("Downlink could not load its configured main scene.")
@@ -14,8 +18,8 @@ func _run() -> void:
 
 	await scene_changed
 	var play_button := current_scene.get_node_or_null("%Primary") as Button
-	if play_button == null or play_button.text != "Play":
-		push_error("Downlink's main scene has no Play button.")
+	if play_button == null or play_button.text != "New game":
+		push_error("Downlink's main scene has no New game button.")
 		quit(1)
 		return
 	play_button.pressed.emit()
@@ -26,5 +30,6 @@ func _run() -> void:
 		quit(1)
 		return
 
+	save_game.erase()
 	print("Downlink smoke test passed.")
 	quit()

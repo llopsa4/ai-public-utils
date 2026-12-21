@@ -9,7 +9,7 @@ const SCENE_PATH := "res://src/combat/missile.tscn"
 const GROUP := "missiles"
 const Damage := preload("res://src/combat/damage.gd")
 const Hull := preload("res://src/combat/hull.gd")
-const Blast := preload("res://src/combat/blast.gd")
+const Fx := preload("res://src/fx/fx.gd")
 
 var direction := Vector3.FORWARD
 var params: Dictionary
@@ -21,6 +21,10 @@ var target: Node = null
 var _travelled := 0.0
 var _last_position := Vector3.ZERO
 var _exclude: Array[RID] = []
+var _flare: MeshInstance3D
+var _trail: CPUParticles3D
+var _flare_size := 1.0
+var _flicker := 0.0
 
 
 ## The effect entry point (see ability.gd).
@@ -35,7 +39,7 @@ static func activate(user: Node3D, ability: RefCounted, aim_point: Variant, role
 		heading.y = 0.0
 	heading = heading.normalized()
 
-	var missile: Node3D = load(SCENE_PATH).instantiate()
+	var missile: Node3D = Fx.resource(SCENE_PATH).instantiate()  # cached: reloading hitched
 	var user_hull := Hull.of(user)
 	missile.direction = heading
 	missile.params = ability.params
@@ -44,6 +48,26 @@ static func activate(user: Node3D, ability: RefCounted, aim_point: Variant, role
 	missile.source = user
 	user.get_parent().add_child(missile)
 	missile.launch(origin, origin + heading * float(ability.params["spawn_offset"]))
+
+
+## The look (DESIGN §13): the model, an amber-white flare at the nozzle and a grey smoke trail.
+func _ready() -> void:
+	var look: Dictionary = Fx.settings()["missile"]
+	var flare: Dictionary = look["flare"]
+	_flare = Fx.glow(flare["color"], float(flare["size"]))
+	_flare.position = Vector3(0.0, 0.0, float(flare["offset"]))
+	_flicker = float(flare["flicker"])
+	add_child(_flare)
+	_trail = Fx.particles(look["smoke"])
+	_trail.name = "Smoke"
+	_trail.position = _flare.position
+	_trail.direction = Vector3.BACK
+	_trail.spread = 12.0
+	add_child(_trail)
+
+
+func _process(_delta: float) -> void:
+	_flare.scale = Vector3.ONE * (1.0 + randf_range(-_flicker, _flicker))
 
 
 func launch(origin: Vector3, spawn_point: Vector3) -> void:
@@ -128,7 +152,12 @@ func _explode(collider: Object) -> void:
 		offset.y = 0.0
 		if offset.length() <= radius:
 			hull.take_damage(Damage.new(float(params["splash_damage"]), attacker, "missile_splash", role, global_position))
-	Blast.spawn(get_parent(), global_position, radius)
+	Fx.release(_trail)
+	Fx.flipbook(self, global_position, "missile_explosion")
+	# No scorch where the missile meets the invisible room edge over the riverbed drop.
+	if not (collider is Node and collider.name == "Bounds"):
+		Fx.scorch(self, global_position)
+	Fx.shake(self, "missile_hit")
 	queue_free()
 
 

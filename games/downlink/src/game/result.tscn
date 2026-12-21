@@ -1,13 +1,23 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://src/game/menu.tscn" id="1_menu"]
+[ext_resource type="Script" path="res://src/game/result.gd" id="2_result"]
 
 [node name="Result" instance=ExtResource("1_menu")]
 visible = false
-primary_scene = "res://src/game/mission.tscn"
+script = ExtResource("2_result")
+primary_scene = "res://src/base/base.tscn"
 
-[node name="Backdrop" parent="." index="0"]
-color = Color(0.039, 0.071, 0.094, 0.94)
+[node name="Center" parent="." index="1"]
+anchors_preset = -1
+anchor_right = 0.44
+anchor_bottom = 0.46
 
-[node name="Primary" parent="Center/Stack" index="1"]
-text = "Restart"
+[node name="Report" type="Label" parent="Center/Panel/Stack" index="2"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GlassDetail"
+theme_override_font_sizes/font_size = 13
+
+[node name="Primary" parent="Center/Panel/Stack/Actions" index="0"]
+text = "Return to base"

@@ -49,6 +49,19 @@ func spend(cost: int) -> bool:
 	return true
 
 
+## Takes `amount` of a segment (a held weapon's round) if the bar holds it. Refilling waits `pause`
+## seconds afterwards (or refill_delay, if longer), so sustained fire does not refill.
+func drain(amount: float, pause := 0.0) -> bool:
+	if amount <= 0.0:
+		return true
+	if charge + EPSILON < amount:
+		return false
+	charge = maxf(charge - amount, 0.0)
+	_delay_left = maxf(_delay_left, maxf(pause, refill_delay))
+	changed.emit(charge)
+	return true
+
+
 func set_charge(value: float) -> void:
 	charge = clampf(value, 0.0, float(segments))
 	changed.emit(charge)

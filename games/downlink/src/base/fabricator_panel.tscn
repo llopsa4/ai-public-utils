@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/base/fabricator_panel.gd" id="1_panel"]
+[ext_resource type="Theme" path="res://art/ui/glass_cockpit.tres" id="2_glass"]
+
+[node name="FabricatorPanel" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_filter = 2
+theme = ExtResource("2_glass")
+script = ExtResource("1_panel")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.026, 0.051, 0.065, 0.30)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DenseGlassPanel"
+
+[node name="Stack" type="VBoxContainer" parent="Center/Panel"]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="Header" type="HBoxContainer" parent="Center/Panel/Stack"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Center/Panel/Stack/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"GlassHeading"
+theme_override_font_sizes/font_size = 18
+text = "Fabricator"
+
+[node name="Salvage" type="Label" parent="Center/Panel/Stack/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"GlassHeading"
+text = "Salvage 0"
+
+[node name="Rule" type="HSeparator" parent="Center/Panel/Stack"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Tracks" type="VBoxContainer" parent="Center/Panel/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Close" type="Button" parent="Center/Panel/Stack"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 25)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Close"
+
+[node name="Hint" type="Label" parent="Center/Panel/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GlassDetail"
+text = "Permanent.  Click, or press 1-4 to buy.  Esc closes."
