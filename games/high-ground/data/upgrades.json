@@ -1,0 +1,31 @@
+{
+	"times": [35.0, 70.0],
+	"squad": {
+		"damage": {
+			"name": "Heavier rounds",
+			"text": "+1 damage for every robot, now and later",
+			"stat": "damage",
+			"add": 1
+		},
+		"range": {
+			"name": "Longer reach",
+			"text": "+2 m range for every robot, now and later",
+			"stat": "range",
+			"add": 2.0
+		}
+	},
+	"individual": {
+		"fire_rate": {
+			"name": "Quick trigger",
+			"text": "One robot's shot interval is 20% shorter",
+			"stat": "shot_interval",
+			"scale": 0.8
+		},
+		"dash_cooldown": {
+			"name": "Fast thrusters",
+			"text": "One robot's dash cooldown is 20% shorter",
+			"stat": "dash_cooldown",
+			"scale": 0.8
+		}
+	}
+}

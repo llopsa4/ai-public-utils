@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Material_cover"]
+albedo_color = Color(0.45, 0.37, 0.28, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_cover"]
+material = SubResource("Material_cover")
+size = Vector3(3.2, 0.8, 1.1)
+
+[sub_resource type="BoxShape3D" id="Shape_cover"]
+size = Vector3(3.2, 0.8, 1.1)
+
+[node name="Blocker" type="StaticBody3D"]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_cover")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_cover")

@@ -20,6 +20,7 @@ rules; nothing in one game's guides applies to another.
 | 1714 (`1714/`) | [1714/AGENTS.md](1714/AGENTS.md) | isometric realistic base-defense game for Windows about the 1714 war in Catalonia (Godot, Blender); Codex + Claude |
 | Odiyan (`odiyan/`) | [odiyan/AGENTS.md](odiyan/AGENTS.md) | 3D tactical espionage game for Windows (Godot, Blender, Quaternius); Codex + Claude |
 | Downlink (`downlink/`) | [downlink/AGENTS.md](downlink/AGENTS.md) | isometric squad roguelite for Windows: remote-piloted drone ships, charge-bar abilities, roles and paradigm shifts (Godot, Blender, CC0); Codex + Claude |
+| High Ground (`high-ground/`) | [high-ground/AGENTS.md](high-ground/AGENTS.md) | 3D isometric squad survivor for Windows: hover robots, solo and squad movement, directional posts and elevated perches (Godot); Codex + Claude |
 | Red Earth (`stealth/`) | [stealth/AGENTS.md](stealth/AGENTS.md) | PS1-inspired 3D stealth-action game for Windows, set in the Vietnam War (Godot, Blender, Quaternius); Codex + Claude |
 
 **Target hardware:** the desktop games are developed and played on one low-power laptop (Intel

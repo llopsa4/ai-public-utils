@@ -1,0 +1,46 @@
+{
+	"movement": {
+		"speed": 5.0,
+		"dash_speed": 15.0,
+		"dash_time": 0.25,
+		"dash_cooldown": 1.5
+	},
+	"variants": {
+		"balanced": {
+			"name": "Booster Trike",
+			"chassis": "booster_trike",
+			"range": 8.0,
+			"damage": 1,
+			"shot_interval": 0.5
+		},
+		"rapid": {
+			"name": "Split-tail Interceptor",
+			"chassis": "split_tail_interceptor",
+			"range": 8.0,
+			"damage": 1,
+			"shot_interval": 0.35
+		},
+		"heavy": {
+			"name": "Heavy",
+			"range": 8.0,
+			"damage": 2,
+			"shot_interval": 0.5
+		},
+		"longshot": {
+			"name": "Long-range",
+			"range": 11.0,
+			"damage": 1,
+			"shot_interval": 0.5
+		}
+	},
+	"run": {
+		"duration": 90.0,
+		"recruit_times": [15.0, 50.0],
+		"recruit_pool": ["rapid", "heavy", "longshot"],
+		"offer_count": 2,
+		"spawn_start_radius": 1.6,
+		"spawn_max_radius": 8.0,
+		"spawn_radius_step": 0.8,
+		"spawn_angles": 16
+	}
+}

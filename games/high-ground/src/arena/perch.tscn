@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/arena/perch.gd" id="1_perch"]
+
+[sub_resource type="StandardMaterial3D" id="Material_perch"]
+albedo_color = Color(0.24, 0.48, 0.53, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Material_landing"]
+shading_mode = 0
+albedo_color = Color(0.59, 0.99, 0.92, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_base"]
+shading_mode = 0
+albedo_color = Color(0.31, 0.73, 0.70, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_perch"]
+material = SubResource("Material_perch")
+size = Vector3(3.2, 2, 3.2)
+
+[sub_resource type="BoxShape3D" id="Shape_perch"]
+size = Vector3(3.2, 2, 3.2)
+
+[sub_resource type="TorusMesh" id="Mesh_landing_ring"]
+material = SubResource("Material_landing")
+inner_radius = 0.60
+outer_radius = 0.78
+rings = 32
+ring_segments = 8
+
+[sub_resource type="CylinderMesh" id="Mesh_base_disk"]
+material = SubResource("Material_base")
+top_radius = 0.42
+bottom_radius = 0.42
+height = 0.04
+radial_segments = 24
+rings = 1
+
+[node name="Perch" type="Node3D"]
+script = ExtResource("1_perch")
+
+[node name="Structure" type="StaticBody3D" parent="."]
+position = Vector3(0, 1, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Structure"]
+mesh = SubResource("Mesh_perch")
+
+[node name="Collision" type="CollisionShape3D" parent="Structure"]
+shape = SubResource("Shape_perch")
+
+[node name="Landing" type="Marker3D" parent="."]
+position = Vector3(0, 2, 0)
+
+[node name="Ring" type="MeshInstance3D" parent="Landing"]
+position = Vector3(0, 0.08, 0)
+mesh = SubResource("Mesh_landing_ring")
+
+[node name="Base" type="Marker3D" parent="."]
+position = Vector3(2.4, 0, 1.1)
+
+[node name="Disk" type="MeshInstance3D" parent="Base"]
+position = Vector3(0, 0.025, 0)
+mesh = SubResource("Mesh_base_disk")

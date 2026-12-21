@@ -1,0 +1,160 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/squad/robot.gd" id="1_robot"]
+
+[sub_resource type="StandardMaterial3D" id="Material_hull"]
+albedo_color = Color(0.98, 0.59, 0.19, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Material_optics"]
+albedo_color = Color(0.08, 0.16, 0.23, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Material_nose"]
+shading_mode = 0
+albedo_color = Color(1, 0.93, 0.62, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_nozzle"]
+albedo_color = Color(0.2, 0.24, 0.27, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Material_plume"]
+shading_mode = 0
+albedo_color = Color(0.52, 0.86, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_contact"]
+albedo_color = Color(0.13, 0.21, 0.25, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Material_select"]
+shading_mode = 0
+albedo_color = Color(1, 0.95, 0.45, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_squad"]
+shading_mode = 0
+albedo_color = Color(0.4, 0.62, 0.7, 1)
+
+[sub_resource type="CylinderShape3D" id="Shape_body"]
+height = 1.0
+radius = 0.6
+
+[sub_resource type="BoxMesh" id="Mesh_hull"]
+material = SubResource("Material_hull")
+size = Vector3(1.3, 0.42, 0.9)
+
+[sub_resource type="BoxMesh" id="Mesh_optics"]
+material = SubResource("Material_optics")
+size = Vector3(0.68, 0.24, 0.3)
+
+[sub_resource type="PrismMesh" id="Mesh_nose"]
+material = SubResource("Material_nose")
+size = Vector3(0.34, 0.5, 0.1)
+
+[sub_resource type="CylinderMesh" id="Mesh_nozzle"]
+material = SubResource("Material_nozzle")
+top_radius = 0.16
+bottom_radius = 0.12
+height = 0.12
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_plume"]
+material = SubResource("Material_plume")
+top_radius = 0.13
+bottom_radius = 0.0
+height = 0.42
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_contact"]
+material = SubResource("Material_contact")
+top_radius = 0.57
+bottom_radius = 0.57
+height = 0.02
+radial_segments = 24
+rings = 1
+
+[sub_resource type="TorusMesh" id="Mesh_select"]
+material = SubResource("Material_select")
+inner_radius = 0.82
+outer_radius = 0.94
+rings = 32
+ring_segments = 6
+
+[sub_resource type="TorusMesh" id="Mesh_squad"]
+material = SubResource("Material_squad")
+inner_radius = 0.84
+outer_radius = 0.9
+rings = 32
+ring_segments = 6
+
+[node name="Robot" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+motion_mode = 1
+script = ExtResource("1_robot")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.7, 0)
+shape = SubResource("Shape_body")
+
+[node name="ContactMark" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.012, 0)
+mesh = SubResource("Mesh_contact")
+
+[node name="SelectRing" type="MeshInstance3D" parent="."]
+visible = false
+position = Vector3(0, 0.05, 0)
+mesh = SubResource("Mesh_select")
+
+[node name="SquadRing" type="MeshInstance3D" parent="."]
+visible = false
+position = Vector3(0, 0.05, 0)
+mesh = SubResource("Mesh_squad")
+
+[node name="SlotLabel" type="Label3D" parent="."]
+position = Vector3(0, 1.75, 0)
+pixel_size = 0.012
+billboard = 1
+no_depth_test = true
+fixed_size = false
+text = ""
+font_size = 56
+outline_size = 16
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Hull" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 0.78, 0)
+mesh = SubResource("Mesh_hull")
+
+[node name="Optics" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 1.05, -0.2)
+mesh = SubResource("Mesh_optics")
+
+[node name="Nose" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 0.78, -0.55)
+rotation = Vector3(-1.570796, 0, 0)
+mesh = SubResource("Mesh_nose")
+
+[node name="LeftNozzle" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.43, 0.52, 0.28)
+mesh = SubResource("Mesh_nozzle")
+
+[node name="RightNozzle" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.43, 0.52, 0.28)
+mesh = SubResource("Mesh_nozzle")
+
+[node name="LeftPlume" type="Node3D" parent="Visual"]
+position = Vector3(-0.43, 0.46, 0.28)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/LeftPlume"]
+position = Vector3(0, -0.21, 0)
+mesh = SubResource("Mesh_plume")
+
+[node name="RightPlume" type="Node3D" parent="Visual"]
+position = Vector3(0.43, 0.46, 0.28)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/RightPlume"]
+position = Vector3(0, -0.21, 0)
+mesh = SubResource("Mesh_plume")

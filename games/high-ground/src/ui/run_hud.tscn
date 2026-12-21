@@ -1,0 +1,141 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/run_hud.gd" id="1_hud"]
+
+[node name="RunHud" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Top" type="MarginContainer" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 40.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 16
+
+[node name="Row" type="HBoxContainer" parent="Top"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 32
+
+[node name="TimeLabel" type="Label" parent="Top/Row"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "0:00 / 1:30"
+
+[node name="ModeLabel" type="Label" parent="Top/Row"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Solo"
+
+[node name="SquadLabel" type="Label" parent="Top/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="DestroyedLabel" type="Label" parent="Top/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+text = "Destroyed 0"
+
+[node name="WorldScale" type="Button" parent="Top/Row"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Change the 3D render scale"
+text = "3D 100%"
+
+[node name="Bottom" type="MarginContainer" parent="."]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -150.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Slots" type="HBoxContainer" parent="Bottom"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Dim" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.04, 0.06, 0.6)
+
+[node name="Choice" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Choice"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="Choice/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Choice/Panel/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+text = "Recruit a robot"
+
+[node name="Offers" type="VBoxContainer" parent="Choice/Panel/Box"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Hint" type="Label" parent="Choice/Panel/Box"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "Click, or press the number shown."
+
+[node name="Results" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Results"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="Results/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Results/Panel/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+text = "Run complete"
+
+[node name="Body" type="Label" parent="Results/Panel/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+text = "Targets destroyed: 0"
+
+[node name="Restart" type="Button" parent="Results/Panel/Box"]
+layout_mode = 2
+text = "Restart (Enter)"
