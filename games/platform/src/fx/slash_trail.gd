@@ -1,16 +1,16 @@
 class_name SlashTrail
 extends Node3D
-## The visible arc of one sword swing (P18). A child of the hero, centred on the hero's body. It is
+## The visible arc of one melee swing (P18). A child of the hero, centred on the hero's body. It is
 ## drawn only for the swing's active frames: the head sweeps along an elliptical arc sized from the
-## sword's hitbox while a fading tail follows it, then the whole arc fades out and the node frees
-## itself. Purely cosmetic: the hit area is still the sword's rectangle. Numbers: data/fx.json "trail".
+## melee's hitbox while a fading tail follows it, then the whole arc fades out and the node frees
+## itself. Purely cosmetic: the hit area is still the strike's rectangle. Numbers: data/fx.json "trail".
 
 const GROUP := "fx_trail"
 
 ## Strips drawn on the last frame (0 while nothing shows); tests read it.
 var drawn := 0
 
-var _sword: Sword
+var _melee: Melee
 var _cfg: Dictionary
 var _dir: int
 var _facing: int
@@ -27,23 +27,23 @@ var _ended := false
 var _fade := 1.0
 
 
-## Call right after the swing starts, so `sword.dir` and `sword.facing` are the swing's own.
-func setup(sword: Sword, config: Dictionary) -> void:
-	_sword = sword
+## Call right after the swing starts, so `melee.dir` and `melee.facing` are the swing's own.
+func setup(melee: Melee, config: Dictionary) -> void:
+	_melee = melee
 	_cfg = config
-	_dir = sword.dir
-	_facing = sword.facing
+	_dir = melee.dir
+	_facing = melee.facing
 	var arc: Array = config["arcs"][["side", "up", "down"][_dir]]
 	_a0 = deg_to_rad(arc[0])
 	_a1 = deg_to_rad(arc[1])
 	match _dir:
-		Sword.Dir.UP:
-			_radii = Vector2(sword.up_width * 0.5, sword.up_reach)
-		Sword.Dir.DOWN:
-			_radii = Vector2(sword.down_width * 0.5, sword.down_reach)
+		Melee.Dir.UP:
+			_radii = Vector2(melee.up_width * 0.5, melee.up_reach)
+		Melee.Dir.DOWN:
+			_radii = Vector2(melee.down_width * 0.5, melee.down_reach)
 		_:
-			_radii = Vector2(sword.side_reach, sword.side_height * 0.5)
-			_center = Vector2(0.0, sword.side_offset_y)
+			_radii = Vector2(melee.side_reach, melee.side_height * 0.5)
+			_center = Vector2(0.0, melee.side_offset_y)
 	var c: Array = config["color"]
 	_color = Color(c[0], c[1], c[2], float(config["alpha"]))
 
@@ -62,23 +62,23 @@ func _ready() -> void:
 	add_child(view)
 
 
-## Stepped with the physics frame, after the hero's sword (a child runs after its parent).
+## Stepped with the physics frame, after the hero's melee (a child runs after its parent).
 func _physics_process(delta: float) -> void:
 	step(delta)
 
 
 func step(delta: float) -> void:
 	if not _ended:
-		match _sword.phase:
-			Sword.Phase.ACTIVE:
+		match _melee.phase:
+			Melee.Phase.ACTIVE:
 				_seen_active = true
-				_head = _sword.phase_progress()
-			Sword.Phase.STARTUP:
+				_head = _melee.phase_progress()
+			Melee.Phase.STARTUP:
 				pass
 			_:
 				# Recovery means the blade finished its sweep; a cancel (dodge, hurt) stops it where it was.
 				_ended = true
-				if _sword.phase == Sword.Phase.RECOVERY:
+				if _melee.phase == Melee.Phase.RECOVERY:
 					_head = 1.0
 	if _ended:
 		_fade -= delta / float(_cfg["fade_time"])

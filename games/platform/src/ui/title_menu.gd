@@ -49,14 +49,14 @@ static func format_time(seconds: float) -> String:
 	return "%d:%02d:%02d" % [total / 3600, (total / 60) % 60, total % 60]
 
 
-## What a slot's button says: empty, unreadable, or area, play time and currency.
+## What a slot's button says: empty, unreadable, or area, play time and supplies.
 static func describe(slot: int) -> String:
 	if not FileAccess.file_exists(SaveSlots.path(slot)):
 		return "Slot %d     New game" % slot
 	var save := SaveSlots.load_slot(slot)
 	if save == null:
 		return "Slot %d     Unreadable save: a new game keeps the file aside" % slot
-	return "Slot %d     %s  ·  %s  ·  %d currency" % [slot, save.area, format_time(save.play_time), save.currency]
+	return "Slot %d     %s  ·  %s  ·  %d supplies" % [slot, save.area, format_time(save.play_time), save.currency]
 
 
 func _build_main() -> void:

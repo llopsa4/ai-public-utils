@@ -1,7 +1,7 @@
 class_name MapView
 extends CanvasLayer
 ## The map screen (DESIGN §13, P15): revealed rooms as rectangles, doors where rooms touch, and
-## markers for the hero, shrines, living bosses and the dropped remains. Tab / pad Back (the `map`
+## markers for the hero, aid stations, living bosses and the dropped pack. Tab / pad Back (the `map`
 ## action) opens and closes it; opening pauses the game, closing gives the pause back as it was (so
 ## the P16 pause menu can open the map with `open()` and return to itself). Escape, pad Start and
 ## the pad's B close it too. Text and shapes only; fonts and colours follow the menu theme in P16.
@@ -21,9 +21,9 @@ const MARKER_COLORS := {
 }
 const MARKER_LABELS := {
 	WorldMap.HERO: "You",
-	WorldMap.SHRINE: "Shrine",
+	WorldMap.SHRINE: "Aid station",
 	WorldMap.BOSS: "Boss",
-	WorldMap.REMAINS: "Remains",
+	WorldMap.REMAINS: "Dropped pack",
 }
 const MARGIN := Vector4(60.0, 80.0, 60.0, 90.0)  # left, top, right, bottom
 const MARKER_RADIUS := 7.0
@@ -163,7 +163,7 @@ class _Canvas extends Control:
 			if kinds.has(kind):
 				_draw_marker(Vector2(x + MapView.MARKER_RADIUS, size.y - 48.0), kind)
 				draw_string(font, Vector2(x + 22.0, size.y - 42.0), MapView.MARKER_LABELS[kind], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, MapView.DIM)
-				x += 130.0
+				x += 22.0 + font.get_string_size(MapView.MARKER_LABELS[kind], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 32.0
 		draw_string(font, Vector2(x, size.y - 42.0), "Gold line: a door", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, MapView.DIM)
 
 	func _screen_rect(fitted: Dictionary, world: Rect2) -> Rect2:

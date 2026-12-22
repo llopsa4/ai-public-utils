@@ -1,9 +1,13 @@
 {
   "drops": {
     "hollow_soldier": 12,
+    "rifleman": 12,
+    "grenadier": 15,
     "carrion_bat": 8,
     "shield_sentinel": 25,
-    "gate_warden": 120
+    "shield_soldier": 25,
+    "gate_warden": 120,
+    "mg_gunner": 120
   },
   "shrine": {
     "size": [1.0, 2.4],

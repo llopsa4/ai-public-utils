@@ -1,6 +1,6 @@
 # Platform current status
 
-Updated 2026-12-16 (P34 preview ready). Shared procedure: [WORKFLOW.md](../WORKFLOW.md). Per-agent activity
+Updated 2026-12-22 (P49: enemy art review). Shared procedure: [WORKFLOW.md](../WORKFLOW.md). Per-agent activity
 and requests: [from Claude](handoff/from-claude.md), [from Codex](handoff/from-codex.md).
 Per-unit history lives in git log and the PLAN.md rows, not here.
 
@@ -9,6 +9,11 @@ Per-unit history lives in git log and the PLAN.md rows, not here.
   Follow the dependencies and user approvals in the plan.
 
 ## Current state
+- **WW2 pivot (P39, 2026-12-21, documents only).** The user moved the game from a dark-fantasy knight to
+  a WW2 rifleman with firearms (DESIGN, all sections; PLAN *WW2 pivot*, P39–P52). On-screen
+  words (P40) and the hero's weapons (P41) have changed so far; the rest of the running game is still
+  the knight slice described below. P34–P38 are cancelled, the
+  P34 knight preview needs no verdict, and P29 waits for P52.
 - P1 done: DESIGN §1–§12 settled (dark-fantasy metroidvania with roguelike/RPG elements, fallen
   knight, sword combat, castle-outskirts first slice); later topics listed under DESIGN *Deferred*.
 - P2 done: Godot 4.6.3 project (GDScript, Compatibility, 1280×720), grey `src/main.tscn`, Windows
@@ -313,7 +318,120 @@ Per-unit history lives in git log and the PLAN.md rows, not here.
   Candidate GLB: `out/p34-knight/knight.glb`. The app installation and central provenance entry
   await the user's art verdict. Published output was not rebuilt.
 
+- P40 done (uncommitted): screens say aid station, supplies and dropped pack (HUD, rest and pickup
+  messages, map legend, slot list, controls page, and the Story description in `data/difficulty.json`).
+  Code names, sound events and save keys keep shrine, currency and remains. The map legend now spaces
+  its entries by text width. All 22 suites pass; the five screens were checked in a window at 1280×720.
+  Left for later units: "Castle outskirts" and the room names (`data/levels/outskirts.json`, P46) and
+  the "Strike" label (P41).
+
+- P41 done (uncommitted; played and approved by the user 2026-12-21): `Gun` (`src/combat/gun.gd`, `data/weapons.json` "garand": 8
+  rounds, 0.24 s between shots, 1.3 s reload, range 10 m forward, 6 up, 3.4 down) and `Melee` (the old
+  `Sword`, reach cut from 1.9 to 1.4 m forward). `Combat.shoot` hits the nearest target before a wall;
+  a down shot bounces off a target within 2.6 m. `AmmoDisplay` shows the magazine under the supplies.
+  Controls per DESIGN §13; the Controls page rows are closer together so eleven fit at 720p.
+  Its trigger and reload rules are now in DESIGN §6. Stand-ins: a box rifle on the knight (until P48), a plain
+  tracer (P42) and borrowed sounds for shot, empty and reload (P51).
+  `tests/gun_test.gd`; all 23 suites pass. Aim, tracer, reload, bounce and the Controls page were
+  checked in a window at 1280×720 with scripted input; the sounds were not heard.
+
+- P42 done (uncommitted; look awaits the user): `Fx.shot(result, along, reach)` now draws a muzzle flash
+  (`muzzle` burst at the gun's origin), the tracer, a `blood` puff on a body, yellow-white `shield`
+  sparks flying back off a shield, and `wall_dust` where a round with no target stops short of the gun's
+  reach (wall, floor or ceiling). Presets in `data/fx.json`; `Player._resolve_shot` passes `gun.reach()`.
+  Melee keeps the old gold `hit` and blue `block` bursts. `tests/fx_test.gd` gained hand-made shot cases
+  and a run in the room. All 23 suites pass; not looked at in a window.
+
+- P43 done (uncommitted; feel awaits P46): `Rifleman` (`src/enemies/rifleman.gd`, `data/enemies.json`
+  "rifleman"): notices the hero at 10.5 m, aims from 9.5 m for 1.0 s (an orange line follows the hero and
+  locks, thicker and brighter, for the last 0.3 s), fires, then works the bolt for 1.2 s. Within 1.8 m he
+  stabs with the bayonet instead. He never aims through a wall. `EnemyShot` (`enemy_shot.gd`) travels at
+  18 m/s, is a hero hazard, flies on through a dodge, and ends at a wall or when its shooter resets; a
+  round that lands is used up (`Player` calls `spend()` on the "source" that `Combat.hazard_hit` now
+  returns). Aim, lock and stab windup scale with difficulty. Drops 12 supplies (`data/world.json`).
+  An enemy's data may name another type's `"model"`: he borrows the hollow soldier's, with a box rifle,
+  until P49. All 23 suites pass; captures in `out/p43-rifleman/` (sounds not heard).
+  No level holds a rifleman yet: P46 places him. For P46: the camera shows about 6 m behind the
+  hero, so a rifleman 9.5 m behind them fires from off-screen.
+
+- P44 done (uncommitted; feel awaits P46): `ShieldSoldier` (`shield_soldier.gd`) is the sentinel's
+  behaviour on its own numbers (`ShieldSentinel._init` takes a type name); his shield stops gun rounds
+  and blows from the front, not from behind or a down shot. `Grenadier` (`grenadier.gd`, `data/enemies.json`
+  "grenadier"): stands where placed, draws back for 1.0 s while a `LandingMark` (blast-sized column on a
+  floor strip) follows the hero's floor point and locks for the last 0.3 s, throws within 9 m, then is
+  open for 1.8 s. `Grenade` (`grenade.gd`): fixed 1.1 s arc to the mark (drops where a wall stops it),
+  0.5 s fuse, 0.25 s blast box (2 points); a target while flying or fused, so a shot or blow sets it off
+  harmlessly (`Fx.pop`); a reset removes it. `BarbedWire` (`src/hazards/barbed_wire.gd`: hurts, returns the
+  hero to the last safe ledge, not shootable) and `Mine` (`mine.gd`: 2 points and the same return, then
+  gone until a rest or fall; a shot defuses it) come from `"wire"` and `"mines"` in a level's data, numbers
+  in `data/hazards.json`; `TestRoom.traps` lets `ShrineLoop` re-arm mines. New `blast` sound event (borrows
+  `death_enemy`), `blast` and `pop` bursts, `landing_mark` and `grenade` looks in `data/fx.json`. Both
+  enemies borrow existing models (`"model"`). `tests/enemies_test.gd` extended; all 23 suites pass. Not
+  looked at in a window and no level places them yet (P46).
+
+- P45 done (uncommitted; feel awaits P46): `MgGunner` (`src/enemies/mg_gunner.gd`, `data/enemies.json`
+  "mg_gunner", 36 health): sleeps until the hero is within 11 m or hits him, then cycles burst (6 rounds
+  0.45 m above the floor, on a line shown for 0.8 s) → charge (13 m/s for 0.75 s, 2 points; a wall ends
+  it) → bundle (a `Grenade` with a 24 m wide, 0.7 m high blast, 2 points; its mark follows the hero and
+  locks for the last 0.3 s; a shot sets it off harmlessly, as with any grenade). Defeat grants
+  `wall_jump`, pays 120 supplies, removes his rounds and bundle, and is saved; he stays down. Save
+  format is now 3: formats 1 and 2 (knight game) are refused, per DESIGN §13; the slot shows as
+  unreadable and the old file is kept as `.bad` when a new game overwrites it. `AimLine`
+  (`aim_line.gd`) is shared with the rifleman; `Enemy` gained `_open_distance` and `_floor_below`. He
+  borrows the hollow soldier's model, with a box MG, until P49. `tests/mg_gunner_test.gd` plays each
+  attack in the test room, standing still (hurt) and with its answer (unhurt); all 24 suites pass.
+  Captures in `out/p45-gunner/`; the sounds were not heard.
+  For P46: the slice still holds the Gate Warden, so swap him in `data/levels/outskirts.json` and
+  update the suites that look for `GateWarden` there; reword "Wall cling and wall jump learned"
+  (`shrine_loop.gd`) for the climbing hook; judge his health against the Garand.
+
+- P46 done (uncommitted; played and approved by the user 2026-12-21, the feel gate for P42–P46): the slice holds 5 riflemen, 2 shield soldiers, 4
+  grenadiers (each on a new ledge, facing the approach, hittable from the floor below) and the MG gunner.
+  Spikes became wire (the rooftop strip is now 3 m wide, was 4, so a plain jump clears it), 4 mines and 3
+  low covers were added (1.3 m: stops a standing shot both ways, so shoot over it with a jump). Rooms and
+  area have their DESIGN §12 names. Rifleman health 3 → 4, so one magazine is two riflemen. The gunner
+  keeps 36 (about 15 s of steady fire). Riflemen and grenadiers start nothing while off the screen
+  (`Enemy._in_view`). New boxes are `"plain"` in the level data and show as stone blocks until P50.
+  `tests/slice_test.gd` plays the route unhurt by wire or mines and beats the gunner with the gun.
+  Not looked at in a window; frame time not measured.
+
+- P47 done (agreed by the user 2026-12-21): [WW2 art brief](art/source/ww2.md). One knight rig for the hero
+  and all four Germans (shared clips), clip lists from the code's states, budgets (hero 12k, soldiers
+  8–10k, gunner 14k, village kit 60k in the busiest shot), review shots in the P46 rooms, dusk light rules.
+
+- P48 approved by the user and installed in the working tree on 2026-12-22 (branch `v3`,
+  HEAD `d98c3371`). Blender 5.1.2 rebuilt the uniform, Garand and clips from both the
+  existing knight GLB and the Quaternius Blends folder. The asset has 7,276 triangles, including
+  600 for the rifle and 44 for the reload clip. The shared player view uses upper-body aim, recoil and
+  reload over locomotion. The shot effects start at the rifle, while the combat ray uses its
+  existing lane. The three rifle-butt strikes and dodge tuck have new hand poses.
+  [Right-facing poses](out/p48-rifleman/poses-right.png),
+  [left-facing poses](out/p48-rifleman/poses-left.png) show the Village road and Bell tower.
+  The [live-input clip](out/p48-rifleman/gameplay.mp4) shows the Village road. Both used 1280×720
+  and 2× MSAA. Only the two detail stills use a closer camera. Godot 4.6.3 imported the approved
+  GLB locally and the soldier suite passed in a 1280×720 window. The suite checks the running,
+  firing and falling poses and the barrel line. All 24 headless suites passed in the installed
+  checkout with fixed physics steps. Some headless suites logged cleanup diagnostics at exit.
+  The Village road window spot check on UHD 620 (180 uncapped frames, 720p, 2× MSAA) recorded
+  11.33 ms p50 and 20.93 ms p95. Full performance verification remains P52. Published output
+  was not rebuilt.
+
+- P49 ready for art approval (branch `v3`, HEAD `d98c3371`, dirty checkout). Blender 5.1.2
+  built the field-grey rifleman (7,828 triangles), grenadier (7,916), shield soldier (7,944),
+  and MG gunner (9,164) with `art/source/build_ww2_enemies.py`. The candidate in
+  `out/p49-enemies/project/` uses their own models and state clips. The rifle and MG visuals
+  meet the existing aim lanes, and the animated throwing hands reach the existing release points.
+  At 1280×720 and 2× MSAA, 34 captures cover the two facings across the four rooms. The
+  [lineup](out/p49-enemies/lineup.png) uses a closer camera, and the
+  [encounters](out/p49-enemies/encounters.png) show the normal camera and warnings.
+  All 24 headless suites passed across the final runs on Godot 4.6.3. The save and screens suites
+  passed when run serially because both use the same test save slots. The enemy-view suite
+  also passed in a window, and the captures show the rim lights and orange windups.
+  A Church square spot check on UHD 620 (180 uncapped frames, 720p, 2× MSAA) recorded
+  12.77 ms p50 and 24.53 ms p95. Full performance verification remains P52. Candidate
+  assets and wiring stay in the review copy pending user approval. Published output was not rebuilt.
+
 ## Next action
-- Gate 3: the user confirmed completing the playthrough on 2026-12-13. Their verdict is pending.
-- P34 (Codex): get the user's verdict on the knight preview before installing it, then P35 and P36.
-- P29 (Codex): finish the built-in controller playthrough when a Steam Deck is available.
+- Codex: the user reviews the four P49 soldiers. Install the exact approved revision and record
+  provenance after approval. P50 (village) follows its brief.
+- P51 (Codex): sound and music, after the events of P41–P45 exist.

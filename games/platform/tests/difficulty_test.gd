@@ -159,6 +159,11 @@ func _windups() -> void:
 		s.state = HollowSoldier.State.CHASE
 		s.think(0.0, s.center() + Vector2(-1.0, 0.0), false)
 		_check(s.state == HollowSoldier.State.WINDUP and is_equal_approx(s._time, 0.7 * k), "%s: soldier windup %.2f s (got %.2f)" % [p, 0.7 * k, s._time])
+		var r := Rifleman.new()
+		r.state = Rifleman.State.ENGAGE
+		r.think(0.0, r.center() + Vector2(-6.0, 0.0), false)
+		var aim: float = r.data["aim"]
+		_check(r.state == Rifleman.State.AIM and is_equal_approx(r._time, aim * k), "%s: rifleman aim %.2f s (got %.2f)" % [p, aim * k, r._time])
 		var b := CarrionBat.new()
 		b.think(0.0, b.center() + Vector2(-1.0, 0.0))
 		_check(b.is_telegraphing() and is_equal_approx(b._time, 0.5 * k), "%s: bat shriek %.2f s (got %.2f)" % [p, 0.5 * k, b._time])
@@ -174,7 +179,7 @@ func _windups() -> void:
 		_check(w.state == GateWarden.State.WINDUP and is_equal_approx(w._time, raw * k), "%s: Warden windup %.2f s (got %.2f)" % [p, raw * k, w._time])
 		# Active and recovery times are untouched by any preset.
 		_check(is_equal_approx(float(s.data["swing"]), 0.15) and is_equal_approx(float(s.data["recovery"]), 0.8), "%s: soldier swing and recovery unchanged" % p)
-		for e: Node in [s, b, t, w]:
+		for e: Node in [s, r, b, t, w]:
 			e.free()
 	Difficulty.set_preset(Difficulty.NORMAL)
 
@@ -266,14 +271,9 @@ func _save_format() -> void:
 	s.difficulty = Difficulty.HARD
 	var back := SaveGame.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	_check(back != null and back.difficulty == Difficulty.HARD, "the preset is saved and read back")
-	var old := s.to_dict()
-	old["format"] = 1
-	old.erase("difficulty")
-	var loaded := SaveGame.from_dict(old)
-	_check(loaded != null and loaded.difficulty == Difficulty.NORMAL, "a format 1 save loads as Normal")
 	var bad := s.to_dict()
 	bad.erase("difficulty")
-	_check(SaveGame.from_dict(bad) == null, "a format 2 save without a difficulty is refused")
+	_check(SaveGame.from_dict(bad) == null, "a save without a difficulty is refused")
 
 
 ## The keeper sets the slot's preset on load and saves a later change.
@@ -282,13 +282,6 @@ func _scene_keeper() -> void:
 	s.area = "Test room"
 	s.difficulty = Difficulty.STORY
 	SaveSlots.write(1, s)
-	var old := SaveGame.new().to_dict()
-	old["format"] = 1
-	old.erase("difficulty")
-	DirAccess.make_dir_recursive_absolute(DIR)
-	var f := FileAccess.open(SaveSlots.path(2), FileAccess.WRITE)
-	f.store_string(JSON.stringify(old))
-	f.close()
 
 	Difficulty.set_preset(Difficulty.HARD)
 	SaveSlots.selected = 1
@@ -298,13 +291,6 @@ func _scene_keeper() -> void:
 	Difficulty.set_preset(Difficulty.HARD)
 	(main.keeper as SaveKeeper).save_now()
 	_check(SaveSlots.load_slot(1).difficulty == Difficulty.HARD, "a change is kept by the next save")
-	await _end(main)
-
-	SaveSlots.selected = 2
-	main = await _start()
-	_check(Difficulty.current == Difficulty.NORMAL, "an older save plays as Normal")
-	(main.keeper as SaveKeeper).save_now()
-	_check(SaveSlots.load_slot(2).difficulty == Difficulty.NORMAL, "and saves in the new format as Normal")
 	await _end(main)
 
 	Difficulty.set_preset(Difficulty.HARD)

@@ -1,6 +1,7 @@
 # Platform changelog
 
 One line per change a player would notice, newest first. Append only.
+- 2026-12-22: the player is now a US rifleman with a modeled Garand, directional aim and recoil while moving, a visible reload, and rifle-butt strikes.
 - 2026-12-10: the left stick navigates menus, shrine and map prompts follow controller rebindings, and holding B to leave pause no longer starts a dodge.
 - 2026-12-10: the castle outskirts and title backdrop now show weathered masonry and paving, with arches, battlements, banners, rubble and a raised gate along the route.
 - 2026-12-10: sword strikes to the side, up and down (J/X, pad X; aim with W/S or up/down); pogo off the training dummy and the spike strip; five-point health, knockback and blinking i-frames when hurt.

@@ -1,7 +1,8 @@
 class_name Fx
 extends Node3D
-## Procedural combat effects (P18, DESIGN §14): hit and block sparks, the slash trail, hurt, enemy
-## death, hero death and shrine rest bursts, and screen shake. No asset files. One `Fx` node lives
+## Procedural combat effects (P18, P42, DESIGN §14): hit and block sparks, the slash trail, the gun's
+## muzzle flash, tracer, blood, shield sparks and wall dust, hurt, enemy death, hero death and aid
+## station bursts, and screen shake. No asset files. One `Fx` node lives
 ## beside the hero in the level; `Fx.of(hero)` finds it or makes it, so callers need no setup.
 ## Numbers: data/fx.json. Particles are one-shot CPUParticles3D that free themselves.
 
@@ -10,8 +11,11 @@ const NODE_NAME := "Fx"
 ## Every spawned burst and light is in one of these groups, with the preset name in meta "preset".
 const GROUP_BURST := "fx_burst"
 const GROUP_LIGHT := "fx_light"
+const GROUP_TRACER := "fx_tracer"
 ## Bursts sit a little in front of the play plane so nothing hides them.
 const BURST_Z := 0.3
+## A round that ends this much short of the gun's reach hit scenery, not open air.
+const WALL_MARGIN := 0.05
 
 var shake: ScreenShake
 
@@ -54,7 +58,7 @@ func _ready() -> void:
 
 # --- Events ----------------------------------------------------------------------------------
 
-## The sword's active swing connected: `result` is Combat.strike's answer, `blow` the way it travels.
+## The melee's active swing connected: `result` is Combat.strike's answer, `blow` the way it travels.
 func strike_landed(result: Dictionary, blow: Vector2) -> void:
 	for at: Vector2 in result.get("points", []):
 		burst("hit", at, blow)
@@ -64,10 +68,34 @@ func strike_landed(result: Dictionary, blow: Vector2) -> void:
 		shake.kick(_kick("block"))
 
 
+## A round was fired: `result` is Combat.shoot's answer, `reach` the gun's range. Draws the muzzle
+## flash and the tracer, then what the round met: a blood puff on a body, sparks on a shield, dust
+## where it stopped short at a wall or the floor.
+func shot(result: Dictionary, along: Vector2, reach := INF, muzzle := Vector2.INF) -> void:
+	var from: Vector2 = result["from"]
+	var to: Vector2 = result["to"]
+	if muzzle.is_finite():
+		# A wall or nearby target can stop a round inside the rifle model.
+		var visible_start := from.move_toward(to, from.distance_to(muzzle))
+		burst("muzzle", visible_start, along)
+		_tracer(visible_start, to, 0.0)
+	else:
+		burst("muzzle", from, along)
+		_tracer(from, to, float(_data["tracer"]["muzzle"]))
+	for at: Vector2 in result["points"]:
+		burst("blood", at, along)
+	for at: Vector2 in result["blocked_points"]:
+		burst("shield", at, along)
+	var stopped_short: bool = Vector2(result["from"]).distance_to(result["to"]) < reach - WALL_MARGIN
+	if stopped_short and result["points"].is_empty() and result["blocked_points"].is_empty():
+		burst("wall_dust", result["to"], along)
+	shake.kick(_kick("shot"))
+
+
 ## A swing began: draws its arc on the hero.
-func slash(hero: Node3D, sword: Sword) -> SlashTrail:
+func slash(hero: Node3D, melee: Melee) -> SlashTrail:
 	var trail := SlashTrail.new()
-	trail.setup(sword, _data["trail"])
+	trail.setup(melee, _data["trail"])
 	hero.add_child(trail)
 	return trail
 
@@ -75,6 +103,17 @@ func slash(hero: Node3D, sword: Sword) -> SlashTrail:
 func hero_hurt(at: Vector2) -> void:
 	burst("hurt", at)
 	shake.kick(_kick("hurt"))
+
+
+## A grenade or mine went off at `at`.
+func blast(at: Vector2) -> void:
+	burst("blast", at)
+	shake.kick(_kick("blast"))
+
+
+## A grenade or mine was shot or struck and went out harmlessly.
+func pop(at: Vector2) -> void:
+	burst("pop", at)
 
 
 func hero_death(at: Vector2) -> void:
@@ -105,6 +144,34 @@ func rest(at: Vector2) -> void:
 	tween.tween_property(light, "light_energy", float(cfg["energy"]), time * 0.3)
 	tween.tween_property(light, "light_energy", 0.0, time * 0.7)
 	tween.tween_callback(light.queue_free)
+
+
+## A bright line from the muzzle to the end of the round's path, gone in a few frames.
+func _tracer(from: Vector2, to: Vector2, muzzle: float) -> void:
+	var cfg: Dictionary = _data["tracer"]
+	from = from.move_toward(to, muzzle)
+	var length := from.distance_to(to)
+	if length < 0.05:
+		return
+	var c: Array = cfg["color"]
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(c[0], c[1], c[2], float(cfg["alpha"]))
+	var box := BoxMesh.new()
+	box.size = Vector3(length, float(cfg["width"]), float(cfg["width"]))
+	box.material = material
+	var line := MeshInstance3D.new()
+	line.mesh = box
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var middle := (from + to) * 0.5
+	line.position = Vector3(middle.x, middle.y, BURST_Z)
+	line.rotation.z = (to - from).angle()
+	line.add_to_group(GROUP_TRACER)
+	add_child(line)
+	var tween := line.create_tween()
+	tween.tween_property(material, "albedo_color:a", 0.0, float(cfg["time"]))
+	tween.tween_callback(line.queue_free)
 
 
 # --- Bursts ----------------------------------------------------------------------------------

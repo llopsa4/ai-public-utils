@@ -24,11 +24,13 @@ godot --headless --path . --script res://tests/smoke_test.gd
 godot --headless --path . --script res://tests/camera_test.gd
 godot --headless --path . --script res://tests/player_test.gd
 godot --headless --path . --script res://tests/combat_test.gd
+godot --headless --path . --script res://tests/gun_test.gd
 godot --headless --path . --script res://tests/controls_test.gd
 godot --headless --path . --script res://tests/enemies_test.gd
 godot --headless --path . --script res://tests/enemy_view_test.gd
 godot --headless --path . --script res://tests/world_test.gd
 godot --headless --path . --script res://tests/warden_test.gd
+godot --headless --path . --script res://tests/mg_gunner_test.gd
 godot --headless --path . --script res://tests/difficulty_test.gd
 godot --headless --path . --script res://tests/wall_jump_test.gd
 godot --headless --path . --script res://tests/slice_test.gd
@@ -36,7 +38,7 @@ godot --headless --path . --script res://tests/save_test.gd
 godot --headless --path . --script res://tests/map_test.gd
 godot --headless --path . --script res://tests/settings_test.gd
 godot --headless --path . --script res://tests/theme_test.gd
-godot --headless --path . --script res://tests/knight_test.gd
+godot --headless --path . --script res://tests/soldier_test.gd
 godot --headless --path . --script res://tests/screens_test.gd
 godot --headless --path . --script res://tests/fx_test.gd
 godot --headless --path . --script res://tests/audio_test.gd

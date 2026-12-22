@@ -9,7 +9,7 @@ extends SceneTree
 const DT := 1.0 / 60.0
 const SETTINGS_FILE := "user://audio_test_settings.json"
 const EVENTS := [
-	"strike", "hit", "block", "hurt", "dodge", "jump", "land", "wall_cling", "telegraph",
+	"shot", "empty", "reload", "blast", "strike", "hit", "block", "hurt", "dodge", "jump", "land", "wall_cling", "telegraph",
 	"shrine_rest", "pickup", "death_enemy", "death_hero", "menu_move", "menu_confirm", "menu_back",
 ]
 
@@ -199,7 +199,7 @@ func _silence(sfx: Sfx) -> void:
 
 
 func _release() -> void:
-	for a: String in [Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.ATTACK, Controls.JUMP, Controls.DODGE]:
+	for a: String in [Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.MELEE, Controls.JUMP, Controls.DODGE]:
 		Input.action_release(a)
 
 
@@ -236,7 +236,7 @@ func _scene_hooks() -> void:
 	# Strike.
 	_fresh(sfx)
 	var strikes := _count("strike")
-	hero.sword.press()
+	hero.melee.press()
 	await _frames(3)
 	_check(_count("strike") == strikes + 1, "a swing plays the strike sound")
 	await _frames(40)
@@ -259,7 +259,7 @@ func _scene_hooks() -> void:
 		hero.velocity = Vector3.ZERO
 		_fresh(sfx)
 		var hits := _count("hit")
-		hero.sword.press()
+		hero.melee.press()
 		await _frames(30)
 		_check(_count("hit") >= hits + 1, "a strike that lands plays the hit sound")
 	# Enemy death, heard near and not heard far away.

@@ -71,7 +71,8 @@ func _ready() -> void:
 	box.size = Vector3(size.x, size.y, 0.8)
 	shape.shape = box
 	add_child(shape)
-	view = EnemyView.new(kind)
+	# "model" borrows another type's model until this one has its own.
+	view = EnemyView.new(str(data.get("model", kind)))
 	# Walker models stand on the floor; the bat's is centred like its body.
 	view.position.y = 0.0 if data.get("flies", false) else -size.y * 0.5
 	add_child(view)
@@ -255,6 +256,14 @@ func _aware_of(hero: Vector2) -> bool:
 	return absf(to.x) < float(data["aggro_range"]) and absf(to.y) < float(data["aggro_height"])
 
 
+## Is his middle on the screen? Those who strike from afar only notice a hero, and only start an
+## attack, while the player can see them: the camera shows less behind the hero than ahead, and stops
+## at the edge of the hero's room.
+func _in_view() -> bool:
+	var cam := get_viewport().get_camera_3d() as SideCamera
+	return cam == null or cam.view_rect().has_point(center())
+
+
 ## Patrol turn: past the placement's "range" from the spawn while walking away.
 func _beyond_range() -> bool:
 	var r: float = data.get("range", 0.0)
@@ -277,6 +286,21 @@ func _walk(vx: float, delta: float) -> void:
 	velocity.x = vx
 	velocity.y = 0.0 if is_on_floor() else maxf(velocity.y - GRAVITY * delta, -24.0)
 	move_and_slide()
+
+
+## Metres from `from` toward `to` before the world gets in the way.
+func _open_distance(from: Vector2, to: Vector2) -> float:
+	var wall := get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(Vector3(from.x, from.y, 0.0), Vector3(to.x, to.y, 0.0), 1))
+	return from.distance_to(to) if wall.is_empty() else from.distance_to(Vector2(wall["position"].x, wall["position"].y))
+
+
+## The floor under `at`; where there is none (a pit), a point level with the feet of a hero there.
+func _floor_below(at: Vector2) -> Vector2:
+	var from := Vector3(at.x, at.y, 0.0)
+	var hit := get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(from, from - Vector3(0.0, 40.0, 0.0), 1))
+	return Vector2(at.x, hit["position"].y) if not hit.is_empty() else Vector2(at.x, at.y - 0.95)
 
 
 ## A wall or a drop ahead in the facing direction.

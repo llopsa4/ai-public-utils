@@ -143,7 +143,7 @@ func _start() -> Node3D:
 
 
 func _end(main: Node3D) -> void:
-	for a: String in [Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.JUMP, Controls.DODGE, Controls.ATTACK, Controls.INTERACT]:
+	for a: String in [Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.JUMP, Controls.DODGE, Controls.MELEE, Controls.INTERACT]:
 		Input.action_release(a)
 	main.queue_free()
 	await process_frame

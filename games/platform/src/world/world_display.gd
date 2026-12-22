@@ -1,7 +1,7 @@
 class_name WorldDisplay
 extends CanvasLayer
-## Greybox readouts: carried currency under the health pips, a rest prompt near a shrine, and a
-## short message line ("Rested", "Remains recovered").
+## Greybox readouts: carried supplies under the health pips, a rest prompt near an aid station, and a
+## short message line ("Rested", "Pack recovered").
 
 const MESSAGE_TIME := 2.5
 
@@ -35,7 +35,7 @@ func _process(delta: float) -> void:
 
 
 func show_currency(amount: int) -> void:
-	_currency.text = "Currency  %d" % amount
+	_currency.text = "Supplies  %d" % amount
 
 
 func show_prompt(text: String) -> void:

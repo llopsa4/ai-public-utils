@@ -18,6 +18,8 @@ var spawn := Vector2.ZERO
 ## Built from the data; ShrineLoop resets the enemies and lights the shrines.
 var enemies: Array[Enemy] = []
 var shrines: Array[Shrine] = []
+## Mines built from the data; ShrineLoop arms them again with the enemies.
+var traps: Array[Mine] = []
 
 
 func _ready() -> void:
@@ -35,6 +37,12 @@ func _ready() -> void:
 		add_child(TrainingDummy.new(Vector2(d["x"], d["y"]), Vector2(d["w"], d["h"])))
 	for sp: Dictionary in data.get("spikes", []):
 		add_child(Spikes.new(Vector2(sp["x"], sp["y"]), Vector2(sp["w"], sp["h"]), int(sp["damage"])))
+	for w: Dictionary in data.get("wire", []):
+		add_child(BarbedWire.new(Vector2(w["x"], w["y"]), Vector2(w.get("w", 0.0), w.get("h", 0.0)), int(w.get("damage", 0))))
+	for m: Dictionary in data.get("mines", []):
+		var mine := Mine.new(Vector2(m["x"], m["y"]))
+		traps.append(mine)
+		add_child(mine)
 	for e: Dictionary in data.get("enemies", []):
 		var enemy := EnemySpawner.create(e)
 		if enemy != null:

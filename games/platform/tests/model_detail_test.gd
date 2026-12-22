@@ -1,12 +1,12 @@
 extends SceneTree
 ## P33: the Standard / High model detail setting. With no High files everything still loads from
-## Standard; with stand-in High files the knight, enemies and castle kit pick them, both on a fresh
+## Standard; with stand-in High files the enemies and castle kit pick them, both on a fresh
 ## load and when the setting changes mid-game. The stand-ins live only in the resource cache under a
 ## folder that does not exist, so real High models never change what this checks.
 
 const PATH := "user://test_model_detail.json"
 const HIGH_DIR := "res://art/models/test_high"
-const KNIGHT := "res://art/models/knight.glb"
+const SOLDIER := "res://art/models/soldier.glb"
 const KIT := "res://art/models/level/outskirts_kit.glb"
 const KINDS: Array[String] = ["hollow_soldier", "shield_sentinel", "carrion_bat", "gate_warden"]
 
@@ -53,7 +53,7 @@ func _clean() -> void:
 
 
 func _standards() -> Array[String]:
-	var out: Array[String] = [KNIGHT, KIT]
+	var out: Array[String] = [KIT]
 	for kind in KINDS:
 		out.append(EnemyView.path_for(kind))
 	return out
@@ -87,11 +87,10 @@ func _enemy_views() -> Array[EnemyView]:
 
 ## Every model on show comes from the set `high` names, and the node really holds that file.
 func _check_level(level: Node, high: bool, when: String) -> void:
-	var knight: Node = level.hero.get_node("Visual")
-	var want := HIGH_DIR.path_join("knight.glb") if high else KNIGHT
-	_check(knight.model_path == want and knight._model.scene_file_path == want,
-		"%s: the knight shows %s (got %s)" % [when, want, knight._model.scene_file_path])
-	want = HIGH_DIR.path_join("outskirts_kit.glb") if high else KIT
+	var soldier: Node = level.hero.get_node("Visual")
+	_check(soldier.model_path == SOLDIER and soldier._model.scene_file_path == SOLDIER,
+		"%s: the single-detail rifleman is on show" % when)
+	var want := HIGH_DIR.path_join("outskirts_kit.glb") if high else KIT
 	var room := level.room as Outskirts
 	_check(room.model_path == want, "%s: the castle kit is %s (got %s)" % [when, want, room.model_path])
 	var views := _enemy_views()

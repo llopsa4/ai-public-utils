@@ -1,7 +1,7 @@
 extends SceneTree
 ## P12: the settings store. Values round-trip through the file (the controls section is kept); video
 ## and audio values are applied; bad or hand-edited values fall back to defaults; with hitstop off
-## the hero's sword hit does not freeze it. Uses user://test_settings.json, never the real file.
+## the hero's melee hit does not freeze it. Uses user://test_settings.json, never the real file.
 
 const PATH := "user://test_settings.json"
 
@@ -195,7 +195,7 @@ func _reset() -> void:
 	_check(Settings.is_default(), "a reset is saved")
 
 
-## With hitstop off a sword hit must not freeze the hero; with it on it must.
+## With hitstop off a melee hit must not freeze the hero; with it on it must.
 func _hitstop_flag() -> void:
 	for enabled: bool in [true, false]:
 		Settings.set_value("gameplay", "hitstop", enabled)
@@ -211,7 +211,7 @@ func _hitstop_flag() -> void:
 		hero.position = Vector3(dummy.position.x - 1.0, dummy.position.y, 0.0)
 		hero.facing = 1
 		hero.velocity = Vector3.ZERO
-		hero.sword.press()
+		hero.melee.press()
 		var froze := false
 		for i in 90:
 			await physics_frame

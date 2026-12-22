@@ -20,6 +20,7 @@ var active_shrine: Shrine
 
 var _hero: Player
 var _enemies: Array[Enemy] = []
+var _traps: Array[Mine] = []
 var _shrines: Array[Shrine] = []
 var _drops: Dictionary
 var _remains_size := Vector2(0.8, 0.8)
@@ -35,6 +36,7 @@ static func load_data() -> Dictionary:
 func setup(hero: Player, room: TestRoom, spawn: Vector3) -> void:
 	_hero = hero
 	_enemies = room.enemies
+	_traps = room.traps
 	_shrines = room.shrines
 	respawn_point = spawn
 	var data := load_data()
@@ -134,7 +136,7 @@ func _try_recover() -> void:
 	remains = null
 	wallet.add(amount)
 	Sfx.emit(_hero, "pickup")
-	_display.show_message("Remains recovered  +%d" % amount)
+	_display.show_message("Pack recovered  +%d supplies" % amount)
 	remains_recovered.emit(amount)
 
 
@@ -145,7 +147,7 @@ func _on_slain(enemy: Enemy) -> void:
 		fx.enemy_death(enemy.center(), enemy.is_boss())
 	wallet.add(int(_drops.get(enemy.kind, 0)))
 	if enemy.data.get("unlocks", "") == Abilities.WALL_JUMP:
-		_display.show_message("Wall cling and wall jump learned")
+		_display.show_message("Climbing hook: cling to walls and jump off them")
 
 
 func _on_hero_died() -> void:
@@ -178,3 +180,5 @@ func _floor_under(at: Vector2) -> Vector2:
 func _reset_enemies() -> void:
 	for e: Enemy in _enemies:
 		e.reset()
+	for m: Mine in _traps:
+		m.reset()

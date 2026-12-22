@@ -84,16 +84,16 @@ func _slice_doors() -> void:
 		links[d["a"]] = links.get(d["a"], []) + [d["b"]]
 		links[d["b"]] = links.get(d["b"], []) + [d["a"]]
 	_check(found.size() == rooms.size() - 1, "the slice's rooms form a chain of doors (%d doors, %d rooms)" % [found.size(), rooms.size()])
-	var seen := {"Road": true}
-	var queue: Array = ["Road"]
+	var seen := {"Village road": true}
+	var queue: Array = ["Village road"]
 	while not queue.is_empty():
 		var at: String = queue.pop_back()
 		for next: String in links.get(at, []):
 			if not seen.has(next):
 				seen[next] = true
 				queue.append(next)
-	_check(seen.size() == rooms.size(), "every room can be reached from the Road through doors")
-	_check(not (links.get("Road", []) as Array).has("Postern walk"), "the drop from the postern to the road is not a door")
+	_check(seen.size() == rooms.size(), "every room can be reached from the first room through doors")
+	_check(not (links.get("Village road", []) as Array).has("Back alley"), "the drop from the alley to the road is not a door")
 
 
 func _geometry() -> void:
@@ -148,11 +148,11 @@ func _in_game() -> void:
 	if map == null or view == null or keeper == null:
 		main.queue_free()
 		return
-	_check(Array(map.revealed) == ["Road"], "a new game has explored only the room it starts in (%s)" % str(map.revealed))
+	_check(Array(map.revealed) == ["Village road"], "a new game has explored only the room it starts in (%s)" % str(map.revealed))
 	_check(map.revealed.hash() == keeper.game.rooms.hash() and is_same(map.revealed, keeper.game.rooms), "the map shares the save's room list")
-	_check(map.visible_doors().size() == 1, "the door out of the Road shows before the next room is entered")
+	_check(map.visible_doors().size() == 1, "the door out of the first room shows before the next room is entered")
 
-	# Markers: the hero and the shrine show; the Warden's room is not revealed yet.
+	# Markers: the hero and the shrine show; the gunner's room is not revealed yet.
 	var kinds := _kinds(map)
 	_check(kinds.get(WorldMap.HERO, []) == [hero.center()], "the hero's marker is on the hero")
 	_check(kinds.get(WorldMap.SHRINE, []) == [level.shrines[0].center()], "the shrine's marker is on the shrine")
@@ -162,26 +162,26 @@ func _in_game() -> void:
 	# Walking into the next room reveals it; only that one.
 	hero.position = Vector3(40.0, 0.95, 0.0)
 	await _wait(3)
-	_check(map.is_revealed("Broken rampart"), "entering the Broken rampart reveals it")
-	_check(not map.is_revealed("Courtyard") and not map.is_revealed("Gatehouse"), "rooms not entered stay hidden")
+	_check(map.is_revealed("Shelled houses"), "entering the Shelled houses reveals it")
+	_check(not map.is_revealed("Church square") and not map.is_revealed("Roadblock"), "rooms not entered stay hidden")
 	_check(map.visible_rooms().size() == 2, "two rooms are drawn")
 	var before := map.revealed.size()
 	hero.position = Vector3(10.0, 0.95, 0.0)
 	await _wait(3)
 	_check(map.revealed.size() == before, "going back does not reveal anything twice")
 
-	# The Warden's marker appears once its room is entered and goes when it is beaten.
-	var warden: GateWarden = null
+	# The gunner's marker appears once its room is entered and goes when it is beaten.
+	var gunner: MgGunner = null
 	for e: Enemy in level.enemies:
-		if e is GateWarden:
-			warden = e
+		if e is MgGunner:
+			gunner = e
 	hero.position = Vector3(104.0, 0.95, 0.0)
 	await _wait(3)
 	hero.position = Vector3(10.0, 0.95, 0.0)
 	await _wait(3)
 	kinds = _kinds(map)
-	_check(kinds.get(WorldMap.BOSS, []) == [warden.spawn], "the Warden's marker sits where it sleeps")
-	warden.defeat()
+	_check(kinds.get(WorldMap.BOSS, []) == [gunner.spawn], "the gunner's marker sits where he sleeps")
+	gunner.defeat()
 	_check(not _kinds(map).has(WorldMap.BOSS), "a beaten boss leaves the map")
 	Abilities.clear()
 
@@ -196,6 +196,7 @@ func _in_game() -> void:
 	_check(loop.remains_amount() > 0, "dying dropped the remains")
 	kinds = _kinds(map)
 	_check(kinds.get(WorldMap.REMAINS, []) == [Vector2(loop.remains.position.x, loop.remains.position.y)], "the remains' marker sits on the remains")
+	_check(MapView.MARKER_LABELS[WorldMap.SHRINE] == "Aid station" and MapView.MARKER_LABELS[WorldMap.REMAINS] == "Dropped pack", "the legend says aid station and dropped pack")
 
 	# The reveal is saved and comes back.
 	var seen := map.revealed.duplicate()
@@ -209,8 +210,8 @@ func _in_game() -> void:
 	await _wait(2)
 	var map2: WorldMap = again.get("world_map")
 	_check(map2.revealed == seen, "loading the slot restores the explored rooms (%s)" % str(map2.revealed))
-	_check(not map2.is_revealed("Courtyard"), "a room never entered is still hidden after loading")
-	_check(map2.is_revealed("Gatehouse"), "a room entered earlier is still drawn after loading")
+	_check(not map2.is_revealed("Church square"), "a room never entered is still hidden after loading")
+	_check(map2.is_revealed("Roadblock"), "a room entered earlier is still drawn after loading")
 	again.queue_free()
 	await process_frame
 	await process_frame
@@ -220,7 +221,7 @@ func _in_game() -> void:
 	var unsaved := _start()
 	await _wait(2)
 	var map3: WorldMap = unsaved.get("world_map")
-	_check(map3 != null and unsaved.get("keeper") == null and Array(map3.revealed) == ["Road"], "an unsaved game starts a fresh map")
+	_check(map3 != null and unsaved.get("keeper") == null and Array(map3.revealed) == ["Village road"], "an unsaved game starts a fresh map")
 	await _screen(unsaved)
 
 

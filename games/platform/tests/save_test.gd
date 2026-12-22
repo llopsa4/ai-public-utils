@@ -73,8 +73,12 @@ func _format_round_trip() -> void:
 
 
 func _refused_files() -> void:
+	# Formats 1 and 2 are the knight game's saves (DESIGN §13).
+	var first := SaveGame.new().to_dict()
+	first["format"] = 1
+	first.erase("difficulty")
 	var older := SaveGame.new().to_dict()
-	older["format"] = 0
+	older["format"] = 2
 	var newer := SaveGame.new().to_dict()
 	newer["format"] = SaveGame.FORMAT_VERSION + 1
 	var unknown_difficulty := SaveGame.new().to_dict()
@@ -82,6 +86,7 @@ func _refused_files() -> void:
 	var cases := {
 		"broken JSON": "{\"format\": 1, \"area\": ",
 		"not an object": "[1, 2, 3]",
+		"a format 1 save": JSON.stringify(first),
 		"older format": JSON.stringify(older),
 		"newer format": JSON.stringify(newer),
 		"an unknown difficulty": JSON.stringify(unknown_difficulty),

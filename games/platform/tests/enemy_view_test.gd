@@ -19,9 +19,11 @@ func _run() -> void:
 	await process_frame
 	_models_and_light()
 	_soldier_clips()
+	_rifleman_clips()
 	_bat_clips()
 	_sentinel_clips()
 	_warden_clips()
+	_gunner_clips()
 	_hits_and_flinch()
 	await _corpse()
 	stage.free()
@@ -86,6 +88,17 @@ func _soldier_clips() -> void:
 	s.free()
 
 
+func _rifleman_clips() -> void:
+	var r := _place(Rifleman.new()) as Rifleman
+	_check(r.view.model_path.get_file() == "hollow_soldier.glb", "the rifleman borrows the soldier's model until P49")
+	_check(_show(r, Rifleman.State.AIM, r.data["aim"]) == &"idle" and r.view.tinted() == Enemy.TELEGRAPH_TINT, "an aiming rifleman stands and glows orange")
+	_check(_show(r, Rifleman.State.BOLT, r.data["bolt"]) == &"idle" and r.view.tinted().a == 0.0, "no glow while he works the bolt")
+	_check(_show(r, Rifleman.State.STAB_WINDUP, r.data["stab_windup"]) == &"telegraph", "drawing back the bayonet plays telegraph")
+	_check(_show(r, Rifleman.State.STAB, r.data["stab"]) == &"attack", "the stab plays attack")
+	_check(_show(r, Rifleman.State.STAB_RECOVER, 0.0) == &"attack" and r.view.progress() > 0.95, "its recovery finishes the attack clip")
+	r.free()
+
+
 func _bat_clips() -> void:
 	var b := _place(CarrionBat.new()) as CarrionBat
 	_check(_show(b, CarrionBat.State.HOVER, 0.0) == &"idle", "hovering bat idles")
@@ -126,6 +139,29 @@ func _warden_clips() -> void:
 	w.attack = GateWarden.Attack.SLAM
 	_check(_show(w, GateWarden.State.LEAP, 0.4) == &"telegraph_slam" and w.view.progress() > 0.95, "the slam leap holds the raised blade")
 	w.free()
+
+
+func _gunner_clips() -> void:
+	var g := _place(MgGunner.new()) as MgGunner
+	_check(g.view.model_path.get_file() == "hollow_soldier.glb", "the MG gunner borrows the soldier's model until P49")
+	_check(_show(g, MgGunner.State.DORMANT, 0.0) == &"idle", "sleeping gunner idles")
+	var expected := {
+		MgGunner.Attack.BURST: [&"idle", &"idle", &"idle"],
+		MgGunner.Attack.CHARGE: [&"telegraph", &"move", &"idle"],
+		MgGunner.Attack.BUNDLE: [&"telegraph", &"attack", &"attack"],
+	}
+	for attack: int in expected:
+		g.attack = attack as MgGunner.Attack
+		var name_: String = MgGunner.ATTACK_NAMES[attack]
+		_check(_show(g, MgGunner.State.WINDUP, g.spec()["windup"]) == expected[attack][0], "%s windup plays its clip" % name_)
+		_check(g.view.tinted() == Enemy.TELEGRAPH_TINT, "%s windup glows orange" % name_)
+		_check(_show(g, MgGunner.State.ACTIVE, 0.1) == expected[attack][1], "%s plays its clip" % name_)
+		_check(g.view.tinted().a == 0.0, "no glow once the %s is out" % name_)
+		_check(_show(g, MgGunner.State.RECOVER, 0.0) == expected[attack][2], "%s recovery plays its clip" % name_)
+	g.take_strike(Vector2.RIGHT, 1, g.center() - Vector2(1, 0))
+	g._update_look(DT)
+	_check(g.view.clip != &"hurt" and g.view.tinted() == Enemy.HIT_TINT, "the gunner flashes on a hit but never flinches")
+	g.free()
 
 
 func _hits_and_flinch() -> void:

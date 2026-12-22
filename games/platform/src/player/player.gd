@@ -1,7 +1,7 @@
 class_name Player
 extends CharacterBody3D
-## The hero body: reads input, steps PlayerMotor and Sword, moves on the z = 0 play plane, and
-## resolves strikes and hazards (src/combat/).
+## The hero body: reads input, steps PlayerMotor, Gun and Melee, moves on the z = 0 play plane, and
+## resolves shots, strikes and hazards (src/combat/).
 
 signal health_changed(points: int, max_points: int)
 signal died
@@ -17,7 +17,8 @@ const WALL_REACH := 0.12
 const SAFE_MARGIN := 0.6
 
 var motor := PlayerMotor.new()
-var sword := Sword.new()
+var gun := Gun.new()
+var melee := Melee.new()
 var health: Health
 ## Where spikes return the hero: the last spot stood on with ground under both feet and no hazard near.
 var last_safe := Vector3.INF
@@ -31,9 +32,8 @@ var facing: int:
 		motor.facing = value
 
 var _hurtbox_size := Vector2(0.8, 1.8)
-var _jump_was_held := false
-var _dodge_was_held := false
-var _attack_was_held := false
+## Actions held on the last step, to tell a press from a hold.
+var _held := {}
 var _hitstop := 0.0
 var _hurt_blink := 0.0
 var _display: HealthDisplay
@@ -56,7 +56,10 @@ func _ready() -> void:
 	add_child(_display)
 	health_changed.connect(_display.show_health)
 	health_changed.emit(health.points, health.max_points)
-	sword.swing_started.connect(_on_swing_started)
+	add_child(AmmoDisplay.new(gun))
+	gun.clicked.connect(func() -> void: Sfx.emit(self, "empty"))
+	gun.reload_started.connect(func() -> void: Sfx.emit(self, "reload"))
+	melee.swing_started.connect(_on_swing_started)
 	motor.jumped.connect(func(_from_wall: bool) -> void: Sfx.emit(self, "jump"))
 	motor.dodged.connect(func() -> void: Sfx.emit(self, "dodge"))
 	motor.clung.connect(func() -> void: Sfx.emit(self, "wall_cling"))
@@ -67,17 +70,19 @@ func _physics_process(delta: float) -> void:
 	var move := Input.get_axis(Controls.MOVE_LEFT, Controls.MOVE_RIGHT)
 	var aim := Input.get_axis(Controls.AIM_DOWN, Controls.AIM_UP)
 	var jump_held := Input.is_action_pressed(Controls.JUMP)
-	var dodge_held := Input.is_action_pressed(Controls.DODGE)
-	var attack_held := Input.is_action_pressed(Controls.ATTACK)
-	var jump_pressed := jump_held and not _jump_was_held
-	var dodge_pressed := dodge_held and not _dodge_was_held
-	var attack_pressed := attack_held and not _attack_was_held
-	_jump_was_held = jump_held
-	_dodge_was_held = dodge_held
-	_attack_was_held = attack_held
+	var jump_pressed := _pressed(Controls.JUMP)
+	var dodge_pressed := _pressed(Controls.DODGE)
+	var fire_pressed := _pressed(Controls.FIRE)
+	var melee_pressed := _pressed(Controls.MELEE)
+	var reload_pressed := _pressed(Controls.RELOAD)
 	_hurt_blink = maxf(_hurt_blink - delta, 0.0)
-	if attack_pressed and not motor.is_stunned():
-		sword.press()
+	if not motor.is_stunned():
+		if fire_pressed:
+			gun.press()
+		if melee_pressed:
+			melee.press()
+		if reload_pressed:
+			gun.press_reload()
 
 	if _hitstop > 0.0:
 		_hitstop -= delta
@@ -89,26 +94,35 @@ func _physics_process(delta: float) -> void:
 	wall_side = 0 if on_floor else _touching_wall(move)
 	motor.velocity = Vector2(velocity.x, velocity.y)
 	motor.step(move, jump_pressed, jump_held, dodge_pressed, on_floor, delta, wall_side)
-	if motor.is_dodging() or motor.is_stunned():
-		sword.cancel(motor.is_stunned())
+	var free := not motor.is_dodging() and not motor.is_stunned()
+	if free:
+		melee.step(delta, aim, on_floor, motor.facing)
 	else:
-		sword.step(delta, aim, on_floor, motor.facing)
+		melee.cancel(motor.is_stunned())
+	var shot := gun.step(delta, aim, on_floor, motor.facing, free and not melee.is_swinging())
 	_sync_velocity()
 	var fall_speed := -velocity.y
 	move_and_slide()
 	if not on_floor and is_on_floor() and fall_speed >= Sfx.land_min_fall():
 		Sfx.emit(self, "land")
 	position.z = PLANE_Z
-	_resolve_combat()
+	_resolve_combat(shot)
 	_update_look(delta)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_UNPAUSED:
 		# A menu button still held on resume must be released before it acts in gameplay.
-		_jump_was_held = Input.is_action_pressed(Controls.JUMP)
-		_dodge_was_held = Input.is_action_pressed(Controls.DODGE)
-		_attack_was_held = Input.is_action_pressed(Controls.ATTACK)
+		for action: String in [Controls.JUMP, Controls.DODGE, Controls.FIRE, Controls.MELEE, Controls.RELOAD]:
+			_held[action] = Input.is_action_pressed(action)
+
+
+## Went down since the last step; call once per action and step.
+func _pressed(action: String) -> bool:
+	var now := Input.is_action_pressed(action)
+	var before: bool = _held.get(action, false)
+	_held[action] = now
+	return now and not before
 
 
 func is_invulnerable() -> bool:
@@ -131,7 +145,8 @@ func take_damage(amount: int, from_x: float, to_safe := false) -> void:
 		return
 	var away := signf(position.x - from_x)
 	motor.hurt(int(away) if away != 0.0 else -motor.facing)
-	sword.cancel(true)
+	melee.cancel(true)
+	gun.interrupt(true)
 	_hurt_blink = motor.hurt_iframes
 	var emptied := health.damage(Difficulty.hero_damage(amount))
 	if not emptied:
@@ -148,9 +163,10 @@ func take_damage(amount: int, from_x: float, to_safe := false) -> void:
 		died.emit()
 
 
-## Full health again (resting at a shrine).
+## Full health and magazine again (resting at a shrine).
 func restore() -> void:
 	health.refill()
+	gun.refill()
 	health_changed.emit(health.points, health.max_points)
 
 
@@ -158,7 +174,7 @@ func restore() -> void:
 func respawn(at: Vector3) -> void:
 	position = at
 	motor.reset()
-	sword.cancel(true)
+	melee.cancel(true)
 	velocity = Vector3.ZERO
 	_hitstop = 0.0
 	_hurt_blink = 0.0
@@ -166,17 +182,19 @@ func respawn(at: Vector3) -> void:
 	restore()
 
 
+## A swing takes both hands: it breaks off a reload.
 func _on_swing_started() -> void:
+	gun.interrupt()
 	Sfx.emit(self, "strike")
 	var fx := Fx.of(self)
 	if fx != null:
-		fx.slash(self, sword)
+		fx.slash(self, melee)
 
 
-func _resolve_combat() -> void:
-	var bounced := false
-	if sword.is_active():
-		var result := Combat.strike(sword, center(), get_tree().get_nodes_in_group(Combat.TARGETS))
+func _resolve_combat(shot: bool) -> void:
+	var bounced := shot and _resolve_shot()
+	if melee.is_active():
+		var result := Combat.strike(melee, center(), get_tree().get_nodes_in_group(Combat.TARGETS))
 		if result["hits"] > 0:
 			Sfx.emit(self, "hit")
 		if result["blocked"] > 0:
@@ -184,25 +202,55 @@ func _resolve_combat() -> void:
 		if result["hits"] > 0 or result["blocked"] > 0:
 			var fx := Fx.of(self)
 			if fx != null:
-				fx.strike_landed(result, sword.strike_vector())
+				fx.strike_landed(result, melee.strike_vector())
 		if result["pogo"]:
-			motor.pogo(sword.pogo_height)
+			motor.pogo(melee.pogo_height)
 			_sync_velocity()
 			bounced = true
 		elif result["hits"] > 0 or result["blocked"] > 0:
-			if sword.dir == Sword.Dir.SIDE:
-				var push := sword.block_recoil_speed if result["blocked"] > 0 else sword.recoil_speed
-				motor.recoil(-sword.facing * push)
+			if melee.dir == Melee.Dir.SIDE:
+				var push := melee.block_recoil_speed if result["blocked"] > 0 else melee.recoil_speed
+				motor.recoil(-melee.facing * push)
 				_sync_velocity()
-			_hitstop = sword.hitstop if Settings.hitstop_enabled() else 0.0
+			_hitstop = melee.hitstop if Settings.hitstop_enabled() else 0.0
 	if bounced:
 		return
 	var hazards := get_tree().get_nodes_in_group(Combat.HAZARDS)
 	var hit := Combat.hazard_hit(hurt_rect(), hazards)
 	if not hit.is_empty():
+		var lands := not motor.is_invulnerable()
 		take_damage(hit["damage"], hit["from_x"], hit["return"])
+		if lands and hit["source"].has_method("spend"):
+			hit["source"].spend()
 	elif is_on_floor() and _safe_here(hazards):
 		last_safe = position
+
+
+## The round just fired: hits the nearest target before a wall. True when it bounced the hero up.
+func _resolve_shot() -> bool:
+	Sfx.emit(self, "shot")
+	var from := gun.origin(center())
+	var to := from + gun.vector() * gun.reach()
+	var wall := get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(Vector3(from.x, from.y, 0.0), Vector3(to.x, to.y, 0.0), 1))
+	var wall_distance := INF
+	if not wall.is_empty():
+		wall_distance = from.distance_to(Vector2(wall["position"].x, wall["position"].y))
+	var result := Combat.shoot(gun, center(), get_tree().get_nodes_in_group(Combat.TARGETS), wall_distance)
+	if result["hits"] > 0:
+		Sfx.emit(self, "hit")
+	if result["blocked"] > 0:
+		Sfx.emit(self, "block")
+	var fx := Fx.of(self)
+	if fx != null:
+		fx.shot(result, gun.vector(), gun.reach(), _visual.shot_muzzle(gun, from))
+	if result["pogo"]:
+		motor.pogo(gun.pogo_height)
+		_sync_velocity()
+		return true
+	if (result["hits"] > 0 or result["blocked"] > 0) and Settings.hitstop_enabled():
+		_hitstop = gun.hitstop
+	return false
 
 
 ## Ground under both feet and no hazard body within SAFE_MARGIN.

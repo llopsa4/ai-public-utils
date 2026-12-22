@@ -21,8 +21,10 @@ const ACTION_NAMES := {
 	Controls.AIM_DOWN: "Aim down",
 	Controls.JUMP: "Jump",
 	Controls.DODGE: "Dodge",
-	Controls.ATTACK: "Strike",
-	Controls.INTERACT: "Rest at a shrine",
+	Controls.FIRE: "Fire",
+	Controls.MELEE: "Melee",
+	Controls.RELOAD: "Reload",
+	Controls.INTERACT: "Rest at an aid station",
 	Controls.MAP: "Map",
 }
 const CELL_WIDTH := 150.0
@@ -111,7 +113,7 @@ func _build_gameplay() -> void:
 		difficulty = difficulty_row(col)
 	var shake := _toggle(col, "Screen shake", Settings.GAMEPLAY, "screen_shake")
 	_toggle(col, "Hitstop", Settings.GAMEPLAY, "hitstop")
-	menu.add_note(col, "Hitstop is the brief freeze when a strike lands. Screen shake nudges the picture when you hit or are hurt.")
+	menu.add_note(col, "Hitstop is the brief freeze when a shot or strike lands. Screen shake nudges the picture when you hit or are hurt.")
 	if not in_game:
 		menu.add_note(col, "Difficulty belongs to each save slot: pick it when a new game starts, and change it from the pause menu or its Settings.")
 	_reset_and_back(col, Settings.GAMEPLAY)
@@ -138,6 +140,8 @@ func difficulty_row(col: Control) -> ChoiceRow:
 
 func _build_controls() -> void:
 	var col := menu.make_page(CONTROLS_PAGE, "Controls", MenuScreen.Place.CENTER, 700.0)
+	# Eleven rows must fit in 720 lines with the panel edges showing.
+	col.add_theme_constant_override("separation", 2)
 	rebinder = Rebinder.new()
 	rebinder.finished.connect(_on_bound)
 	rebinder.cancelled.connect(_on_cancelled)

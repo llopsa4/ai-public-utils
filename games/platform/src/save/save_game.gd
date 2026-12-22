@@ -3,12 +3,10 @@ extends RefCounted
 ## What one slot holds (DESIGN §13): unlocked abilities, defeated bosses, the last shrine rested at,
 ## carried currency, the dropped remains (place and amount), the map rooms revealed and play time.
 ## Not saved: ordinary enemies, health, the hero's exact position. `from_dict` refuses anything that
-## is this format version or a known older one, so a broken file never half-loads. Format 2 added
-## the difficulty preset (DESIGN §15); a format 1 save loads as Normal.
+## is not this format version, so a broken file never half-loads. Formats 1 and 2 are saves of the
+## knight game, which are refused (DESIGN §13); SaveSlots keeps a refused file as .bad.
 
-const FORMAT_VERSION := 2
-## Older formats that still load, upgraded on the next save.
-const OLDER_FORMATS: Array[int] = [1]
+const FORMAT_VERSION := 3
 
 ## Shown on the slot select.
 var area := ""
@@ -52,12 +50,9 @@ static func from_dict(d: Variant) -> SaveGame:
 	if not d is Dictionary:
 		return null
 	var src: Dictionary = d
-	if not _is_number(src.get("format")):
+	if not _is_number(src.get("format")) or int(src["format"]) != FORMAT_VERSION:
 		return null
-	var format := int(src["format"])
-	if format != FORMAT_VERSION and not OLDER_FORMATS.has(format):
-		return null
-	if format >= 2 and not Difficulty.is_preset(src.get("difficulty")):
+	if not Difficulty.is_preset(src.get("difficulty")):
 		return null
 	for key: String in ["area", "shrine"]:
 		if not src.get(key) is String:
@@ -70,7 +65,7 @@ static func from_dict(d: Variant) -> SaveGame:
 	s.shrine = src["shrine"]
 	s.currency = int(src["currency"])
 	s.play_time = float(src["play_time"])
-	s.difficulty = src["difficulty"] if format >= 2 else Difficulty.NORMAL
+	s.difficulty = src["difficulty"]
 	for key: String in ["abilities", "bosses", "rooms"]:
 		var list: Variant = src.get(key)
 		if not list is Array:

@@ -1,7 +1,8 @@
 # Platform entrypoint
 
 Platform (working title; folder `platform/`) is a single-player **3D platformer seen from the side**
-for the Windows desktop. It is built in Godot, with models authored in Blender or taken from
+for the Windows desktop, about a WW2 rifleman in northwest Europe in late 1944 (until 2026-12-21 it was
+a dark-fantasy knight game). It is built in Godot, with models authored in Blender or taken from
 Quaternius. It is vibe coded: the user describes what they want and judges it by playing. Follow the
 [repository instructions](../../AGENTS.md) and the shared Codex/Claude [workflow](../WORKFLOW.md)
 (modes, ownership, handoff files, approval, session handoff).

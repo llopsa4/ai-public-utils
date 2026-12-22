@@ -127,7 +127,7 @@ func _helpers() -> void:
 	save.play_time = 3909.0
 	save.currency = 120
 	SaveSlots.write(2, save)
-	_check(TitleMenu.describe(2) == "Slot 2     Castle outskirts  ·  1:05:09  ·  120 currency", "a used slot shows area, time and currency (%s)" % TitleMenu.describe(2))
+	_check(TitleMenu.describe(2) == "Slot 2     Castle outskirts  ·  1:05:09  ·  120 supplies", "a used slot shows area, time and supplies (%s)" % TitleMenu.describe(2))
 	var f := FileAccess.open(SaveSlots.path(3), FileAccess.WRITE)
 	f.store_string("not json")
 	f.close()
@@ -481,16 +481,17 @@ func _gameplay_bindings(main: Node) -> void:
 	await _gamepad_button(JOY_BUTTON_Y, true)
 	await _gamepad_button(JOY_BUTTON_Y, false)
 	_check(rests.size() == 1, "default Y rests at a shrine")
-	Controls.bind_key(Controls.INTERACT, 1, KEY_K, false)
+	Controls.bind_key(Controls.INTERACT, 1, KEY_O, false)
 	Controls.clear_key(Controls.INTERACT, 0, false)
-	Controls.bind_button(Controls.INTERACT, JOY_BUTTON_RIGHT_SHOULDER, false)
+	Controls.bind_button(Controls.INTERACT, JOY_BUTTON_RIGHT_STICK, false)
 	await _gamepad_button(JOY_BUTTON_Y, true)
 	await _gamepad_button(JOY_BUTTON_Y, false)
 	_check(rests.size() == 1, "old Y no longer rests after rebinding")
-	await _gamepad_button(JOY_BUTTON_RIGHT_SHOULDER, true)
-	await _gamepad_button(JOY_BUTTON_RIGHT_SHOULDER, false)
-	_check(rests.size() == 2, "rebound RB rests at a shrine")
-	_check(loop._display._prompt.text == "Rest  [K / RB]", "shrine prompt shows the current bindings")
+	await _gamepad_button(JOY_BUTTON_RIGHT_STICK, true)
+	await _gamepad_button(JOY_BUTTON_RIGHT_STICK, false)
+	_check(rests.size() == 2, "rebound R3 rests at a shrine")
+	_check(loop._display._prompt.text == "Rest  [O / R3]", "shrine prompt shows the current bindings")
+	_check(SettingsPages.ACTION_NAMES[Controls.INTERACT] == "Rest at an aid station", "the controls page names the aid station")
 	loop.rested.disconnect(record_rest)
 
 	var map: MapView = main.map_view

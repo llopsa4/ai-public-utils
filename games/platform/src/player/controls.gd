@@ -1,8 +1,8 @@
 class_name Controls
 extends RefCounted
 ## Input actions for the hero, registered at start so project.godot stays free of event blobs.
-## Keyboard: A/D or arrows to move, W/S or up/down to aim, Space to jump, Shift to dodge, J or X to strike, E to rest at a shrine, Tab for the map.
-## Gamepad: stick/d-pad to move and aim, A jump, B dodge, X strike, Y rest, Back for the map.
+## Keyboard: A/D or arrows to move, W/S or up/down to aim, Space to jump, Shift to dodge, J or X to fire, K or C to strike, R to reload, E to rest at an aid station, Tab for the map.
+## Gamepad: stick/d-pad to move and aim, A jump, B dodge, X fire, RB strike, LB reload, Y rest, Back for the map.
 ##
 ## Rebinding (P14, DESIGN §13): each action has KEY_SLOTS keyboard keys (0 = empty) and one pad
 ## button. The left stick stays on move and aim and is not rebindable. Keyboard and pad are kept
@@ -15,14 +15,16 @@ const MOVE_LEFT := "move_left"
 const MOVE_RIGHT := "move_right"
 const JUMP := "jump"
 const DODGE := "dodge"
-const ATTACK := "attack"
+const FIRE := "fire"
+const MELEE := "melee"
+const RELOAD := "reload"
 const AIM_UP := "aim_up"
 const AIM_DOWN := "aim_down"
 const INTERACT := "interact"
 const MAP := "map"
 
 ## Rebindable actions, in the order the settings screen lists them.
-const ACTIONS: Array[String] = [MOVE_LEFT, MOVE_RIGHT, AIM_UP, AIM_DOWN, JUMP, DODGE, ATTACK, INTERACT, MAP]
+const ACTIONS: Array[String] = [MOVE_LEFT, MOVE_RIGHT, AIM_UP, AIM_DOWN, JUMP, DODGE, FIRE, MELEE, RELOAD, INTERACT, MAP]
 const KEY_SLOTS := 2
 const NO_KEY := 0
 const RESERVED_KEYS: Array[int] = [KEY_ESCAPE]
@@ -39,7 +41,9 @@ const DEFAULT_KEYS := {
 	AIM_DOWN: [KEY_S, KEY_DOWN],
 	JUMP: [KEY_SPACE, NO_KEY],
 	DODGE: [KEY_SHIFT, NO_KEY],
-	ATTACK: [KEY_J, KEY_X],
+	FIRE: [KEY_J, KEY_X],
+	MELEE: [KEY_K, KEY_C],
+	RELOAD: [KEY_R, NO_KEY],
 	INTERACT: [KEY_E, NO_KEY],
 	MAP: [KEY_TAB, NO_KEY],
 }
@@ -50,7 +54,9 @@ const DEFAULT_BUTTONS := {
 	AIM_DOWN: JOY_BUTTON_DPAD_DOWN,
 	JUMP: JOY_BUTTON_A,
 	DODGE: JOY_BUTTON_B,
-	ATTACK: JOY_BUTTON_X,
+	FIRE: JOY_BUTTON_X,
+	MELEE: JOY_BUTTON_RIGHT_SHOULDER,
+	RELOAD: JOY_BUTTON_LEFT_SHOULDER,
 	INTERACT: JOY_BUTTON_Y,
 	MAP: JOY_BUTTON_BACK,
 }

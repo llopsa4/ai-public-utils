@@ -1,7 +1,8 @@
 class_name Outskirts
 extends TestRoom
-## The castle outskirts slice (DESIGN §11, §12), with collision from the test room builder and a
-## separate kit for visible stonework. The world is one continuous space split into named rooms; the
+## The first slice (DESIGN §11, §12): the ruined village on the layout of the old castle outskirts, with
+## collision from the test room builder and a separate kit for visible stonework (the old castle kit
+## until P50; boxes marked "plain" are not in it and show as stone blocks). The world is one continuous space split into named rooms; the
 ## camera keeps to the room the hero is in (RoomCamera). Lighting per DESIGN §10: a dark, muted
 ## night with depth fog, a cool moon, layered castle silhouettes behind the play plane and a warm
 ## glow at the shrine.
@@ -9,6 +10,8 @@ extends TestRoom
 const LEVEL_PATH := "res://data/levels/outskirts.json"
 const ART_KIT := "res://art/models/level/outskirts_kit.glb"
 const ART_WITHOUT_SHRINE_LIGHT := 1 << 2
+## Texture repeats per metre on the "plain" boxes.
+const PLAIN_TEXTURE_SCALE := 0.4
 
 ## Camera rooms: name and rectangle on the play plane.
 var rooms: Array[Dictionary] = []
@@ -63,11 +66,18 @@ func _build_art(art: Dictionary, boxes: Array) -> void:
 		piece.scale = _vector(placement.get("scale", [1.0, 1.0, 1.0]))
 		visuals.add_child(piece, true)
 	kit.free()
+	var stone := (backdrop_finishes["Masonry"] as StandardMaterial3D).duplicate() as StandardMaterial3D
+	stone.uv1_triplanar = true
+	stone.uv1_world_triplanar = true
+	stone.uv1_scale = Vector3.ONE * PLAIN_TEXTURE_SCALE
 	for box: Dictionary in boxes:
 		var body := get_node(str(box["name"])) as StaticBody3D
 		for child in body.get_children():
 			if child is MeshInstance3D:
-				child.hide()
+				if box.get("plain", false):
+					child.material_override = stone
+				else:
+					child.hide()
 
 
 ## Rebuilds the castle art from the other model set; collision and placements stay as they are.

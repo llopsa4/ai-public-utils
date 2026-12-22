@@ -1,9 +1,9 @@
-class_name Sword
+class_name Melee
 extends RefCounted
-## Sword swing rules, free of the scene tree so tests can step them frame by frame.
+## Melee swing rules (rifle butt or bayonet, DESIGN §6), free of the scene tree so tests can step them frame by frame.
 ## A swing runs startup → active → recovery; only active frames hit. The direction is chosen when
 ## the swing starts: up when aiming up, down when aiming down in the air, otherwise to the side the
-## hero faces. Numbers: data/weapons.json ("sword").
+## hero faces. Numbers: data/weapons.json ("melee").
 
 ## A swing just began; `dir` and `facing` are already its own (the slash trail reads them).
 signal swing_started
@@ -41,7 +41,7 @@ var _hit := {}
 
 
 static func load_data() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))["sword"]
+	return JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))["melee"]
 
 
 func _init(data: Dictionary = {}) -> void:
@@ -120,12 +120,25 @@ func mark_hit(id: int) -> void:
 
 ## The direction the blow travels, passed to whatever it hits.
 func strike_vector() -> Vector2:
-	match dir:
+	return vector(dir, facing)
+
+
+## Four-way aim, shared with the gun: down only counts in the air.
+static func aimed(aim_y: float, on_floor: bool) -> Dir:
+	if aim_y > 0.5:
+		return Dir.UP
+	if aim_y < -0.5 and not on_floor:
+		return Dir.DOWN
+	return Dir.SIDE
+
+
+static func vector(toward: Dir, facing_side: int) -> Vector2:
+	match toward:
 		Dir.UP:
 			return Vector2(0.0, 1.0)
 		Dir.DOWN:
 			return Vector2(0.0, -1.0)
-	return Vector2(facing, 0.0)
+	return Vector2(facing_side, 0.0)
 
 
 ## The area the swing covers, on the play plane (y up), around the hero's centre.
@@ -142,12 +155,7 @@ func hitbox(center: Vector2) -> Rect2:
 func _start(aim_y: float, on_floor: bool, facing_now: int) -> void:
 	_buffer = 0.0
 	facing = facing_now
-	if aim_y > 0.5:
-		dir = Dir.UP
-	elif aim_y < -0.5 and not on_floor:
-		dir = Dir.DOWN
-	else:
-		dir = Dir.SIDE
+	dir = aimed(aim_y, on_floor)
 	_hit.clear()
 	phase = Phase.STARTUP
 	_time = startup

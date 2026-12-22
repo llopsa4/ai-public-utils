@@ -32,7 +32,7 @@ func _start() -> Node3D:
 
 
 func _end(main: Node3D) -> void:
-	for a: String in [Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.JUMP, Controls.DODGE, Controls.ATTACK, Controls.AIM_UP, Controls.AIM_DOWN, Controls.INTERACT]:
+	for a: String in [Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.JUMP, Controls.DODGE, Controls.MELEE, Controls.AIM_UP, Controls.AIM_DOWN, Controls.INTERACT]:
 		Input.action_release(a)
 	main.queue_free()
 	await process_frame
@@ -126,6 +126,8 @@ func _scene_die_respawn_recover() -> void:
 	await _wait(2)
 	_check(loop.remains == null, "touching the remains picks them up")
 	_check(loop.wallet.carried == carried, "recovering the remains gives the currency back (%d of %d)" % [loop.wallet.carried, carried])
+	_check(loop._display._message.text == "Pack recovered  +%d supplies" % carried, "the message says the pack is back (%s)" % loop._display._message.text)
+	_check(loop._display._currency.text == "Supplies  %d" % carried, "the readout counts supplies (%s)" % loop._display._currency.text)
 	await _end(main)
 
 

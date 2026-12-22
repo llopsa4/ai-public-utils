@@ -13,8 +13,9 @@ var _behind := 0.0
 var _knock := 0.0
 
 
-func _init(base: Vector2 = Vector2.ZERO, extra: Dictionary = {}) -> void:
-	super("shield_sentinel", base, extra)
+## `type_name` lets the shield soldier reuse this behaviour with its own numbers.
+func _init(base: Vector2 = Vector2.ZERO, extra: Dictionary = {}, type_name := "shield_sentinel") -> void:
+	super(type_name, base, extra)
 
 
 ## One decision step; returns the walking speed along x.

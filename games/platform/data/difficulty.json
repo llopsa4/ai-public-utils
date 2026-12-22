@@ -1,7 +1,7 @@
 {
   "story": {
     "name": "Story",
-    "about": "Blows hurt half as much, foes are frailer and slower to strike, and you keep your currency when you fall.",
+    "about": "Blows hurt half as much, foes are frailer and slower to strike, and you keep your supplies when you fall.",
     "damage_taken": 0.5,
     "enemy_health": 0.6,
     "windup": 1.5,

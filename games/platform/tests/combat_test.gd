@@ -1,6 +1,6 @@
 extends SceneTree
-## P5: sword timing and aim, one hit per swing, pogo, hurt knockback, i-frames and health.
-## Rules are stepped on Sword / Combat / PlayerMotor with fixed 1/60 s steps; then scripted runs in
+## P5: melee timing and aim, one hit per swing, pogo, hurt knockback, i-frames and health.
+## Rules are stepped on Melee / Combat / PlayerMotor with fixed 1/60 s steps; then scripted runs in
 ## the real room strike the dummy, pogo off it and off the spikes, and get hurt.
 
 const DT := 1.0 / 60.0
@@ -53,7 +53,7 @@ func _run() -> void:
 
 # --- Rules -----------------------------------------------------------------------------------
 
-func _swing_frames(s: Sword) -> Array[int]:
+func _swing_frames(s: Melee) -> Array[int]:
 	## Returns [frames before active, active frames, total frames until idle].
 	var before := 0
 	var act := 0
@@ -72,7 +72,7 @@ func _swing_frames(s: Sword) -> Array[int]:
 
 
 func _swing_timing() -> void:
-	var s := Sword.new()
+	var s := Melee.new()
 	var f := _swing_frames(s)
 	_check(f[0] == ceili(s.startup / DT) or f[0] == floori(s.startup / DT), "startup lasts ~startup (%d frames)" % f[0])
 	_check(absi(f[1] - roundi(s.active / DT)) <= 1, "active lasts ~active (%d frames)" % f[1])
@@ -80,8 +80,8 @@ func _swing_timing() -> void:
 
 
 func _attack_buffer() -> void:
-	var s := Sword.new()
-	var total := _swing_frames(Sword.new())[2]
+	var s := Melee.new()
+	var total := _swing_frames(Melee.new())[2]
 	s.press()
 	for i in total - 3:
 		s.step(DT, 0.0, true, 1)
@@ -89,7 +89,7 @@ func _attack_buffer() -> void:
 	for i in 4:
 		s.step(DT, 0.0, true, 1)
 	_check(s.is_swinging() and not s.is_active(), "press near the end of a swing queues the next one")
-	var late := Sword.new()
+	var late := Melee.new()
 	late.press()
 	for i in 2:
 		late.step(DT, 0.0, true, 1)
@@ -101,32 +101,32 @@ func _attack_buffer() -> void:
 
 func _aim() -> void:
 	var cases := [
-		[1.0, true, Sword.Dir.UP, "up on the ground strikes up"],
-		[1.0, false, Sword.Dir.UP, "up in the air strikes up"],
-		[-1.0, false, Sword.Dir.DOWN, "down in the air strikes down"],
-		[-1.0, true, Sword.Dir.SIDE, "down on the ground strikes to the side"],
-		[0.0, false, Sword.Dir.SIDE, "no aim strikes to the side"],
+		[1.0, true, Melee.Dir.UP, "up on the ground strikes up"],
+		[1.0, false, Melee.Dir.UP, "up in the air strikes up"],
+		[-1.0, false, Melee.Dir.DOWN, "down in the air strikes down"],
+		[-1.0, true, Melee.Dir.SIDE, "down on the ground strikes to the side"],
+		[0.0, false, Melee.Dir.SIDE, "no aim strikes to the side"],
 	]
 	for c: Array in cases:
-		var s := Sword.new()
+		var s := Melee.new()
 		s.press()
 		s.step(DT, c[0], c[1], 1)
 		_check(s.dir == c[2], c[3])
-	var left := Sword.new()
+	var left := Melee.new()
 	left.press()
 	left.step(DT, 0.0, true, -1)
 	var box := left.hitbox(Vector2.ZERO)
 	_check(box.end.x <= 0.0 and box.position.x < -1.0, "side strike facing left reaches left")
 
 
-func _active(s: Sword, aim: float, on_floor: bool, facing: int) -> void:
+func _active(s: Melee, aim: float, on_floor: bool, facing: int) -> void:
 	s.press()
 	while not s.is_active():
 		s.step(DT, aim, on_floor, facing)
 
 
 func _hit_once_per_swing() -> void:
-	var s := Sword.new()
+	var s := Melee.new()
 	var ahead := Target.new(Rect2(1.0, -1.0, 0.8, 2.0))
 	var behind := Target.new(Rect2(-1.8, -1.0, 0.8, 2.0))
 	_active(s, 0.0, true, 1)
@@ -147,14 +147,14 @@ func _hit_once_per_swing() -> void:
 func _pogo_rules() -> void:
 	var below := Target.new(Rect2(-0.4, -2.5, 0.8, 1.0))
 	var guard := Target.new(Rect2(-0.4, -2.5, 0.8, 1.0), false)
-	var s := Sword.new()
+	var s := Melee.new()
 	_active(s, -1.0, false, 1)
 	_check(Combat.strike(s, Vector2.ZERO, [below])["pogo"], "down strike on a pogo-able target bounces")
-	var s2 := Sword.new()
+	var s2 := Melee.new()
 	_active(s2, -1.0, false, 1)
 	var r := Combat.strike(s2, Vector2.ZERO, [guard])
 	_check(r["hits"] == 1 and not r["pogo"], "down strike on a non-pogo target hits without a bounce")
-	var s3 := Sword.new()
+	var s3 := Melee.new()
 	_active(s3, 0.0, false, 1)
 	_check(not Combat.strike(s3, Vector2.ZERO, [below])["pogo"], "side strike never bounces")
 
@@ -212,7 +212,7 @@ func _start() -> Node3D:
 
 
 func _end(main: Node3D) -> void:
-	for a: String in [Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.JUMP, Controls.DODGE, Controls.ATTACK, Controls.AIM_UP, Controls.AIM_DOWN]:
+	for a: String in [Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.JUMP, Controls.DODGE, Controls.MELEE, Controls.AIM_UP, Controls.AIM_DOWN]:
 		Input.action_release(a)
 	main.queue_free()
 	await process_frame
@@ -233,9 +233,9 @@ func _spikes(main: Node3D) -> Spikes:
 
 
 func _tap_attack() -> void:
-	Input.action_press(Controls.ATTACK)
+	Input.action_press(Controls.MELEE)
 	await physics_frame
-	Input.action_release(Controls.ATTACK)
+	Input.action_release(Controls.MELEE)
 
 
 func _scene_side_strike() -> void:

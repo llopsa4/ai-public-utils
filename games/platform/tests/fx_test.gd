@@ -1,6 +1,6 @@
 extends SceneTree
 ## P18: combat effects. Rules first, stepped by hand with fixed 1/60 s steps: strikes report where
-## they landed, the slash trail draws inside the sword's reach only during the active frames and
+## they landed, the slash trail draws inside the strike's reach only during the active frames and
 ## cleans itself up, screen shake moves the camera's own offsets and is silent when the setting is
 ## off or the game is paused, every burst preset spawns. Then scripted runs in the real room: a
 ## strike spawns sparks, a trail and a shake; hurt, enemy death, hero death and rest each show theirs.
@@ -41,6 +41,8 @@ func _run() -> void:
 	await _trail_cleans_up()
 	await _shake_rules()
 	await _burst_presets()
+	await _shot_effects()
+	await _scene_shot()
 	await _scene_strike(true)
 	await _scene_strike(false)
 	await _scene_events()
@@ -56,14 +58,14 @@ func _run() -> void:
 
 # --- Rules -----------------------------------------------------------------------------------
 
-func _active(s: Sword, aim: float, on_floor: bool, facing: int) -> void:
+func _active(s: Melee, aim: float, on_floor: bool, facing: int) -> void:
 	s.press()
 	while not s.is_active():
 		s.step(DT, aim, on_floor, facing)
 
 
 func _strike_points() -> void:
-	var s := Sword.new()
+	var s := Melee.new()
 	var open := Target.new(Rect2(1.0, -1.0, 0.8, 2.0))
 	var shield := Target.new(Rect2(1.2, -1.0, 0.8, 2.0), true)
 	_active(s, 0.0, true, 1)
@@ -72,11 +74,11 @@ func _strike_points() -> void:
 	var at: Vector2 = r["points"][0]
 	_check(open.rect.grow(0.01).has_point(at) and s.hitbox(Vector2.ZERO).grow(0.01).has_point(at),
 		"the hit point lies where blade and target overlap (%s)" % at)
-	var idle := Combat.strike(Sword.new(), Vector2.ZERO, [open])
+	var idle := Combat.strike(Melee.new(), Vector2.ZERO, [open])
 	_check(idle["points"].is_empty() and idle["blocked_points"].is_empty(), "no swing, no points")
 
 
-func _trail_for(s: Sword, root_node: Node) -> SlashTrail:
+func _trail_for(s: Melee, root_node: Node) -> SlashTrail:
 	var trail := SlashTrail.new()
 	trail.setup(s, Fx.load_data()["trail"])
 	root_node.add_child(trail)
@@ -85,7 +87,7 @@ func _trail_for(s: Sword, root_node: Node) -> SlashTrail:
 
 ## Steps a swing and its trail together; returns what the trail did.
 func _run_swing(aim: float, on_floor: bool, facing: int) -> Dictionary:
-	var s := Sword.new()
+	var s := Melee.new()
 	var holder := Node3D.new()
 	root.add_child(holder)
 	s.press()
@@ -99,9 +101,9 @@ func _run_swing(aim: float, on_floor: bool, facing: int) -> Dictionary:
 		var phase := s.phase
 		if is_instance_valid(trail) and not trail.is_queued_for_deletion():
 			trail.step(DT)
-			if phase == Sword.Phase.STARTUP:
+			if phase == Melee.Phase.STARTUP:
 				out["before"] = maxi(out["before"], trail.drawn)
-			elif phase == Sword.Phase.ACTIVE:
+			elif phase == Melee.Phase.ACTIVE:
 				out["active"] = maxi(out["active"], trail.drawn)
 			if trail.drawn > 0:
 				var aabb := view.get_aabb()
@@ -124,14 +126,14 @@ func _trail_rules() -> void:
 		var r := _run_swing(c[0], c[1], c[2])
 		_check(r["before"] == 0, "%s: nothing is drawn during startup" % c[3])
 		_check(r["active"] > 0, "%s: the arc is drawn while the blade is active" % c[3])
-		_check(r["inside"], "%s: the arc stays inside the sword's hit area" % c[3])
+		_check(r["inside"], "%s: the arc stays inside the strike's hit area" % c[3])
 		_check(r["frames"] <= 200, "%s: the trail ends" % c[3])
 		(r["holder"] as Node).queue_free()
 
 
 func _trail_cleans_up() -> void:
 	# A swing cancelled before its active frames never draws and goes away at once.
-	var s := Sword.new()
+	var s := Melee.new()
 	s.press()
 	s.step(DT, 0.0, true, 1)
 	var trail := _trail_for(s, root)
@@ -140,7 +142,7 @@ func _trail_cleans_up() -> void:
 	_check(trail.drawn == 0 and trail.is_queued_for_deletion(), "a swing cancelled in startup leaves no trail")
 	await process_frame
 	# A swing cancelled in its active frames fades and frees itself.
-	var s2 := Sword.new()
+	var s2 := Melee.new()
 	_active(s2, 0.0, true, 1)
 	var t2 := _trail_for(s2, root)
 	t2.step(DT)
@@ -215,6 +217,52 @@ func _burst_presets() -> void:
 	await process_frame
 
 
+## P42: what a fired round draws, from hand-made Combat.shoot answers.
+func _shot_effects() -> void:
+	var fx := Fx.new()
+	root.add_child(fx)
+	await process_frame
+	var reach := 10.0
+	var along := Vector2.RIGHT
+	var open := {"from": Vector2(1, 1), "to": Vector2(11, 1), "points": [], "blocked_points": []}
+	var wall := {"from": Vector2(1, 1), "to": Vector2(6, 1), "points": [], "blocked_points": []}
+	var body := {"from": Vector2(1, 1), "to": Vector2(6, 1), "points": [Vector2(6, 1)], "blocked_points": []}
+	var shield := {"from": Vector2(1, 1), "to": Vector2(6, 1), "points": [], "blocked_points": [Vector2(6, 1)]}
+	fx.shot(open, along, reach)
+	_check(_presets("muzzle", Fx.GROUP_BURST) == 1, "every shot flashes at the muzzle")
+	_check(get_nodes_in_group(Fx.GROUP_TRACER).size() == 1, "every shot draws a tracer")
+	_check(_presets("wall_dust", Fx.GROUP_BURST) == 0 and _presets("blood", Fx.GROUP_BURST) == 0
+		and _presets("shield", Fx.GROUP_BURST) == 0, "a shot into open air leaves no impact effect")
+	var flash := _first_burst("muzzle")
+	_check(absf(flash.position.x - 1.0) < 0.001 and absf(flash.position.y - 1.0) < 0.001, "the flash is at the muzzle")
+	fx.shot(wall, along, reach)
+	_check(_presets("wall_dust", Fx.GROUP_BURST) == 1, "a shot stopped by a wall raises dust")
+	var dust := _first_burst("wall_dust")
+	_check(absf(dust.position.x - 6.0) < 0.001 and dust.direction.x < -0.9, "the dust is at the wall and puffs back")
+	fx.shot(body, along, reach)
+	_check(_presets("blood", Fx.GROUP_BURST) == 1 and _presets("wall_dust", Fx.GROUP_BURST) == 1,
+		"a shot that hits a body puffs blood, not dust")
+	var blood := _first_burst("blood")
+	_check(blood.direction.x > 0.9, "the blood flies on with the round")
+	fx.shot(shield, along, reach)
+	_check(_presets("shield", Fx.GROUP_BURST) == 1 and _presets("wall_dust", Fx.GROUP_BURST) == 1
+		and _presets("blood", Fx.GROUP_BURST) == 1, "a shot that hits a shield sparks, not blood or dust")
+	var spark := _first_burst("shield")
+	_check(spark.direction.x < -0.9, "shield sparks fly back toward the hero")
+	var up := {"from": Vector2(1, 1), "to": Vector2(1, 5), "points": [], "blocked_points": []}
+	fx.shot(up, Vector2.UP, reach)
+	_check(_presets("wall_dust", Fx.GROUP_BURST) == 2, "a shot into a ceiling raises dust too")
+	fx.queue_free()
+	await process_frame
+
+
+func _first_burst(kind: String) -> CPUParticles3D:
+	for n in get_nodes_in_group(Fx.GROUP_BURST):
+		if n.get_meta("preset") == kind:
+			return n
+	return null
+
+
 # --- Scripted runs in the room ---------------------------------------------------------------
 
 func _start() -> Node3D:
@@ -224,7 +272,7 @@ func _start() -> Node3D:
 
 
 func _end(main: Node3D) -> void:
-	for a: String in [Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.ATTACK, Controls.AIM_UP, Controls.AIM_DOWN]:
+	for a: String in [Controls.MOVE_LEFT, Controls.MOVE_RIGHT, Controls.MELEE, Controls.FIRE, Controls.AIM_UP, Controls.AIM_DOWN]:
 		Input.action_release(a)
 	main.queue_free()
 	await process_frame
@@ -272,9 +320,9 @@ func _scene_strike(shake_on: bool) -> void:
 	for i in 10:
 		await physics_frame
 	var seen := {"hit": false, "trail": 0, "shake": 0.0, "cam": 0.0}
-	Input.action_press(Controls.ATTACK)
+	Input.action_press(Controls.MELEE)
 	await physics_frame
-	Input.action_release(Controls.ATTACK)
+	Input.action_release(Controls.MELEE)
 	for i in 40:
 		_sample(main, cam, seen)
 		await physics_frame
@@ -289,6 +337,37 @@ func _scene_strike(shake_on: bool) -> void:
 	_check(cam.h_offset == 0.0 and cam.v_offset == 0.0, "(%s) the camera ends centred" % label)
 	var fx := main.get_node_or_null(Fx.NODE_NAME)
 	_check(fx != null and fx.get_parent() == main, "(%s) Fx lives beside the hero" % label)
+	await _end(main)
+
+
+## P42 in the real room: a shot at the dummy flashes, traces and puffs blood; a shot at the wall raises dust.
+func _scene_shot() -> void:
+	Settings.set_value(Settings.GAMEPLAY, "screen_shake", true, false)
+	var main := _start()
+	await physics_frame
+	var hero: Player = main.get_node("Hero")
+	var dummy := _dummy(main)
+	Input.action_press(Controls.MOVE_RIGHT)
+	for i in 120:
+		await physics_frame
+		if hero.position.x > dummy.position.x - 4.0:
+			break
+	Input.action_release(Controls.MOVE_RIGHT)
+	for i in 10:
+		await physics_frame
+	var seen := {"muzzle": false, "blood": false, "tracer": false}
+	Input.action_press(Controls.FIRE)
+	await physics_frame
+	Input.action_release(Controls.FIRE)
+	for i in 6:
+		seen["muzzle"] = seen["muzzle"] or _presets("muzzle", Fx.GROUP_BURST) > 0
+		seen["blood"] = seen["blood"] or _presets("blood", Fx.GROUP_BURST) > 0
+		seen["tracer"] = seen["tracer"] or not get_nodes_in_group(Fx.GROUP_TRACER).is_empty()
+		await physics_frame
+	_check(dummy.hits == 1, "the shot hit the dummy (%d)" % dummy.hits)
+	_check(seen["muzzle"] and seen["tracer"], "a shot in the room flashes and traces")
+	_check(seen["blood"], "a shot that hits the dummy puffs blood")
+	_check(_presets("wall_dust", Fx.GROUP_BURST) == 0, "a shot that hits a body raises no wall dust")
 	await _end(main)
 
 
