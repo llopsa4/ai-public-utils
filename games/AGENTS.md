@@ -16,12 +16,13 @@ rules; nothing in one game's guides applies to another.
 | Last Perimeter (`rts/`) | [rts/AGENTS.md](rts/AGENTS.md) | desktop north-up zombie-survival RTS with high-angle buildings; independent of Dead Woods; Codex + Claude |
 | FFCardGame (`FFCardGame/`) | its private, gitignored `AGENTS.md` | card-combat subgame serving Adventure |
 | Turtle Tactics (`turtle-tactics/`) | [turtle-tactics/AGENTS.md](turtle-tactics/AGENTS.md) | top-down turn-based squad tactics with original turtle ninjas, allies and a canal-boathouse hideout; Codex + Claude |
-| Platform (`platform/`) | [platform/AGENTS.md](platform/AGENTS.md) | 3D side-view platformer for Windows (Godot, Blender, Quaternius); Codex + Claude |
+| Platform (`platform/`) | [platform/AGENTS.md](platform/AGENTS.md) | 3D side-view WW2 platformer with firearms for Windows (Godot, Blender, Quaternius); Codex + Claude |
 | 1714 (`1714/`) | [1714/AGENTS.md](1714/AGENTS.md) | isometric realistic base-defense game for Windows about the 1714 war in Catalonia (Godot, Blender); Codex + Claude |
 | Odiyan (`odiyan/`) | [odiyan/AGENTS.md](odiyan/AGENTS.md) | 3D tactical espionage game for Windows (Godot, Blender, Quaternius); Codex + Claude |
 | Downlink (`downlink/`) | [downlink/AGENTS.md](downlink/AGENTS.md) | isometric squad roguelite for Windows: remote-piloted drone ships, charge-bar abilities, roles and paradigm shifts (Godot, Blender, CC0); Codex + Claude |
 | High Ground (`high-ground/`) | [high-ground/AGENTS.md](high-ground/AGENTS.md) | 3D isometric squad survivor for Windows: hover robots, solo and squad movement, directional posts and elevated perches (Godot); Codex + Claude |
 | Red Earth (`stealth/`) | [stealth/AGENTS.md](stealth/AGENTS.md) | PS1-inspired 3D stealth-action game for Windows, set in the Vietnam War (Godot, Blender, Quaternius); Codex + Claude |
+| Coronela (`coronela/`) | [coronela/AGENTS.md](coronela/AGENTS.md) | story-led turn-based squad tactics for Windows with a realistic look: an invented Coronela squad in the 1714 siege of Barcelona; independent of 1714 (Godot, Blender); Codex + Claude |
 
 **Target hardware:** the desktop games are developed and played on one low-power laptop (Intel
 i7-8550U, integrated UHD 620, 24 GB RAM). Read [HARDWARE.md](HARDWARE.md) for the specs and the
