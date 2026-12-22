@@ -27,15 +27,23 @@ export function readOnlyDocument(source) {
   result = result.replaceAll('. Editar.', '. Consultar.');
   result = result.replace('aria-label="Editar persona"', 'aria-label="Consultar persona"');
   result = result.replace('<h2>Editar persona</h2>', '<h2>Fitxa familiar</h2>');
-  result = replaceRange(result, '    <label for="personName">', '    <div id="relations"></div>',
-    '    <h3 id="detailName"></h3><p id="detailDate"></p><p id="detailNote"></p>\n');
-  result = result.replace(', dirty=false', '');
-  result = replaceRange(result, '  function markDirty(){', '  function updateCamera(){');
-  result = replaceRange(result, '    const p=people.get(id);selected=id;', '    const relations=',
-    "    const p=people.get(id);selected=id;$('detailName').textContent=p.name;$('detailDate').textContent=p.date||'Sense data transcrita';$('detailNote').textContent=p.note;\n");
-  result = result.replace(";$('cancelEdit').onclick=closeDrawer", '');
-  result = replaceRange(result, "  $('applyEdit').onclick=()=>{", "  $('minus').onclick=");
-  result = replaceRange(result, "  $('save').onclick=()=>{", '  const observer=');
+  // Els arbres generats amb la plantilla actual ja són de consulta: llavors només es comprova.
+  if (result.includes('id="applyEdit"') || result.includes('id="save"')) {
+    if (result.includes('<details id="personEdit">')) {
+      result = replaceRange(result, '    <details id="personEdit">', '    <div id="relations"></div>');
+      result = replaceRange(result, "    $('personEdit').open=false;", '    const relations=');
+    } else {
+      result = replaceRange(result, '    <label for="personName">', '    <div id="relations"></div>',
+        '    <h3 id="detailName"></h3><p id="detailDate"></p><p id="detailNote"></p>\n');
+      result = replaceRange(result, '    const p=people.get(id);selected=id;', '    const relations=',
+        "    const p=people.get(id);selected=id;$('detailName').textContent=p.name;$('detailDate').textContent=p.date||'Sense data transcrita';$('detailNote').textContent=p.note;\n");
+    }
+    result = result.replace(', dirty=false', '');
+    result = replaceRange(result, '  function markDirty(){', '  function updateCamera(){');
+    result = result.replace(";$('cancelEdit').onclick=closeDrawer", '');
+    result = replaceRange(result, "  $('applyEdit').onclick=()=>{", "  $('minus').onclick=");
+    result = replaceRange(result, "  $('save').onclick=()=>{", '  const observer=');
+  }
   const forbidden = ['id="save"', 'applyEdit', 'personName', 'personDate', 'personNote',
     'cancelEdit', 'markDirty', 'contenteditable', 'Desar còpia', 'a.download', 'beforeunload'];
   if (forbidden.some(value => result.includes(value))) {
