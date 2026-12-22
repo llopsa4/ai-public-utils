@@ -138,3 +138,34 @@ The run starts with very little; buildings unlock little by little. Still one 10
   cap (Headquarters 400). When one is destroyed the cap drops and **stock above it is lost**.
 - **Balance:** wave and stock numbers stay as Gate 1 left them; Gate 2 (the user plays a run) judges
   the lean start before any retuning.
+
+## §13 Godot roguelite
+
+Settled 2026-12-21 for the 3D remake. Sections §1–§12 document the Phaser version.
+
+- **Platform and map.** Godot 4 with the Compatibility renderer. The first playtest targets native
+  Windows with mouse and keyboard on [the studio laptop](../HARDWARE.md). Use one hand-built map
+  across runs, with variation in attacks and rewards. The high-angle camera keeps north fixed and
+  supports pan and zoom. Structures snap to valid cells on a square grid that appears during placement.
+- **Preparation.** Build at your own pace. The player starts a wave explicitly. Wave 1 can start
+  with or without the barricade. Its attack direction is revealed when the wave begins.
+- **Pieces and rewards.** Rewards in the first four waves grant ready-to-place pieces. Unplaced
+  pieces can be saved for later building phases within the run. The player must claim one of the
+  random offers before starting the next wave. Placement remains optional.
+- **Combat.** Headquarters and Watchtowers fire automatically. Zombies choose routes using both
+  travel and breach costs, so they can go around a barricade or break through it. The player watches
+  Wave 1 and gains a few defensive orders later.
+- **Between runs.** Milestones add structures or upgrades to the reward pool for future runs.
+  New runs still start with one barricade and first unlock the Watchtower after Wave 1.
+- **Run ending.** Survive the final siege to win. Losing headquarters ends the run in defeat.
+  Decide the full run length and whether to add a later supply economy after playing the four-wave prototype.
+
+| Wave | New decision |
+| --- | --- |
+| 1 | Place one optional barricade, then watch headquarters defend. |
+| 2 | Surviving Wave 1 grants a Watchtower. Choose where to place it or hold it in reserve. |
+| 3 | After Wave 2, choose one of two random build rewards. Place the chosen piece now or save it. |
+| 4 | Focus fire unlocks. Order a placed Watchtower to prioritize a zombie in range. |
+
+The [Godot task plan](PLAN.md#godot-four-wave-playtest-future-work) defines the first playable build
+and the early horde benchmark.

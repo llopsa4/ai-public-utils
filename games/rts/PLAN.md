@@ -78,6 +78,70 @@ Implement with: Sonnet for R1 (Opus for R3, R4, R8 and R10 as marked).
 
 ## Release decision (2026-12-09)
 
-- **Current engine:** Phaser 3 with Vite and TypeScript, static files on GitHub Pages. Last Perimeter keeps this engine for its first desktop release. No Godot port is planned.
+- **First release engine:** Phaser 3 with Vite and TypeScript, static files on GitHub Pages. This
+  decision covers the original desktop release. The later Godot remake has its own plan below.
 - **Release acceptance:** "Windows startup check passed." The candidate `last-perimeter-v1.0.0` (SHA-256 `9c87b7b4…08d8`, matching the manifest) opens a fresh extraction offline to the Day 1 map. Evidence: `tools/releases/out/w12/` and the W12 section of [the Codex studio handoff](../studio-handoff/from-codex.md#w12-last-perimeter-windows-startup).
 - **Blocking:** no game tasks block Last Perimeter's first desktop release. The benchmark and the R-row risks above are unchanged and are not release gates for this decision.
+
+## Godot four-wave playtest (future work)
+
+The Windows prototype follows [DESIGN §13](DESIGN.md#13-godot-roguelite). Keep this queue pending until
+the user separately authorizes a Godot build. Paths below are relative to `games/rts/`.
+
+The first deliverable is a local Windows build that reaches a playtest checkpoint after Wave 4.
+Headquarters destruction can end it earlier. The checkpoint represents the end of the prototype.
+The full game's victory still comes from surviving the final siege.
+
+The prototype uses Godot 4 Compatibility. The existing `src/` and browser release remain the Phaser
+version. Place the new project under `godot/` unless implementation discovers a technical dependency
+that requires a different layout. Compare licensed free clips against the required motion at gameplay
+size. The [Dead Woods motion notes](../dw/art/source/cast-motion.md#cq10-zombie-motion) describe a usable
+Quaternius workflow. Treat the animation MCP as an optional tool. Make original Last Perimeter assets
+and record source licenses. The other game's benchmark is a reference point for the performance risk.
+
+Prototype assumptions to check in play: keep damage on surviving structures between waves, remove
+destroyed structures, and start with a simple trap and barricade upgrade as candidates for the first
+random reward pool. Tune exact piece and wave values by playing. Revisit full run length and a supply
+economy after the four-wave playtest.
+
+### LP3D1 · Map and untimed building
+
+**Status** Built 2026-12-21. Placement and camera checks passed. The player tried it and authorized LP3D2.
+
+**Model** Sonnet. **Read** `DESIGN.md` camera and placement sections, `src/data/map01.json`, `src/sim/build.ts`, and `../HARDWARE.md`. **Write** `godot/project.godot`, `godot/scenes/base.tscn`, `godot/scripts/base_view.gd`, `godot/scripts/placement.gd`, and `godot/tests/test_placement.gd`.
+
+**Done when** the one hand-built map opens on headquarters, pan and zoom preserve north, and a single barricade snaps to valid cells with a placement-only grid. The player can undo or move it while preparing for the wave. Waiting does not start combat or change the available pieces.
+
+### LP3D2 · Wave 1 and breach decisions
+
+**Status** Built 2026-12-21. Fixed-seed route and outcome checks passed. The player tried Wave 1 and authorized LP3D3.
+
+**Model** Opus. **Read** `src/sim/flow.ts`, `src/sim/horde.ts`, `src/sim/spatial.ts`, `src/sim/combat.ts`, `src/sim/build.ts`, and the LP3D1 placement contract. **Write** `godot/scripts/base_view.gd`, `godot/scripts/run_state.gd`, `godot/scripts/flow_field.gd`, `godot/scripts/horde.gd`, `godot/scripts/combat.gd`, `godot/scenes/base.tscn`, and `godot/tests/test_wave_one.gd`.
+
+**Done when** Start Wave works with or without the barricade. The attack direction stays hidden until then. Zombies take a short open route and breach weak defenses when detouring costs more. Headquarters shoots automatically, and the wave resolves once into survival or defeat. Exercise both route choices and both outcomes with fixed seeds. Keep the shared path computation and batched per-zombie state separate from drawing.
+
+### LP3D3 · Animated horde benchmark
+
+**Status** Built and profiled 2026-12-21. See [Windows results](godot/TESTING.md#windows-results-2026-12-21). Paused for the player's benchmark playtest.
+
+**Model** Opus for profiling; Codex for the representative art and import. **Read** `TESTING.md`, `tests/perf.test.ts`, `godot/scripts/horde.gd`, `godot/scripts/flow_field.gd`, `../HARDWARE.md`, and `../dw/art/source/cast-motion.md` as pipeline reference. **Write** `godot/export_presets.cfg`, `godot/scenes/horde_bench.tscn`, `godot/scripts/horde_bench.gd`, `godot/scripts/horde_view.gd`, `godot/art/PROVENANCE.md`, `godot/art/zombie_bench.glb`, `godot/art/source/zombie_bench.blend`, and `godot/TESTING.md`.
+
+**Done when** a repeatable Windows export on the UHD 620 reports median, 95th and 99th percentile frame times and simulation time for 100 and roughly 500 zombies. Run repeated siege samples with representative shamble and attack motion, base geometry, and tower effects. Start at 1080p and record any reduced world render scale with the results. Aim for 60 FPS at about 500 zombies, with the 95th percentile near or below 16.7 ms. If needed, profile route updates, draw calls, shadows, and animation separately. Try batched mesh poses or simpler distant animation and remeasure. If the measured capacity still falls short, review the horde size, visual budget, or engine choice before scaling production art. Compare free motion from the existing Quaternius workflow to a custom clip only if the free motion needs replacement. Use the animation MCP where it saves work on that candidate. Record license and provenance.
+
+### LP3D4 · Watchtower, rewards, and progression
+
+**Status** Built 2026-12-21. Placement, Wave 1, and reward progression checks passed. The player tried it and authorized LP3D5.
+
+**Model** Sonnet. **Read** `godot/scripts/run_state.gd`, `godot/scripts/combat.gd`, `godot/scripts/placement.gd`, and the accepted Wave 1–3 rules. **Write** `godot/scenes/base.tscn`, `godot/scripts/base_view.gd`, `godot/scripts/run_state.gd`, `godot/scripts/combat.gd`, `godot/scripts/placement.gd`, `godot/scripts/rewards.gd`, `godot/scripts/profile.gd`, `godot/data/rewards.json`, and `godot/tests/test_rewards.gd`.
+
+**Done when** surviving Wave 1 grants one Watchtower. An unplaced piece survives a wave transition. Wave 2 grants two distinct offers with exactly one claim, and the next attack waits for that choice. Verify a milestone can expand the reward pool across a restart while leaving the initial barricade and Watchtower sequence intact. A new profile starts with the base pool.
+
+### LP3D5 · Focus fire and the four-wave playtest
+
+**Status** Built 2026-12-21. Four-wave regression passed headless and with the Windows Compatibility renderer. Awaiting the player's Windows playtest.
+
+**Model** Sonnet. **Read** `godot/scripts/run_state.gd`, `godot/scripts/combat.gd`, `godot/scripts/rewards.gd`, and `godot/TESTING.md`. **Write** `godot/scenes/base.tscn`, `godot/scripts/base_view.gd`, `godot/scripts/run_state.gd`, `godot/scripts/combat.gd`, `godot/scripts/horde.gd`, `godot/scripts/focus_fire.gd`, `godot/tests/test_four_waves.gd`, `godot/TESTING.md`, `WORKLOG.md`, and the implementing agent's handoff (`handoff/from-claude.md` or `handoff/from-codex.md`).
+
+**Done when** Focus fire becomes available in Wave 4 for a placed Watchtower, accepts a living in-range target, and returns to automatic fire when the target is gone or out of range. Export and open the local Windows build from a clean folder. Play the four-wave path with mouse and keyboard and verify defeat and replay. Stop at the playtest checkpoint. Judge the pacing and difficulty by playing.
+
+Implement with: Sonnet for the standard build units, Opus for shared horde routing and profiling, and Codex for art and export verification.

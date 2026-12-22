@@ -1,6 +1,6 @@
 # Last Perimeter current status
 
-Updated 2026-12-03 (R16 built). Shared procedure: [WORKFLOW.md](../WORKFLOW.md). Per-agent activity
+Updated 2026-12-21 (LP3D5 ready for play). Shared procedure: [WORKFLOW.md](../WORKFLOW.md). Per-agent activity
 and requests: [from Claude](handoff/from-claude.md), [from Codex](handoff/from-codex.md).
 Per-unit history lives in git log and the PLAN.md rows, not here.
 
@@ -121,5 +121,36 @@ Per-unit history lives in git log and the PLAN.md rows, not here.
   and Vite build passed. Chromium displayed all eleven at 1× and 0.4×, loaded the icons and
   verified placement and preview cancellation. Benchmark loaded the art. Pages output was not regenerated.
 
+- **LP3D1 (2026-12-21):** Godot project opens on HQ in a 3D blockout of the 96×96 map01 layout.
+  The north-up orthographic camera pans and zooms. Untimed preparation gives one barricade with
+  grid snapping, move, cancel, and undo. On `v3` at `d98c3371`, local changes in `godot/` and the
+  Last Perimeter guides. No active claims. Godot 4.6.3 headless placement and camera checks passed,
+  and a Windows Compatibility run verified clicking the placement button and snapping on the UHD 620.
+  Phaser typecheck and all 115 unit tests also passed. Pages output was not regenerated.
+- **LP3D2 (2026-12-21):** Wave 1 spawns 12 zombies from one edge, revealed by Start Wave 1.
+  Weighted shared routing uses short open routes or attacks the barricade when it is cheaper.
+  HQ fires automatically, and survival or defeat ends the wave with a retry option. Godot placement
+  and Wave 1 tests passed. Windows Compatibility smoke on UHD 620 verified Start, View approach,
+  rendered combat, outcome, and Retry. Phaser typecheck and all 115 unit tests passed. Local on
+  `v3` at `d98c3371`, with changes under `godot/` and the Last Perimeter guides. No active claims
+  or rebuilt Pages output.
+
+- **LP3D3 (2026-12-21):** Standalone Windows benchmark with 100 and 500 animated zombies,
+  batched shamble and scratch poses from Quaternius UAL2, base cover and four towers. The UHD 620
+  runs and export procedure are in [Godot testing](godot/TESTING.md). Godot placement and Wave 1
+  regression checks, Phaser typecheck and all 115 Phaser unit tests passed. Local on `v3` at
+  `d98c3371`, with changes under `godot/` and the Last Perimeter guides. No rebuilt Pages output.
+
+- **LP3D4 (2026-12-21):** Watchtower, reserve pieces, Wave 2 reward choice and a milestone for
+  future runs. The prototype stops after Wave 3. Godot placement, Wave 1 and reward checks
+  passed. The Windows build is local. Source and guide changes are local on `v3` at `d98c3371`.
+  The player tried it and authorized LP3D5.
+
+- **LP3D5 (2026-12-21):** Wave 4 unlocks Watchtower focus fire and ends at the playtest checkpoint.
+  Placement, Wave 1, rewards, and the four-wave Godot checks passed. The rendered Compatibility
+  regression on UHD 620 exercised mouse and keyboard targeting, defeat and replay. The playtest
+  export and source changes are local on `v3` at `d98c3371`. No active claims or rebuilt Pages output.
+
 ## Next action
-- **User:** play a full run for Gate 2 pacing and review the new building artwork.
+- **Godot remake:** wait for the user's Wave 4 and focus-fire playtest.
+- **Phaser release:** Gate 2 pacing and View B artwork feedback remain pending.

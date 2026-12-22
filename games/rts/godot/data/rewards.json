@@ -1,0 +1,23 @@
+{
+  "base_pool": ["spike_trap", "reinforcement"],
+  "milestone": {
+    "waves_survived": 2,
+    "reward": "heavy_trap"
+  },
+  "pieces": {
+    "spike_trap": {
+      "name": "Spike trap",
+      "description": "Damages zombies crossing its cell.",
+      "charges": 5
+    },
+    "reinforcement": {
+      "name": "Barricade reinforcement",
+      "description": "Adds 16 HP to your barricade or replaces a destroyed one."
+    },
+    "heavy_trap": {
+      "name": "Heavy spike trap",
+      "description": "A spike trap with twice as many hits.",
+      "charges": 10
+    }
+  }
+}

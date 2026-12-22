@@ -1,0 +1,102 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/horde_bench.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/horde_view.gd" id="2"]
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 1
+background_color = Color(0.1, 0.13, 0.13, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.8, 0.78, 1)
+ambient_light_energy = 0.66
+
+[node name="HordeBenchmark" type="Node"]
+script = ExtResource("1")
+
+[node name="Display" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+
+[node name="World" type="SubViewport" parent="."]
+own_world_3d = true
+size = Vector2i(1280, 720)
+render_target_update_mode = 4
+
+[node name="Siege" type="Node3D" parent="World"]
+
+[node name="Environment" type="WorldEnvironment" parent="World/Siege"]
+environment = SubResource("Environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="World/Siege"]
+rotation_degrees = Vector3(-51, -32, 0)
+light_color = Color(1, 0.91, 0.75, 1)
+light_energy = 0.95
+
+[node name="Camera" type="Camera3D" parent="World/Siege"]
+rotation_degrees = Vector3(-64, 0, 0)
+projection = 1
+current = true
+size = 42.0
+
+[node name="Horde" type="Node3D" parent="World/Siege"]
+script = ExtResource("2")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Margin" type="MarginContainer" parent="HUD"]
+offset_left = 22.0
+offset_top = 18.0
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="Backdrop" type="ColorRect" parent="HUD/Margin"]
+mouse_filter = 2
+color = Color(0.048, 0.063, 0.061, 0.93)
+
+[node name="Layout" type="VBoxContainer" parent="HUD/Margin"]
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="Title" type="Label" parent="HUD/Margin/Layout"]
+theme_override_colors/font_color = Color(0.83, 0.91, 0.85, 1)
+theme_override_font_sizes/font_size = 24
+text = "Horde benchmark"
+
+[node name="Controls" type="HBoxContainer" parent="HUD/Margin/Layout"]
+
+[node name="Small" type="Button" parent="HUD/Margin/Layout/Controls"]
+unique_name_in_owner = true
+text = "100 zombies"
+
+[node name="Large" type="Button" parent="HUD/Margin/Layout/Controls"]
+unique_name_in_owner = true
+text = "500 zombies"
+
+[node name="Rerun" type="Button" parent="HUD/Margin/Layout/Controls"]
+unique_name_in_owner = true
+text = "Rerun"
+
+[node name="Scale" type="Button" parent="HUD/Margin/Layout/Controls"]
+unique_name_in_owner = true
+text = "Render 100%"
+
+[node name="Status" type="Label" parent="HUD/Margin/Layout"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.80, 0.86, 0.79, 1)
+
+[node name="Results" type="Label" parent="HUD/Margin/Layout"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.91, 0.79, 0.56, 1)
+
+[node name="Keys" type="Label" parent="HUD/Margin/Layout"]
+theme_override_colors/font_color = Color(0.63, 0.72, 0.66, 1)
+text = "Pan  WASD   Zoom  wheel   Reset view  F   Exit  Esc"
