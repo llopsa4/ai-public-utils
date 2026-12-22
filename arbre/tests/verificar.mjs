@@ -83,7 +83,13 @@ try {
   await page.locator('#viewer').waitFor({ state: 'visible' });
   const frame = page.frameLocator('#tree');
   await frame.locator('.person').first().waitFor();
-  assert(await frame.locator('.person').count() === privateData.people.length);
+  assert(await frame.locator('.person').count() === (privateData.branches?.length
+    ? privateData.branches[0].groups.flatMap(group => group.people).length : privateData.people.length));
+  if (privateData.branches?.length) {
+    await frame.locator('#branches button').nth(1).click();
+    assert(await frame.locator('.person').count() === privateData.branches[1].groups.flatMap(group => group.people).length);
+    await frame.locator('#branches button').first().click();
+  }
   assert(await frame.locator('#save,#applyEdit,textarea,[contenteditable="true"]').count() === 0);
   await frame.locator('#search').fill(privateData.people[0].name);
   await frame.locator('#results button').first().click();
