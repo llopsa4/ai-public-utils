@@ -169,10 +169,16 @@ export function readGroupFrames(manifest, keys, dirFor, batchFor = () => undefin
 export function packGroup(manifest, group, keys, dirFor, outDir, budget = PAGE_BUDGET, batchFor) {
   const frames = readGroupFrames(manifest, keys, dirFor, batchFor);
   if (!frames.length) throw new Error(`Group ${group} has no frames to pack`);
-  const packed = packFrames(frames);
-  const total = packed.pages.length + pagesOfOtherGroups(outDir, group);
-  if (total > budget) throw new Error(`Group ${group} makes ${packed.pages.length} page(s); ${total} in all is over the budget of ${budget}`);
-  const sizes = writeGroup(outDir, group, packed);
+  // 2048 px pages as the spec says; a group whose first page would pass the byte limit is packed again on smaller pages (QM4: the woman).
+  let packed;
+  let sizes;
+  for (const pageSize of [PAGE_SIZE, 1792, 1536]) {
+    packed = packFrames(frames, { pageSize });
+    const total = packed.pages.length + pagesOfOtherGroups(outDir, group);
+    if (total > budget) throw new Error(`Group ${group} makes ${packed.pages.length} page(s); ${total} in all is over the budget of ${budget}`);
+    sizes = writeGroup(outDir, group, packed);
+    if (sizes.every((bytes) => bytes <= PAGE_MAX_BYTES)) break;
+  }
   sizes.forEach((bytes, i) => {
     if (bytes > PAGE_MAX_BYTES) throw new Error(`${group}-${i}.png is ${(bytes / 1048576).toFixed(1)} MB, over the 4 MB limit`);
   });

@@ -34,7 +34,7 @@ export function facingFrom(dx: number, dy: number, prev: Facing = 's'): Facing {
 /** The animation for a person's state and job, before checking that their model has it (`playable`). */
 export interface AnimPick {
   anim: string;
-  /** Playback speed: flee plays `walk` at 1.5x. */
+  /** Playback speed (1 for every state; fleeing plays `walk` at normal pace, since QM3). */
   rate: number;
 }
 
@@ -55,7 +55,7 @@ function attacking(p: Person): boolean {
  */
 export function animFor(p: Person, buildings: Building[]): AnimPick {
   const step = p.task.step;
-  if (step === 'flee') return { anim: 'walk', rate: 1.5 };
+  if (step === 'flee') return { anim: 'walk', rate: 1 };
   if (attacking(p)) return { anim: p.drafted ? weaponOf(p) : 'shoot', rate: 1 };
   if (step === 'walk') return { anim: p.carry.amount > 0 ? 'carry_walk' : 'walk', rate: 1 };
   if (isSitting(p, buildings)) return { anim: 'sit', rate: 1 };

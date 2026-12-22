@@ -4,7 +4,7 @@ Every image the game needs, split into Codex batches. Each section is the **assi
 shared [workflow](../../WORKFLOW.md#approval) requires: ID, brief revision, allowed paths, output,
 sizes and states, prompts, validation and Approval authority. Codex follows
 [PIPELINE.md](PIPELINE.md) for every batch; the look is [STYLE.md](STYLE.md) (Rule 1: Codex draws,
-Claude never does); numbers are [SPEC.md](SPEC.md). Task rows (order, needs) are in
+Claude never does, except AB17-AB23); numbers are [SPEC.md](SPEC.md). Task rows (order, needs) are in
 [PLAN.md](../PLAN.md) *Phase D: art*.
 
 ## Common to every batch
@@ -225,10 +225,16 @@ Claude never does); numbers are [SPEC.md](SPEC.md). Task rows (order, needs) are
 
 ## AB17 — Child
 
+> **Taken over by Claude as QM5** (user, 2026-12-21); Codex does not start it. The user approves it. Order, needs and
+> approval follow [PLAN.md](../PLAN.md) *Quaternius movements (Claude exception)*.
+
 - **Approval authority: Claude.** Needs AB12.
 - **Key:** `person_child` (36 frames × 8 × 2).
 
 ## AB18 — Wolf
+
+> **Taken over by Claude as QM7** (user, 2026-12-21); Codex does not start it. The user approves it. Order, needs and
+> approval follow [PLAN.md](../PLAN.md) *Quaternius movements (Claude exception)*.
 
 - **Approval authority: Claude.** Needs AC7.
 - **Key:** `animal_wolf` (30 frames × 8); `carcass_wolf` (3 stages) may come in AB23.
@@ -236,24 +242,39 @@ Claude never does); numbers are [SPEC.md](SPEC.md). Task rows (order, needs) are
 
 ## AB19 — Deer
 
+> **Taken over by Claude as QM8** (user, 2026-12-21); Codex does not start it. Order, needs and
+> approval follow [PLAN.md](../PLAN.md) *Quaternius movements (Claude exception)*.
+
 - **Approval authority: Claude.** Needs AC7. **Key:** `animal_deer` (30 frames × 8).
 
 ## AB20 — Bison
+
+> **Taken over by Claude as QM9** (user, 2026-12-21); Codex does not start it. Order, needs and
+> approval follow [PLAN.md](../PLAN.md) *Quaternius movements (Claude exception)*.
 
 - **Approval authority: Claude.** Needs AC7. **Key:** `animal_bison` (30 frames × 8); the
   stampede power reuses its run.
 
 ## AB21 — Horse
 
+> **Taken over by Claude as QM8** (user, 2026-12-21); Codex does not start it. Order, needs and
+> approval follow [PLAN.md](../PLAN.md) *Quaternius movements (Claude exception)*.
+
 - **Approval authority: Claude.** Needs AC7. **Key:** `animal_horse` (24 frames × 8); shown in
   the corral and the herd.
 
 ## AB22 — Mounted rider
 
+> **Taken over by Claude as QM10** (user, 2026-12-21); Codex does not start it. Order, needs and
+> approval follow [PLAN.md](../PLAN.md) *Quaternius movements (Claude exception)*.
+
 - **Approval authority: Claude.** Needs AB13, AB21.
 - **Key:** `person_rider` (30 frames × 8 × 2): the man model on the horse model, plain lance.
 
 ## AB23 — Carcasses and fish
+
+> **Taken over by Claude as QM11** (user, 2026-12-21); Codex does not start it. Order, needs and
+> approval follow [PLAN.md](../PLAN.md) *Quaternius movements (Claude exception)*.
 
 - **Approval authority: Claude.** Needs AB18-AB20.
 - **Keys:** `carcass_deer`, `carcass_bison`, `carcass_wolf` (`stage1`-`stage3`, 1 facing),

@@ -4,6 +4,10 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
 ## Working on
+- **QM4 done 2026-12-22 (Claude Sonnet):** woman and both elders installed with the new movements (*QM4 result* below). No files claimed. **Next: QM5 (child, Opus, user approval), when the user asks.**
+- **QM3 done 2026-12-21 (Claude Sonnet):** man revision 3 installed and fleeing fixed (*QM3 result* in WORKLOG). No files claimed. **Next: QM4 (woman and elders), when the user asks.**
+- **QM2 done 2026-12-21 (Claude Opus), approved by the user ("it looks good"):** `art/inbox/AB13/review.html` (man, revision 3; *QM2 result* below). Not installed yet; still claimed for QM3: `art/source/QM2/`, `art/inbox/AB13/`. **Next: QM3 (Sonnet), when the user asks.**
+- **Exception to art ownership** (user, 2026-12-21): Claude makes and installs the *Quaternius movements* figures: new movements for the man, woman and both elders, then the child, wolf, deer, bison, horse, rider, carcasses and fish (former AB17–AB23). Scope and decisions: [DESIGN-art.md](../DESIGN-art.md) *Quaternius movements*; rows QM1–QM12 in [PLAN.md](../PLAN.md). It ends with QM12; all other art stays with Codex. QM1 done 2026-12-21 (*QM1 result* below); no files claimed. **Next: QM2 when the user asks; GP11 now follows QM5.**
 - GP10 done 2026-12-10 (Claude Sonnet): terrain, buildings and the open store as Godot views (*GP10 result* below). **Next: GP11 (Sonnet, people and arrows); GP12 needs only GP9; GP13+ wait on GP10–GP12.** Nothing committed.
 - GP9 done 2026-12-09 (Claude Sonnet): art loading, exported placeholders and the viewer (*GP9 result* below). **Next: GP10 (Sonnet, terrain and world); GP11 and GP12 need GP9 only for art, GP13+ wait on GP10–GP12.** Two findings for later rows: GP12 (the creature keys have no texture placeholder) and GP20 (art, data and manifest are read with `System.IO`, which an export cannot do). Nothing committed.
 - GP8 done 2026-12-09 (Claude Sonnet): pure render maths ported to `godot/render/`; golden calls, 30 098 wider reference calls and the store checks replay clean (*GP8 result* below). **Next: GP9 (Sonnet, art loading and viewer); GP10–GP12 need GP9.** Nothing committed.
@@ -353,6 +357,40 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
   Do not lighten them unless the user asks again.
 - **AC9 zoom 0.5 performance: decided by the user 2026-11-22: leave it as it is** (about 48 fps with 200 people against the
   55 fps target; the real camp is far smaller). No further performance work is planned.
+
+## QM4 result: woman and elders (2026-12-22, Claude Sonnet)
+- **Installed:** `person_woman` AB14 rev 3 (1,408 frames, two 1792 px pages), `person_elder_man` AB15 rev 2 and `person_elder_woman` AB16 rev 2 (928 frames each, one page). Bodies, dress, braids, stoop, tools and cloth are the approved ones; `sit` and `dance` are byte-identical copies.
+- **Method:** `art/source/QM4/make.py -- <figure>` runs QM2's `actions()` (speed 2.0 m/s for the woman, 1.6 for the elders); `gen.py` writes each figure's `render_sheet`, `render_remaining`, `preflight`, `split_sheet`, `checks`, `compare`, `look` from QM2's; `render_all.sh` renders (about 10 minutes an animation per Blender process, two at once).
+- **Checks:** walk drift 0.4 cm, carry 0.2 cm, work loops at most 1.8 cm (`strike` and `die` move on purpose); wrists exact; all poses and shadows fit the cells; installed check passes every frame pair at 1280 and 2560, both tints, zoom 0.5 / 1 / 2.
+- **Elders:** walk and carry_walk are 10 fps (manifest and SPEC.md §4); the old 0.65 stride cut is gone.
+- **Known limits, not blocking:** in the deepest bends (kneel, gather, fall) the legs show as small tan patches through the woman's dress in the look sheets; not visible at game size. I checked the rest by contact sheets and game captures, not by hand-playing or GIF loops.
+- **For QM5 (child):** `art/source/QM4/make.py` and `fig.py` take another figure by adding it to `FIGS`; the child needs its own model first. Walk fps must be fitted to its leg length.
+
+## QM2 result: the man, preview (2026-12-21, Claude Opus)
+- **Delivery:** `art/inbox/AB13/` revision 3, 1,408 frames: 13 animations re-rendered, `sit` and `dance` byte-identical to revision 2 (160 PNGs).
+  Body, materials, tools, light and cloth greys unchanged. `review.html` has old over new as 1x loops, `travel-*.gif` at game speed, and camp captures.
+- **Checks:** planted-foot slip at game speed: walk 0.5 cm, carry_walk 0.2 cm; standing and kneeling work at most 1.9 cm; `strike` steps on purpose. Wrists exact;
+  validator passes; all 704 frame pairs drawn in the game at 1280 and 2560, both tints, zoom 0.5 / 1 / 2, no browser errors. Unit and e2e tests not run (no code or installed art changed).
+- **Choices, all accepted by the user:** `build` swings the maul with **one** hand (the other arm cannot reach in the clip; STYLE.md section 5
+  amended); `shoot` mirrors the stance so the bow-side foot leads; `thrust` gained a small lunge; `scrape` moves little at 1x.
+- **For QM4:** `art/source/QM2/build.py` `actions(rig, spec, registry, speed, chosen)` bakes everything (call `rest_places()` first); `CLIPS` holds the frame times.
+  Heights in `kneel`, `do_die`, `do_scrape`, `do_fish` and the maul are in the man's rig space. `render_sheet.py` there samples every animation at `24 / fps`. `preflight.py` ignores the soft shadow edge:
+  keep bounds within about 186 x 155 px, or the finishing pass rejects the frame. Order: `all.sh`, `render.sh`, `compare.py`, `preview.mjs <width>`.
+
+## QM1 result: transfer tool (2026-12-21, Claude Opus)
+- **Tool:** `art/source/QM1/retarget.py`: `with Library('ual1') as lib: names = bake(rig, lib, 'walk', 'Walk_Loop', frames=8, fps=12, stride=1.333)`;
+  `names` goes straight into the rig's `action_registry`. Options: `span`, `phase`, `loop`, `stride`, `shift`. Proof: `check.py -- person_man` (or another
+  figure). The four figures share one identical skeleton, so the same call serves all; `stride` = ground speed x cycle / rig scale.
+- **Measured** at game speed, sole under the ball of the foot, over the 8 shown frames: man 24.7 → 0.4 cm, woman 27.1 → 0.4, elder man 27.1 → 0.4,
+  elder woman 27.9 → 0.4 (elders at 10 fps). Carry walk on the man 0.2 cm. Elbow, wrist, ankle errors against the clip: 0 with wrist IK on or off.
+- **For QM2:** (1) our `.L` bones are the figure's **right** hand, and today's one-handed tools sit in `.R` (the left). The axe, club and spear must
+  move to `.L`, the basket to `.R`. (2) `Walk_Carry_Loop` leans **back** (a load held in front); lean the spine forward for our back bundle.
+  (3) `Death01` ends about 1.5 m behind the start: use `shift`, and it needs the old fall's cell check in every facing. One leg is 2 cm short mid-fall
+  (not visible). (4) `TreeChopping_Loop`, `Farm_Harvest`, `OverhandThrow` and `Sword_Attack` spread few of 6 even frames on the blow: pick `span` so the hit is
+  seen. (5) The registry now also holds knee poles, shoe orientations and elbow poles. `sit`, `dance`, `shoot` and `thrust` keep the old actions, so those five
+  helper pairs must go back to their rest places for them (one process per animation already does that if the file is saved at rest).
+- **For QM4:** `render_sheet.py` samples `walk` at a fixed 16 scene frames; at 10 fps it must use `24 / fps` as the other animations do.
+- Not checked: the look with textures and tools at game size (QM2). Pictures: `art/source/QM1/sheet-side.png`, `sheet-game.png`.
 
 ## GP1 result: sim language spike (2026-12-09, Claude Opus)
 - **Ported and checked:** `godot/sim/{rng,map,path}.gd` plus two helpers past the row's list, `godot/sim/js.gd` (JS number
@@ -1069,6 +1107,7 @@ Written only by Claude; Codex reads it and never edits it. Procedure:
   publish` was run once, so `index.html` and `build/` exist locally, uncommitted.
 
 ## Requests for Codex
+- **K31 · 2026-12-21 · open (notice, no work).** Do not start AB17–AB23: the user gave them to Claude (see *Working on*). Please drop "Next: AB17 child" from your file at your next edit.
 - Art is specified (2026-11-20): read [art/STYLE.md](../art/STYLE.md), [art/SPEC.md](../art/SPEC.md),
   [art/PIPELINE.md](../art/PIPELINE.md) and [art/BATCHES.md](../art/BATCHES.md). Rule: Codex draws and
   installs all art; Claude never draws. **AB0 (style keys, Approval authority: user) is requested only

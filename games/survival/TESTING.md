@@ -192,6 +192,13 @@ controlled renderer states; it does not constitute a manual gameplay or performa
 The approved delivery is archived at `art/inbox/done/AB13-r2/`; its file hashes are
 in `art/source/AB13-r2/install-hashes.json`.
 
+**Revision 3 (QM3, new Quaternius movements, installed 2026-12-21):** run
+`node art/source/QM3/install-check.mjs` instead (same checks, captures in
+`test-results/qm3-installed/`). The revision-3 delivery is archived at
+`art/inbox/done/AB13-r3/` with hashes in `art/source/QM3/install-hashes.json`; revision 2
+stays in `art/inbox/done/AB13-r2/`. Fleeing now plays `walk` at rate 1 (`animFor`, covered by
+`tests/sim/people.test.ts`).
+
 
 ## Installed AB14 woman animations
 
@@ -224,3 +231,10 @@ and an action overview in `test-results/ab16-installed/`. Controlled renderer st
 check appearance, not manual gameplay or performance; fish/dance remain art previews.
 The unchanged delivery is archived at `art/inbox/done/AB16-r1/`; hashes are in
 `art/source/AB16-r1/install-hashes.json`.
+
+**QM4 (2026-12-22): woman, elder man and elder woman with the new movements.** Run
+`node art/source/QM4/install-check-<figure>.mjs` (`person_woman`, `person_elder_man`, `person_elder_woman`) after e2e;
+same sweep as above, captures in `test-results/qm4-<figure>-installed/`. Deliveries are archived in
+`art/inbox/done/AB14-r3/`, `AB15-r2/` and `AB16-r2/`, hashes in `art/source/QM4/<figure>/install-hashes.json`.
+Elders walk and carry at 10 fps (their pace is 1.6 m/s). `npm run art:pack` now packs a group again on smaller pages
+(1792, then 1536 px) when a 2048 px page would pass 4 MB; the woman uses two 1792 px pages.

@@ -222,7 +222,7 @@ test('facing: 8 sectors from screen-space movement, s down and e right; a tiny m
   assert.equal(facingFrom(0.01, 0.01, 'nw'), 'nw');
 });
 
-test('animations: state and job pick the animation; a model without it idles; flee walks at 1.5x', () => {
+test('animations: state and job pick the animation; a model without it idles; flee walks at normal pace', () => {
   const s = newGame(1);
   const p = s.people.find((q) => q.age === 'adult')!;
   const pick = () => animFor(p, s.buildings).anim;
@@ -232,7 +232,7 @@ test('animations: state and job pick the animation; a model without it idles; fl
   assert.equal(pick(), 'carry_walk');
   p.carry = { res: 'wood', amount: 0 };
   p.task = { ...p.task, step: 'flee' };
-  assert.deepEqual(animFor(p, s.buildings), { anim: 'walk', rate: 1.5 });
+  assert.deepEqual(animFor(p, s.buildings), { anim: 'walk', rate: 1 });
   p.task = { step: 'work', target: null, path: [], timer: 0, goal: null };
   const jobs: [string, string][] = [['chop', 'chop'], ['gather', 'gather'], ['dry', 'scrape'], ['heal', 'tend'], ['tend', 'tend'], ['scout', 'idle']];
   for (const [kind, anim] of jobs) {

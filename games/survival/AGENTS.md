@@ -31,7 +31,9 @@ the [repository instructions](../../AGENTS.md) and the shared Codex/Claude
   [art/PIPELINE.md](art/PIPELINE.md), work list [art/BATCHES.md](art/BATCHES.md), register
   [art/ASSETS.md](art/ASSETS.md); decisions in [DESIGN-art.md](DESIGN-art.md). **Codex draws, Claude
   never does:** Claude never draws, generates, edits or installs art and adds no new placeholder
-  drawings (new keys use grey stand-ins); Codex makes and installs all art.
+  drawings (new keys use grey stand-ins); Codex makes and installs all art. One exception (user,
+  2026-12-21): Claude makes and installs the [DESIGN-art.md](DESIGN-art.md) *Quaternius movements*
+  figures (PLAN.md rows QM1-QM12), including the former AB17-AB23.
 - **Pages serves committed files.** The live site is the committed `index.html` and `build/`, not the
   source. When the user asks to push and the live game should change, run `npm run publish` and commit
   its output first (the push itself still needs the user's explicit request and branch,

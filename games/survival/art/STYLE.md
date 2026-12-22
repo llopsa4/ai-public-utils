@@ -10,7 +10,8 @@ are in [SPEC.md](SPEC.md); the procedure is in [PIPELINE.md](PIPELINE.md); the w
 Codex makes all art (images, Blender files, textures, renders, atlases) and installs it. Claude
 writes text and code only and never draws, generates, edits or installs art; it adds no new
 placeholder drawings (new keys use grey stand-ins). Details: [DESIGN-art.md](../DESIGN-art.md)
-*Who draws*.
+*Who draws*. One exception (user, 2026-12-21): Claude makes and installs the figures of
+[DESIGN-art.md](../DESIGN-art.md) *Quaternius movements*.
 
 ## 1. The look
 
@@ -150,6 +151,19 @@ work and fish loops. Frame order is listed in SPEC.md.
 | dance | a plain social step in place: weight shifts foot to foot, small knee bend, arms low and relaxed; no regalia, no props, no ceremony |
 | sit | seated cross-legged on the ground, small sway between the 2 frames |
 | die | stagger, knees fold, fall to the side, lie still on frame 6 (held); no blood, no wound |
+
+**From QM2 on** (user, 2026-12-21; [DESIGN-art.md](../DESIGN-art.md) *Quaternius movements*), these poses
+replace the ones above. The installed art still follows the table above until its task is done.
+
+| Anim | Pose |
+|---|---|
+| chop | one-handed axe swing from over the shoulder down to the front, the other arm balancing |
+| build | the same one-handed swing with the maul, driving a stake; impact on frame 4 |
+| gather | bend deep, one hand picks near the ground, the basket held in the other at the hip |
+| tend, scrape | down on one knee, both hands working low in front |
+| fish | one-handed overhand jab with the spear, which never leaves the hand; same splash rule |
+| strike | one-handed club blow from the shoulder with a deep step |
+| die | knees give way, fall backwards, lie still on frame 6 (held); no blood, no wound |
 
 ## 6. Animals and riders
 

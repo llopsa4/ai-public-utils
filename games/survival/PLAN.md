@@ -290,7 +290,7 @@ Spec: [DESIGN-art.md](DESIGN-art.md) (grilled with the user, 2026-11-20); the bi
 [art/STYLE.md](art/STYLE.md), numbers [art/SPEC.md](art/SPEC.md), procedure
 [art/PIPELINE.md](art/PIPELINE.md), batch briefs [art/BATCHES.md](art/BATCHES.md). **Codex draws,
 Claude never does:** every AC row below is code only, draws no art, and new keys use the grey
-stand-ins of AC2. No row adds or changes save code (saving is parked). Common rules as in Phase C;
+stand-ins of AC2 (one exception, 2026-12-21: rows QM1-QM12 below). No row adds or changes save code (saving is parked). Common rules as in Phase C;
 run `npm run typecheck && npm test` (and `npm run e2e` when a scene changes). Each AC row also reads
 its SPEC.md sections and `WORKLOG.md`.
 
@@ -335,17 +335,52 @@ are in `handoff/from-codex.md`. Model: Codex (not Claude).
 | AB14 | woman | AB13 | Claude |
 | AB15 | elder man | AB13 | Claude |
 | AB16 | elder woman | AB14 | Claude |
-| AB17 | child | AB12 | Claude |
-| AB18 | wolf | AC7 | Claude |
-| AB19 | deer | AC7 | Claude |
-| AB20 | bison | AC7 | Claude |
-| AB21 | horse | AC7 | Claude |
-| AB22 | mounted rider | AB13, AB21 | Claude |
-| AB23 | carcasses and fish | AB18-AB20 | Claude |
+| AB17 | child | **not for Codex**: Claude, QM5 | see QM5 |
+| AB18 | wolf | **not for Codex**: Claude, QM7 | see QM7 |
+| AB19 | deer | **not for Codex**: Claude, QM8 | see QM8 |
+| AB20 | bison | **not for Codex**: Claude, QM9 | see QM9 |
+| AB21 | horse | **not for Codex**: Claude, QM8 | see QM8 |
+| AB22 | mounted rider | **not for Codex**: Claude, QM10 | see QM10 |
+| AB23 | carcasses and fish | **not for Codex**: Claude, QM11 | see QM11 |
 
 Claude's part in an AB row is only the review: check the contact sheet and screenshots against
 STYLE.md and the approved keys, then write the approval or a fix list in `handoff/from-claude.md`
 (Sonnet; Opus for the AB0 and AB12 reviews before the user decides).
+
+## Quaternius movements (Claude exception)
+
+Written by Claude (Opus) on 2026-12-21 from a grilling session with the user. **Model for this plan: Opus for
+the transfer tool and new looks, Sonnet for repeats and installs; each row names it.** Decisions and the
+clip for every animation: [DESIGN-art.md](DESIGN-art.md) *Quaternius movements*. **All rows are queued:
+start one only when the user asks.** Order: QM1–QM5, then GP11 and GP12 (*Godot port*), then QM6–QM12.
+
+Rules for every row:
+- Read that DESIGN-art section, [art/PIPELINE.md](art/PIPELINE.md) and the row's own reads, no more.
+- An art row writes `art/source/<QM id>/` and `art/inbox/<batch>/`; an install writes `art/atlas/`,
+  `art/manifest.json`, `art/ASSETS.md`, `art/inbox/done/`. Batch names: man, woman, elder man and elder woman
+  AB13–AB16 at their next revision; the rest AB17–AB23.
+- Reuse the `AB13-r2` to `AB16-r1` scripts, `art/source/render.py` and `finish_render.py`. Camera, light, cells and
+  cloth greys do not change. Copy what is needed from Dead Woods 3D; never import across games.
+- **Checks:** a script measures planted-foot drift at real game speed (1 tile = 2 m, 10 ticks a second) for every
+  walk, run and gallop; `npm run art:validate -- --inbox <batch>`; a clear 2 px border in all 8 facings.
+- **Installs also need:** `npm run typecheck`, `npm test`, `npm run e2e`, captures at zoom 0.5, 1 and 2 at 1280 and 2560,
+  `npm run godot:sync` and `npm run godot:check`.
+- If the atlas would pass 16 pages, stop and ask the user. Saving is parked. No commit, push or publish unasked.
+
+| ID | Model | Reads | Work | Done when | Status |
+|---|---|---|---|---|---|
+| QM1 Transfer tool | Opus | `../dw/art/source/quaternius_retarget.py`; `../dw/art/source/quaternius-cass.md` (*Bone map*, *Rest-pose notes*, *Retarget proof*); `art/source/AB12-r1/build.py`, `art/source/AB13-r1/build.py` | `art/source/QM1/retarget.py`: our own 16-bone map, baking the foot and wrist targets the rig's IK uses, with leg length and stride per figure; the two GLBs and licences copied from `../dw/art/quaternius/` to `art/source/quaternius/` | the walk baked on the man drifts at most 3 cm while a foot is planted, with no twisted limbs | **done 2026-12-21**: slip 0.4 cm (was 25 cm); handoff *QM1 result* |
+| QM2 Man, preview | Opus | QM1; `art/source/AB13-r2/` `build.py`, `render_sheet.py`, `render_remaining.py`, `preflight.py`, `prepare.py`, `preview.mjs`; STYLE.md §5 | every man animation (1,408 frames); a walk, carry, chop and die sample first, then the full render; old and new side by side as 1x GIFs and camp captures | the checks pass and **the user approves** | **done 2026-12-21**, approved by the user; handoff *QM2 result* |
+| QM3 Install the man, fix fleeing | Sonnet | `src/render/personArt.ts`, `godot/render/PersonArt.cs`, `art/SPEC.md` §4 | install; flee rate 1.5 → 1 in both files, their comments and tests, SPEC.md §4 and DESIGN-art.md; regenerate the golden and fixture files | install checks pass, plus `npm run godot:golden`, `godot:fixtures` and `godot:test -- render` | **done 2026-12-21**; handoff *QM3 result* |
+| QM4 Woman and elders | Sonnet | QM2; `build.py` in `art/source/AB14-r2/`, `AB15-r1/`, `AB16-r1/` | the new actions on the approved bodies, dress and stoop; elders lose the 0.65 stride cut and walk at about 10 fps (manifest and SPEC.md §4); install all three | drift at most 5 cm each; legs do not cut through the dress | **done 2026-12-22**; handoff *QM4 result* |
+| QM5 Child (AB17) | Opus | STYLE.md §5; SPEC.md §4; QM4's build | one child model on the shared rig (576 frames), walk fps fitted to its legs; install after approval | **the user approves**; installed | open |
+| QM6 Animal pack check | Sonnet | STYLE.md §6; SPEC.md §4 | download Quaternius's [Ultimate Animated Animals](https://quaternius.com/packs/ultimateanimatedanimals.html) (CC0, 12 animals) into `art/source/quaternius/animals/`; list its animals, clips and strides; provenance | a table gives each animal and animation its clip. **If the wolf, deer or horse is missing, stop and ask the user** | open, after GP12 |
+| QM7 Wolf (AB18) | Opus | QM6; SPEC.md §§2–4; `wolfLook` and `wolfAnim` in `src/render/creatureArt.ts` | reshape and paint (240 frames), run fitted to 3.2 m/s; pack leader and guardian tints; install after approval | **the user approves**; installed | open |
+| QM8 Deer and horse (AB19, AB21) | Sonnet | QM7; `src/data/animals.json` | the same recipe: deer 240 frames, horse 192; install | checks pass; both read at zoom 0.5 | open |
+| QM9 Bison (AB20) | Opus | QM7, QM8 | hump, beard and heavy front on the closest body (240 frames); install. The stampede power moves far faster than a run, so sliding there is accepted | reads as a bison at zoom 0.5 | open |
+| QM10 Rider (AB22) | Opus | QM4, QM8; SPEC.md §§3–4 | the man seated on the horse with a plain lance, base and cloth (480 frames), gallop fitted to 5 m/s; install | checks pass; both family tints read | open |
+| QM11 Carcasses and fish (AB23) | Sonnet | QM7–QM9; SPEC.md §4 | three stages for each carcass, fish jump; install | a hunted deer and bison shrink as meat is taken | open |
+| QM12 Close | Sonnet | this section | `TESTING.md`, `CHANGELOG.md`, `art/ASSETS.md`; end the exception in every file that names it | the user plays a hunt and a wolf wave | open |
 
 ## Phase D (remaining, each gets its own spec and rows)
 
@@ -392,8 +427,8 @@ frozen at `68f39eb6` (bug fixes only).** Same shape as the approved Dead Woods p
 - **Data and art stay single-source until the swap.** `npm run godot:sync` copies `src/data/*.json`,
   `art/atlas/*`, `art/manifest.json`, `art/title.jpg` and the Alegreya font files into `godot/data/`,
   `godot/art/` and `godot/fonts/` (git-ignored copies). `npm run godot:check` fails when a copy is stale.
-  Codex keeps installing art exactly as today.
-- **Claude never draws.** A key with no installed art uses the existing code placeholder, **exported** to
+  Codex keeps installing art exactly as today (Claude does for rows QM1-QM12).
+- **Claude never draws** (except QM1-QM12). A key with no installed art uses the existing code placeholder, **exported** to
   PNG by a script that runs the unchanged `src/render/placeholders.ts` in Chromium (decision 4). Nothing
   is redrawn by hand or in code; `--standins` loads `art/standins/atlas/` as `?standins` does now.
 - **Proof of sameness.** Two harnesses from the frozen TypeScript, both built in GP2: *golden calls*
@@ -430,7 +465,7 @@ frozen at `68f39eb6` (bug fixes only).** Same shape as the approved Dead Woods p
 
 | Rows | Where they go |
 |---|---|
-| AB17–AB23 (Codex art batches) and Claude's art reviews | continue as today: installed into `art/atlas/`, read by both builds. Install checks run on the Phaser build until GP23, then on the Godot build |
+| AB17–AB23 (now Claude's QM5 and QM7–QM11) and Claude's art reviews | continue: installed into `art/atlas/`, read by both builds. Install checks run on the Phaser build until GP23, then on the Godot build |
 | *Phase D (remaining)*: eras 2–3 and bosses, hardships, moving camp, fishing and dancing, a woman rider | wait for the Godot build; each still gets its own spec and rows, written after GP23 |
 | Saving (`DESIGN-saves.md`, DS rows) | parked, not ported (decision 3) |
 | Studio W15 (Phaser 1.0.0 release), W16 (Pages) | stay Phaser |
@@ -438,7 +473,8 @@ frozen at `68f39eb6` (bug fixes only).** Same shape as the approved Dead Woods p
 ### Units
 
 Order: GP0 → GP1 → GP1b → GP2, then the sim rows GP3–GP7 in order. GP8–GP19 may start once GP7 is done; GP9
-needs GP8, GP10–GP12 need GP9, GP13–GP17 need GP10–GP12. GP20 needs **studio W17** (Godot export
+needs GP8, GP10–GP12 need GP9, GP13–GP17 need GP10–GP12. **From 2026-12-21 (user):** QM1–QM5 come before
+GP11; GP11 and GP12 come before QM6–QM12. GP20 needs **studio W17** (Godot export
 documented and verified), GP1b's .NET export check and GP17. Paths are relative to `games/survival/`.
 
 | ID | Model | Reads | Writes | Done when | Status |

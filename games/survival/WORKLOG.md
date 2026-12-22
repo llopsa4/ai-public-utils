@@ -1,6 +1,6 @@
 # Survival current status
 
-Updated 2026-11-24. Shared procedure: [WORKFLOW.md](../WORKFLOW.md).
+Updated 2026-12-21. Shared procedure: [WORKFLOW.md](../WORKFLOW.md).
 Per-agent activity and requests: [from Claude](handoff/from-claude.md), [from Codex](handoff/from-codex.md).
 Finished tasks and their details are in Git history (`git log -- games/survival`).
 
@@ -8,6 +8,8 @@ Finished tasks and their details are in Git history (`git log -- games/survival`
 - **Codex + Claude** since 2026-11-20 (user): Codex generates and installs art (after the Phase D
   playtest) and does routine work; Claude does the rest
   ([modes](../WORKFLOW.md#modes-and-ownership)).
+- **Exception** (user, 2026-12-21): Claude makes and installs the *Quaternius movements* figures, including the
+  former AB17–AB23 ([DESIGN-art.md](DESIGN-art.md)). Codex does not start those batches.
 
 ## Current state
 - **Build stage.** [DESIGN-slice.md](DESIGN-slice.md) approved by the user 2026-11-19. C1-C4 done
@@ -504,3 +506,18 @@ Finished tasks and their details are in Git history (`git log -- games/survival`
   Claude 2026-12-10 (GP10, Sonnet): terrain and world views: `godot/views/{TerrainView,BuildingsView,StoreHover}.cs` and the
   `WorldViewer` tool; captures match Phaser's by eye at zoom 0.5, 1 and 2; `godot:test views` passes (handoff *GP10 result*).
   **Next: GP11 (Sonnet, people and arrows).** Nothing committed.
+
+  Claude 2026-12-21 (Opus): **Quaternius movements** grilled and queued (docs only): PLAN rows QM1–QM12, decisions in
+  [DESIGN-art.md](DESIGN-art.md) *Quaternius movements*. This replaces the earlier "Next: AB17 child" (Codex) and "Next: GP11".
+  Nothing is built, rendered or installed yet; nothing committed. **Next: QM1 (Opus, transfer tool), when the user asks**;
+  then QM2–QM5, GP11, GP12, QM6–QM12.
+  Claude 2026-12-21 (QM1, Opus): the transfer tool works (`art/source/QM1/`, git-ignored like all of `art/source/`). The new walk's
+  planted feet slip 0.4 cm at game speed on the man, woman and both elders (the installed walk: 25-28 cm). Eight other clips were
+  test-baked and look right. No art, code or installed file changed. **Next: QM2 (Opus, the man, user approval)** (handoff *QM1 result*).
+  Claude 2026-12-21 (QM2, Opus): the man's new movements are rendered and **approved by the user**: `art/inbox/AB13/review.html` (revision 3).
+  Walking feet slip 0.5 cm at game speed. Validator and game previews pass; nothing installed, no code changed, nothing committed.
+  **Next: QM3 (Sonnet, install the man, fix fleeing), when the user asks** (handoff *QM2 result*).
+
+  Claude 2026-12-21 (QM3, Sonnet): the man's revision 3 is installed (`art:pack -- AB13`, manifest rev 3 approved by the user, archive `art/inbox/done/AB13-r3/`, check `art/source/QM3/`); fleeing plays `walk` at rate 1 in `personArt.ts` and `PersonArt.cs`, test, SPEC.md and DESIGN-art.md updated. Validate, typecheck, 293 unit tests, 24 e2e, the installed check (704 frame pairs, both sizes) and `godot:golden`, `godot:fixtures`, `godot:test -- render` pass. Uncommitted, nothing pushed. **Next: QM4 (Sonnet, woman and elders), when the user asks.**
+
+  Claude 2026-12-22 (QM4, Sonnet): woman (AB14 rev 3), elder man (AB15 rev 2) and elder woman (AB16 rev 2) installed with the new movements (`art/source/QM4/`: `make.py` bakes QM2's recipes on the approved bodies, `gen.py` writes each figure's render, check and compare scripts, `gen_install.py` the install checks). Planted-foot drift in the walk 0.4 cm, carry 0.2 cm, work loops at most 1.8 cm; elders walk and carry at 10 fps (manifest, SPEC.md) at 1.6 m/s. `scripts/art/pack-lib.mjs` retries a group on 1792 / 1536 px pages when a page passes 4 MB (the woman). Validate, typecheck, 293 unit tests, 24 e2e and the three installed checks (1280 and 2560) pass. Uncommitted, nothing pushed. **Next: QM5 (child, Opus; the user approves), when the user asks.** GP11 now follows QM5.

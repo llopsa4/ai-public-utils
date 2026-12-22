@@ -98,8 +98,8 @@
     "ground": true,
     "status": "final",
     "batch": "AB13",
-    "revision": 2,
-    "approvedBy": "claude",
+    "revision": 3,
+    "approvedBy": "user",
     "placeholder": {
       "size": [
         32,
@@ -210,7 +210,7 @@
     "ground": true,
     "status": "final",
     "batch": "AB14",
-    "revision": 2,
+    "revision": 3,
     "approvedBy": "claude",
     "placeholder": {
       "size": [
@@ -246,12 +246,12 @@
       },
       "walk": {
         "frames": 8,
-        "fps": 12,
+        "fps": 10,
         "loop": true
       },
       "carry_walk": {
         "frames": 8,
-        "fps": 12,
+        "fps": 10,
         "loop": true
       },
       "gather": {
@@ -297,7 +297,7 @@
     "ground": true,
     "status": "final",
     "batch": "AB15",
-    "revision": 1,
+    "revision": 2,
     "approvedBy": "claude",
     "placeholder": {
       "size": [
@@ -333,12 +333,12 @@
       },
       "walk": {
         "frames": 8,
-        "fps": 12,
+        "fps": 10,
         "loop": true
       },
       "carry_walk": {
         "frames": 8,
-        "fps": 12,
+        "fps": 10,
         "loop": true
       },
       "gather": {
@@ -384,7 +384,7 @@
     "ground": true,
     "status": "final",
     "batch": "AB16",
-    "revision": 1,
+    "revision": 2,
     "approvedBy": "claude",
     "placeholder": {
       "size": [

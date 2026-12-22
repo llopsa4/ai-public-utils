@@ -16,3 +16,5 @@
 - 2026-11-23: Added the complete woman animation library with family-tinted mid-calf dresses, cape sleeves, visible leggings and two braids.
 - 2026-11-23: Added the complete elder-man animation library with grey braids, a stooped posture, shorter stride and family-tinted loose shirts.
 - 2026-11-24: Added the complete elder-woman animation library with grey chest braids, a stooped posture, shorter stride and family-tinted loose dresses.
+- 2026-12-21: Men now move with new, smoother animations (walking, carrying, chopping, building, striking, gathering, scraping, tending, fishing, shooting, thrusting and falling) whose feet stay planted on the ground; people who flee now play the walk at its normal pace instead of a sped-up one.
+- 2026-12-22: Women and elders now move with the same new, smoother animations as the men, with planted feet; elders walk at their own slower pace.

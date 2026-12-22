@@ -84,14 +84,14 @@ cell) and always lands on a whole pixel. Every frame keeps a **2 px fully transp
 | Key | Layers | Animations: frames @ fps (L = loops, H = holds the last frame) |
 |---|---|---|
 | `person_man`, `person_woman` | base, cloth | idle 4@4 L, walk 8@12 L, carry_walk 8@12 L, chop 6@10 L, build 6@10 L, gather 6@10 L, scrape 6@10 L, shoot 6@10 L, thrust 6@10 L, strike 6@10 L, tend 4@10 L, fish 6@10 L, dance 8@8 L, sit 2@2 L, die 6@10 H |
-| `person_elder_man`, `person_elder_woman` | base, cloth | idle 4@4 L, walk 8@12 L, carry_walk 8@12 L, gather 6@10 L, scrape 6@10 L, tend 4@10 L, fish 6@10 L, dance 8@8 L, sit 2@2 L, die 6@10 H |
+| `person_elder_man`, `person_elder_woman` | base, cloth | idle 4@4 L, walk 8@10 L, carry_walk 8@10 L, gather 6@10 L, scrape 6@10 L, tend 4@10 L, fish 6@10 L, dance 8@8 L, sit 2@2 L, die 6@10 H |
 | `person_child` | base, cloth | idle 4@4 L, walk 8@12 L, carry_walk 8@12 L, gather 6@10 L, dance 8@8 L, sit 2@2 L |
 | `person_rider` | base, cloth | idle 4@4 L, walk 8@12 L, gallop 6@14 L, thrust 6@10 L, die 6@10 H |
 | `animal_wolf` | base | idle 4@4 L, walk 8@12 L, run 6@14 L, attack 6@10 L, die 6@10 H |
 | `animal_deer`, `animal_bison` | base | idle 4@4 L, graze 6@6 L, walk 8@12 L, run 6@14 L, die 6@10 H |
 | `animal_horse` | base | idle 4@4 L, graze 6@6 L, walk 8@12 L, run 6@14 L |
 
-- Flee plays `walk` at 1.5× speed; the pack leader (1.4× scale, darker tint) and the guardian
+- Flee plays `walk` at normal pace (QM3, 2026-12-21; it was 1.5×); the pack leader (1.4× scale, darker tint) and the guardian
   (pale tint) reuse `animal_wolf`; a child who dies fades out (no `die`).
 - **One-facing animations** (pattern B in section 8): `animal_fish` jump 4@10 (plays once);
   `ally_spirit` float 6@8 L; `fx_storm` loop 8@10 L; `fx_hit` burst 4@14 (once); `fx_dust` puff

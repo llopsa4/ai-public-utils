@@ -15,6 +15,11 @@ numbers are [SPEC.md](SPEC.md), the work list is [BATCHES.md](BATCHES.md), the r
   placeholder drawings. Keys without art show grey stand-ins (`npm run art:standins`, into the
   git-ignored `art/standins/`), never shipped.
 - This overrides, for Survival art, the shared workflow's "Claude only (Codex paused)" clause.
+- **Exception** (user, 2026-12-21): Claude makes and installs the figures of
+  [DESIGN-art.md](../DESIGN-art.md) *Quaternius movements*, which takes over AB17-AB23. Claude follows
+  this file in Codex's place, with four differences: claims go in
+  [handoff/from-claude.md](../handoff/from-claude.md); no image generation, so no concept sheet; approval as
+  that section says; Quaternius CC0 bodies and clips are allowed sources.
 
 ## Before a batch
 
@@ -119,4 +124,5 @@ AB0 delivers only the four summer grass frames. The validator also requires
 - `cloth` layer: only shirt or dress pixels, greyscale, aligned with `base`.
 - Nothing from STYLE.md section 11 (*Never draw*).
 - Free to use: made by Codex with free software and its own image generation; nothing from an
-  asset store or a commercial game.
+  asset store or a commercial game. Only the *Quaternius movements* exception (Rule 1) may use
+  Quaternius CC0 files, each recorded with its source and licence in ASSETS.md.

@@ -5,7 +5,7 @@ using CampFire.Sim;
 
 namespace CampFire.Render;
 
-/// <summary>An animation and its playback speed: flee plays walk at 1.5x.</summary>
+/// <summary>An animation and its playback speed (1 for every state; fleeing plays walk at normal pace, since QM3).</summary>
 public readonly record struct AnimPick(string Anim, double Rate);
 
 /// <summary>
@@ -56,7 +56,7 @@ public static class PersonArt
     public static AnimPick AnimFor(Person p, List<Building> buildings)
     {
         string step = p.Task.Step;
-        if (step == "flee") return new AnimPick("walk", 1.5);
+        if (step == "flee") return new AnimPick("walk", 1);
         if (Attacking(p)) return new AnimPick(p.Drafted ? WeaponOf(p.Society) : "shoot", 1);
         if (step == "walk") return new AnimPick(p.Carry.Amount > 0 ? "carry_walk" : "walk", 1);
         if (Sim.Buildings.IsSitting(p, buildings)) return new AnimPick("sit", 1);
