@@ -91,3 +91,18 @@
 
 - D45 packages the surface-base loop, Fabricator upgrades and Ines’s new lines for a
   local Windows playtest with a separate save profile.
+- Dash dust now starts on the floor beneath the ship where the dash begins.
+- F9 opens a debug panel that can destroy all enemy waves in the current room.
+- All seven Canyons rooms and the surface base have five times the playable area. The camera
+  follows the ship at the original zoom, and markers point to off-screen objectives.
+- The player ship accelerates 50% faster from a standstill.
+- The player ship cruises at up to 15 m/s. The base buildings are farther apart, and the
+  Fabricator opens its upgrade panel when the drone reaches the smaller area by its door.
+- Rooms now have their own exit positions near the fight. Room 3's turrets are closer together.
+- Route rewards appear before entering a beacon. An Upgrade beacon shows the same three options
+  the selection panel will offer. Repair shows how much hull it can restore.
+- The run report shows the Salvage balance and the cheapest remaining Fabricator rank. Purchase
+  buttons name the next rank, and each track shows its effect per rank.
+- The finale gunship brakes, lights its sponsons and previews five amber bolt lanes before firing.
+  The lanes stop at cover or bolt range, and alternating volleys shift by half a gap. Wreck smoke
+  fades after the crash while the wreck stays in the room.

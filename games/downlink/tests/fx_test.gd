@@ -199,11 +199,22 @@ func _test_leader_hit() -> void:
 
 
 func _test_dash() -> void:
+	leader.global_position = Vector3(-3.0, leader.global_position.y, 6.5)
+	leader.velocity = Vector3.ZERO
+	var dash_start := leader.global_position
+	var puff_origins: Array[Vector3] = []
+	var record_puff_origin := func(node: Node) -> void:
+		if node is CPUParticles3D and node.is_in_group(Fx.GROUP_RELEASED):
+			puff_origins.append(node.global_position)
+	node_added.connect(record_puff_origin)
 	var released_before := _count(Fx.GROUP_RELEASED)
 	leader.request_dash()
 	await _frames(12)
+	node_added.disconnect(record_puff_origin)
 	_check(_count(Fx.GROUP_AFTERIMAGES) >= 2, "a dash leaves a streak of afterimages")
 	_check(_count(Fx.GROUP_RELEASED) > released_before, "a dash kicks up a dust puff")
+	_check(puff_origins.size() == 1 and Vector2(puff_origins[0].x, puff_origins[0].z).is_equal_approx(
+		Vector2(dash_start.x, dash_start.z)), "the puff enters the room beneath the dash start")
 	await _frames(40)
 	_check(_count(Fx.GROUP_AFTERIMAGES) == 0, "the afterimages fade")
 
@@ -220,8 +231,11 @@ func _test_fighter_destroyed() -> void:
 	_check(_count(Fx.GROUP_WRECKS) == 1, "a destroyed fighter leaves a wreck")
 	var wreck: Node3D = get_nodes_in_group(Fx.GROUP_WRECKS)[0]
 	_check(absf(wreck.global_position.y) < 0.01, "the wreck lies on the floor")
-	_check(wreck.find_children("*", "CPUParticles3D", true, false).size() == 1, "the wreck smokes")
+	var smoke := wreck.get_node_or_null("Smoke") as CPUParticles3D
+	_check(smoke != null and smoke.emitting and is_equal_approx(smoke.lifetime, 1.5),
+		"the wreck starts smoking with a 1.5-second particle lifetime")
 	await _frames(90)
+	_check(is_instance_valid(smoke) and not smoke.emitting, "the wreck stops emitting after one second")
 	var landed := true
 	for chunk in get_nodes_in_group(Fx.GROUP_DEBRIS):
 		landed = landed and chunk.global_position.y < 0.5
@@ -229,6 +243,7 @@ func _test_fighter_destroyed() -> void:
 	var debris_life := float(settings["debris"]["rest_seconds"]) + float(settings["debris"]["sink_seconds"])
 	await _wait(debris_life + 2.0)
 	_check(is_instance_valid(wreck) and _count(Fx.GROUP_WRECKS) == 1, "the wreck stays for the rest of the room")
+	_check(not is_instance_valid(smoke), "the dispersed smoke emitter is freed")
 	_check(_count(Fx.GROUP_DEBRIS) == 0, "debris sinks away after resting")
 
 

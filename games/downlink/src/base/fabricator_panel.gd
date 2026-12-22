@@ -11,7 +11,7 @@ signal bought(track_id: String)
 
 const Console := preload("res://art/ui/console.gd")
 const PIP_SIZE := Vector2(9, 9)
-const BUY_SIZE := Vector2(52, 24)
+const BUY_SIZE := Vector2(76, 24)
 const COST_WIDTH := 30
 const KEY_WIDTH := 10
 
@@ -78,7 +78,7 @@ func refresh() -> void:
 		var rank: int = _run.fabricator_rank(id)
 		var cost: int = _run.fabricator_cost(id)
 		var buy_button: Button = row["buy"]
-		buy_button.text = "MAX" if cost < 0 else "Buy"
+		buy_button.text = "MAX" if cost < 0 else "Buy rank %d" % (rank + 1)
 		buy_button.disabled = not _run.can_buy_rank(id)
 		(row["cost"] as Label).text = "" if cost < 0 else str(cost)
 		var pips: Array = row["pips"]
@@ -161,7 +161,7 @@ func _add_row(index: int, id: String) -> void:
 	text_stack.add_child(title)
 	var detail := Label.new()
 	detail.name = "Text"
-	detail.text = track["text"]
+	detail.text = "Per rank · %s" % track["text"]
 	detail.theme_type_variation = &"GlassDetail"
 	text_stack.add_child(detail)
 

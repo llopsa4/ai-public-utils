@@ -452,7 +452,7 @@ func route_rewards() -> Array[String]:
 		if is_offered(reward):
 			pool.append(reward)
 	_shuffle(pool)
-	pool.resize(mini(pool.size(), (rewards["route_spots"] as Array).size()))
+	pool.resize(mini(pool.size(), (current_room().get("exits", []) as Array).size()))
 	return pool
 
 
@@ -472,6 +472,21 @@ func reward_name(reward: String) -> String:
 ## Hull the Repair route restores on a ship whose max hull is `max_hull`.
 func repair_amount(max_hull: float) -> float:
 	return max_hull * float(rewards["rewards"]["repair"]["hull_fraction"])
+
+
+## Hull the Repair route actually restores: its amount, held to the hull missing (0 at full hull).
+func repair_gain(hull: float, max_hull: float) -> float:
+	return clampf(max_hull - hull, 0.0, repair_amount(max_hull))
+
+
+## One draw of the Upgrade panel's offers, each {id, name, text}. The room flow draws it once when the
+## Upgrade beacon lights, so the preview and the panel show the same three.
+func draw_upgrade_offers() -> Array:
+	var offers := []
+	for id in draw_upgrades():
+		var entry: Dictionary = upgrade(id)
+		offers.append({"id": id, "name": entry["name"], "text": entry["text"]})
+	return offers
 
 
 ## `upgrade_choices` different upgrade ids for the Upgrade panel, in random order.

@@ -56,6 +56,20 @@ text = "Paused"
 layout_mode = 2
 mouse_filter = 2
 
+[node name="DebugContext" type="Label" parent="Center/Panel/Stack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"GlassDetail"
+
+[node name="DestroyEnemies" type="Button" parent="Center/Panel/Stack"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 27)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Destroy all enemies"
+
 [node name="Resume" type="Button" parent="Center/Panel/Stack"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 27)

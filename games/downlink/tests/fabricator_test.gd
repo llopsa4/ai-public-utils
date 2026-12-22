@@ -13,14 +13,13 @@ const RoomLayout := preload("res://src/level/room_layout.gd")
 const Hull := preload("res://src/combat/hull.gd")
 const LeaderScene := preload("res://src/ship/leader_ship.tscn")
 const BASE := "res://src/base/base.tscn"
+const RESULT := preload("res://src/game/result.tscn")
 const TEST_SAVE := "user://fabricator_test_save.json"
 ## Written out on purpose, so a change to data/fabricator.json fails the test.
 const TRACKS := ["hull", "charge", "dash", "repair"]
 const COSTS := [30, 60, 100]
 ## The change per rank: hull +10%, charge refill time -8%, dash cooldown -10%, field repair +5% hull.
 const DELTAS := {"hull": 0.10, "charge": -0.08, "dash": -0.10, "repair": 0.05}
-const ZONE := Vector2(-3.75, -3.75)
-const ZONE_RADIUS := 1.8
 
 var _failures := 0
 var _run: Node
@@ -46,6 +45,7 @@ func _test() -> void:
 		return
 	_check_data()
 	_check_buying()
+	_check_report()
 	await _check_effects()
 	_check_stacking()
 	_check_save_round_trip()
@@ -118,6 +118,25 @@ func _check_buying() -> void:
 	_run.buy_rank("charge")
 	_check(_run.run_salvage == recovered, "spending leaves the run's recovered Salvage as it was")
 	_run.autosave = false
+
+
+func _check_report() -> void:
+	_run.reset_progress()
+	var report: Control = RESULT.instantiate()
+	root.add_child(report)
+	_run.salvage = 29
+	_check(report.report_text().ends_with("Salvage balance  29\nFabricator upgrade from 30\nNeed 1 more Salvage"),
+		"the report shows the balance and how much more Salvage the cheapest rank needs")
+	_run.salvage = 30
+	_check(report.report_text().ends_with("Fabricator upgrade available from 30"),
+		"the report shows that an upgrade is available when the balance covers a rank")
+	_run.fabricator = {"hull": 3, "charge": 2, "dash": 3, "repair": 1}
+	_check(report.report_text().ends_with("Fabricator upgrade from 60\nNeed 30 more Salvage"),
+		"the report skips maxed tracks and uses the cheapest remaining rank")
+	_run.fabricator = {"hull": 3, "charge": 3, "dash": 3, "repair": 3}
+	_check(report.report_text().ends_with("Fabricator fully upgraded"), "the report handles a maxed Fabricator")
+	report.free()
+	_run.reset_progress()
 
 
 # --- effects ---------------------------------------------------------------------------------------
@@ -245,12 +264,13 @@ func _check_panel() -> void:
 	var panel: Control = current_scene.get_node("FabricatorPanel")
 	var menu: Control = current_scene.get_node("PauseMenu")
 	var hud: Control = current_scene.get_node("CombatHud")
+	var building: Node3D = flow.buildings["fabricator"]
 	_check(not panel.is_open() and not paused, "the panel starts closed")
-	await _place(ZONE)
+	await _place(building.zone_centre)
 	_check(panel.is_open() and paused, "entering the Fabricator's zone opens the panel and holds the base")
 	_check(not flow.can_pause() and not menu.can_open(), "the pause menu cannot stack on the panel")
 	for id: String in TRACKS:
-		_check(panel.buy_button(id).disabled and panel.buy_button(id).text == "Buy",
+		_check(panel.buy_button(id).disabled and panel.buy_button(id).text == "Buy rank 1",
 			"%s's Buy is greyed with 29 Salvage" % id)
 		_check(panel.rows[id]["cost"].text == "30", id + " shows its 30 cost")
 	_check(root.gui_get_focus_owner() == panel.close_button(), "Close takes the focus when nothing can be bought")
@@ -262,16 +282,19 @@ func _check_panel() -> void:
 	await physics_frame
 	_check(not panel.is_open() and not paused and not menu.is_open(), "Esc closes the panel without opening the pause menu")
 	await _settle_out(flow)
-	_check(_zone_distance(_leader()) > ZONE_RADIUS, "closing nudges the drone out of the zone")
+	_check(not building.zone_contains(_leader().global_position), "closing nudges the drone out of the zone")
 
 	_run.salvage = 130
-	await _place(ZONE)
+	await _place(building.zone_centre)
 	_check(panel.is_open() and panel.buy_button("hull").disabled == false, "the panel reopens, and Buy lights up with 130 Salvage")
 	_check(panel.salvage_text() == "Salvage 130", "the panel shows the Salvage")
 	panel.buy_button("hull").pressed.emit()
 	_check(_run.fabricator_rank("hull") == 1 and _run.salvage == 100, "clicking Buy buys the rank")
 	_check(panel.rows["hull"]["cost"].text == "60" and panel.salvage_text() == "Salvage 100",
 		"the panel moves to the next cost and Salvage")
+	_check(panel.buy_button("hull").text == "Buy rank 2"
+		and panel.rows["hull"]["row"].find_child("Text", true, false).text == "Per rank · +10% max hull",
+		"the panel shows which rank is next and what each rank adds")
 	_check((panel.rows["hull"]["pips"][0] as ColorRect).color != (panel.rows["hull"]["pips"][1] as ColorRect).color,
 		"rank pip 1 lights, pip 2 does not")
 	_check(hud.salvage_text() == "100" and hud.salvage_gain_text() == "", "the HUD counter drops, with no +n")
@@ -308,8 +331,7 @@ func _check_panel() -> void:
 	await physics_frame
 	_check(not panel.is_open() and not paused, "Close shuts the panel")
 	await _settle_out(flow)
-	_check(_zone_distance(_leader()) > ZONE_RADIUS, "Close nudges the drone out of the zone")
-	_check(_flow().buildings["fabricator"].zone_contains(_leader().global_position) == false and not panel.is_open(),
+	_check(not building.zone_contains(_leader().global_position) and not panel.is_open(),
 		"the panel does not reopen while the drone stays outside")
 	_press_key(KEY_ESCAPE)
 	_check(menu.is_open() and paused, "Esc now opens the pause menu")
@@ -401,10 +423,6 @@ func _place(spot: Vector2, frames := 3) -> void:
 func _settle_out(_flow_node: Node) -> void:
 	for step in range(3):
 		await physics_frame
-
-
-func _zone_distance(leader: Node3D) -> float:
-	return RoomLayout.to_screen(leader.global_position).distance_to(ZONE)
 
 
 func _press_key(code: Key) -> void:

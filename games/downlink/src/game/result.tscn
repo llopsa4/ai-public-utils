@@ -11,7 +11,7 @@ primary_scene = "res://src/base/base.tscn"
 [node name="Center" parent="." index="1"]
 anchors_preset = -1
 anchor_right = 0.44
-anchor_bottom = 0.46
+anchor_bottom = 0.68
 
 [node name="Report" type="Label" parent="Center/Panel/Stack" index="2"]
 unique_name_in_owner = true

@@ -1,8 +1,8 @@
 {
   "hover_height": 0.9,
   "collision_radius": 0.84,
-  "max_speed": 7.5,
-  "acceleration": 32.0,
+  "max_speed": 15.0,
+  "acceleration": 48.0,
   "deceleration": 14.0,
   "turn_rate_degrees": 180.0,
   "bank_degrees": 20.0,

@@ -1,12 +1,11 @@
 {
-  "_about": "Route rewards of the Canyons run (DESIGN §18). From route_from_room on, a cleared room lights one exit beacon per route reward, at route_spots ([u, v] screen axes, as in data/rooms.json). Earlier rooms keep rooms.json's single plain beacon. Upgrades last for the current run only. Each upgrade effect multiplies one leader stat: max_hull (the gained hull is added too), seconds_per_segment (charge refill time), missile_damage (hit and splash) or dash_cooldown. A reward with from_run is offered only from that run of the session. New weapon adds its role (data/abilities.json) to the leader for the rest of the run, at most once per run; Salvage (D38) pays its amount of Salvage at once (the kept currency, DESIGN §19); the pool never offers more routes than route_spots.",
+  "_about": "Route rewards of the Canyons run (DESIGN §18). From route_from_room on, a cleared room lights one exit beacon per route reward, at the room's fixed exits (the exits in data/rooms.json). Before a beacon is touched, a compact preview shows each reward's summary (the weapon summary here; Upgrade's three offers; Repair's hull; Salvage's amount). Earlier rooms keep rooms.json's single plain beacon. Upgrades last for the current run only. Each upgrade effect multiplies one leader stat: max_hull (the gained hull is added too), seconds_per_segment (charge refill time), missile_damage (hit and splash) or dash_cooldown. A reward with from_run is offered only from that run of the session. New weapon adds its role (data/abilities.json) to the leader for the rest of the run, at most once per run; Salvage (D38) pays its amount of Salvage at once (the kept currency, DESIGN §19); the pool never offers more routes than the room has exits.",
   "route_from_room": 4,
-  "route_spots": [[-8.0, -8.0], [8.0, -8.0]],
   "route_pool": ["upgrade", "repair", "weapon", "salvage"],
   "rewards": {
     "upgrade": { "name": "Upgrade", "icon": "chevron" },
     "repair": { "name": "Repair", "icon": "cross", "hull_fraction": 0.4 },
-    "weapon": { "name": "New weapon", "icon": "diamond", "role": "ravager", "from_run": 2 },
+    "weapon": { "name": "New weapon", "icon": "diamond", "role": "ravager", "from_run": 2, "summary": "Ravager autocannon" },
     "salvage": { "name": "Salvage", "icon": "stack", "amount": 25 }
   },
   "upgrade_choices": 3,

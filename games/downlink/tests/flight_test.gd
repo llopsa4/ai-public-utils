@@ -101,16 +101,16 @@ func _test_screen_directions() -> void:
 
 func _test_inertia() -> void:
 	var max_speed: float = ship.settings["max_speed"]
-	_reset_ship(Vector3.ZERO)
+	_reset_ship(ship.ground_direction(Vector2.RIGHT) * 2.5)
 	ship.move_input = Vector2.LEFT  # the clearest lane from the start
 	await physics_frame
 	_check(ship.velocity.length() < max_speed * 0.5, "the ship accelerates rather than jumping to full speed")
-	await _seconds(1.0)
+	await _seconds(0.45)
 	_check(absf(ship.velocity.length() - max_speed) < 0.01, "the ship reaches and holds its top speed")
 	ship.move_input = Vector2.ZERO
 	await physics_frame
 	_check(ship.velocity.length() > max_speed * 0.5, "the ship drifts after the keys are released")
-	await _seconds(1.0)
+	await _seconds(max_speed / float(ship.settings["deceleration"]) + 0.1)
 	_check(ship.velocity.length() < 0.01, "the drift settles to a stop")
 
 

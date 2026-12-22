@@ -586,3 +586,108 @@ All eight passes met the 16.7 ms p99 target.
 [Benchmark](out/d45/benchmark.gd) · [Log](out/d45/benchmark.log) ·
 [Raw timings](out/d45/frame-times.csv) · [Playtest checklist](out/d45/Playtest.md).
 Player sign-off and [D43 text approval](out/d45/Ines.md) are pending.
+
+## D49 debug panel and larger arenas
+
+The eleven headless suites passed. The room and base tests verify fivefold collision area, the
+camera's original zoom, the F9 panel, the disabled enemy action at the base, and the finale debug
+clear through both waves with normal kills, Salvage and completion. A windowed pass flew to the
+expanded boundary. The 1,800-frame sample of room 7's second wave measured 10.83 ms p99 at
+1920 × 1080 with a 640 × 360 scene feed on Intel UHD 620.
+
+The [Windows playtest](out/d49/release/Downlink.exe) started and exited from its standalone folder.
+The startup check used an isolated copy of the `Downlink Phase 5 Playtest` save profile.
+[Debug panel capture](out/d49/debug-panel.png) · [Expanded boundary](out/d49/expanded-edge.png) ·
+[Graphical check log](out/d49/graphical-check.log).
+
+## Base spacing and faster flight playtest
+
+The flight, combat, effects, room, base and Fabricator suites passed. In a windowed run, the player
+ship reached 15 m/s at the base. The Fabricator panel stayed closed on approach and opened as the
+drone entered its 1.05 m door zone.
+[Base arrival](out/base-spacing/arrival.png) · [Fabricator panel](out/base-spacing/fabricator-panel.png) ·
+[Graphical check log](out/base-spacing/graphical-check.log).
+
+## D50–D54 solo-loop playtest
+
+Godot import, Windows x64 export and standalone startup passed. The build uses a separate
+`Downlink Solo Loop Playtest` save profile. SHA-256 of `out/solo-loop/release/Downlink.exe` is
+`9F06D1C45A0B9D639BDDD0559B3EB6C725BBC42452BC7A66D633E10027CB638F`.
+
+Ten of eleven headless suites passed. The enemy suite fails its interceptor speed assertion.
+It compares the existing 9 m/s chase speed against the existing 15 m/s leader cruise speed.
+Those values predate the solo-loop changes. All other checks in the enemy suite passed.
+
+The windowed room suite passed through the full run, both reports and return to base. It
+checked fixed beacon placement and flew through the beacons to advance. The preview fit at
+1280 × 800 and 1920 × 1080 and gave the same three upgrades as the selection panel. A beacon
+lighting up under the leader left the choice open. The windowed Fabricator suite also passed.
+
+At 1920 × 1080 with a 640 × 360 world feed on Intel UHD 620, the active room 7 second wave
+measured 22.47 and 18.91 ms p99 in two 1,800-frame passes with hull held full for each ship.
+Holding all ships at crippled hull with continuous smoke raised p99 to 37.55 and 29.12 ms.
+Both workloads are above the 16.7 ms target. The pilot and all four enemies stayed active and
+fired across the samples. [Full-hull timings](out/solo-loop/benchmark-normal/frame-times.csv) ·
+[Crippled-hull timings](out/solo-loop/benchmark/frame-times.csv).
+
+A comparison run used the same full-hull driver and the D49 snapshot with the pre-existing
+15 m/s flight and dash effects changes applied. It measured 29.60 and 31.95 ms p99 in the
+same wave. That snapshot also missed the target under this active workload. The earlier D49
+result above used a different windowed check. [Comparison timings](out/solo-loop/baseline/benchmark-normal/frame-times.csv).
+
+[Windows playtest](out/solo-loop/Playtest.md) · [Room 3 approach estimates](out/solo-loop/baseline/Timing.md) ·
+[1280 × 800 preview](out/solo-loop/windows-review/route-preview-1280x800.png) ·
+[1920 × 1080 preview](out/solo-loop/windows-review/route-preview-1920x1080.png) ·
+[Run report](out/solo-loop/windows-review/canyons-clear.png) · [Headless suite logs](out/solo-loop/suites/) ·
+[Windowed room log](out/solo-loop/room-window-final.log).
+
+## D46–D48 Canyons finale candidate
+
+D46 used the current solo-loop worktree, including the 15 m/s leader. The interceptor test now
+asserts that an intact interceptor gains only on a crippled leader at cruise speed. The dialogue
+test fixture skips projectiles while clearing enemies. Baseline import and eleven headless suites
+passed after a serial rerun of an input check. Active wave-two baseline p99 was 17.68 and 16.79 ms.
+[Baseline captures and raw timings](out/finale-review/v2/baseline/Timing.md).
+
+The isolated v2 candidate passed Godot import, the eleven headless suites and a windowed run
+through the finale, both reports, the base and another launch. Enemy tests verify both volley
+patterns, exact bolt headings and endpoints, cover, pause and resume, target loss, death, and dash
+invulnerability. FX tests verify that wreck smoke stops and is freed while the wreck remains.
+Standalone Windows startup passed with a clean `Downlink Finale Playtest v2` save profile.
+
+The first active candidate samples overlapped two busy Blender jobs. The follow-up with those
+jobs idle measured 16.47 and 22.91 ms p99, so the candidate still missed the two-pass gate. In
+four short profile samples, temporarily suppressing the bolt tails lowered the world viewport’s
+CPU render p99 from 8.16–8.51 ms to 5.81–6.02 ms. The candidate now uses six particles per bolt
+tail instead of ten, with its original size, color and lifetime. The separate damaged-ship
+smoke is kept. [Profile data](out/finale-review/v2/candidate/profile/render-cost.csv).
+
+After the trail tuning, two 1,800-frame passes at 1920 × 1080 with the 640 × 360 world feed
+measured **16.42 and 14.25 ms p99**, both within the 16.7 ms target. The pilot and all four
+enemies stayed live and fired. The separate sustained crippled-smoke diagnostic measured
+27.69 and 32.31 ms p99. [Active timings](out/finale-review/v2/candidate/benchmark-tuned/active/frame-times.csv) ·
+[Smoke stress timings](out/finale-review/v2/candidate/benchmark-tuned/stress/frame-times.csv).
+
+Godot import, all eleven headless suites and clean standalone startup were rerun after the trail
+tuning. All passed. [Final suite summary](out/finale-review/v2/candidate/suite-summary-tuned.txt) ·
+[Final export SHA-256](out/finale-review/v2/candidate/release-sha256.txt).
+
+[Windows playtest](out/finale-review/v2/Playtest.md) · [Finale clip](out/finale-review/v2/candidate/captures/gunship-volley.mp4) ·
+[Candidate manifest](out/finale-review/v2/candidate/manifest.txt) ·
+[Windowed room log](out/finale-review/v2/candidate/run-review.log).
+
+## D48 installed Canyons finale
+
+The user approved the combined solo loop and finale on 2026-12-22. All ten v2 manifest files
+were installed on local `v3` at `d98c3371` and matched the approved hashes. Godot import and
+all eleven headless suites passed. The installed windowed playthrough passed through the fixed
+exits, route preview and Upgrade choice, both finale waves, and the next Launch pad departure.
+
+Two 1,800-frame passes of the active second wave measured **15.54 and 14.19 ms p99** at
+1920 × 1080 with a 640 × 360 world feed on Intel UHD 620. Both met the 16.7 ms target. The pilot
+and all four enemies remained active across the samples.
+
+[Verified hashes](out/finale-review/v2/installed/manifest-verified.txt) ·
+[Headless suite summary](out/finale-review/v2/installed/suite-summary.txt) ·
+[Windowed playthrough log](out/finale-review/v2/installed/windowed.log) ·
+[Raw frame times](out/finale-review/v2/installed/benchmark/frame-times.csv).

@@ -155,12 +155,22 @@ func _run() -> void:
 		_check(_stats_match(_leader_stats(_leader()), _expected_stats(taken)),
 			"room %d's leader carries the run's %d upgrade(s)" % [number, taken.size()])
 		await _clear_waves(number)
+		if number == 4:
+			var first_spot: Array = _run_state.current_room()["exits"][0]
+			var pilot := _leader()
+			var at := RoomLayout.expand_position(RoomLayout.to_world(first_spot, pilot.global_position.y))
+			pilot.global_position = at
+			pilot.velocity = Vector3.ZERO
 		if number < _run_state.room_count():
 			await _wait_for_beacon()
 			_check_beacon(number)
+			await _check_preview(number)
 			match number:
 				4:
+					_check(not _flow().beacon.is_taken() and _flow().preview_shown(),
+						"lighting a beacon under the leader leaves both route previews available")
 					await _capture("routes")
+					await _capture_preview_sizes()
 					taken.append(await _take_upgrade_route(0, false, "hull"))
 				5:
 					await _take_repair_route()
@@ -209,12 +219,13 @@ func _run() -> void:
 			_destroy(enemy)
 		await _wait_for_beacon()
 		await _take_beacon("")
-	_run_state.rewards["route_pool"] = ["salvage", "repair"]
+	_run_state.rewards["route_pool"] = ["salvage", "weapon"]  # run 2 offers the weapon: both summaries
 	_check_room_entry(4, 2)
 	await _wait_for_fight()
 	for enemy in _enemies():
 		_destroy(enemy)
 	await _wait_for_beacon()
+	await _check_preview(4)
 	await _capture("salvage-route")
 	await _take_salvage_route()
 	_check_room_entry(5, 2)
@@ -253,6 +264,7 @@ func _run() -> void:
 
 	await _check_abandon()
 	await _check_quit_to_title()
+	await _check_debug_clear()
 	_finish("Downlink room test passed.")
 
 
@@ -348,8 +360,9 @@ func _check_weapon_offer() -> void:
 	_check(not _run_state.is_offered("weapon") and not _offers_weapon(), "run 1 never offers the new weapon")
 	_run_state.run_count = 2
 	_check(_run_state.is_offered("weapon") and _offers_weapon(), "run 2 offers the new weapon")
-	_check(_run_state.route_rewards().size() == (_run_state.rewards["route_spots"] as Array).size(),
-		"with three rewards in the pool a route room still lights one beacon per spot")
+	_check(not _run_state.rewards.has("route_spots") and (_run_state.current_room()["exits"] as Array).size() == 2
+		and _run_state.route_rewards().size() == (_run_state.current_room()["exits"] as Array).size(),
+		"with three rewards in the pool a route room still lights one beacon per fixed exit")
 	var leader: Node3D = LeaderScene.instantiate()
 	root.add_child(leader)
 	_run_state.take_weapon(leader)
@@ -482,6 +495,32 @@ func _check_pause_menu() -> void:
 	_check(not menu.is_open() and not paused, "Resume lets the room run again")
 
 
+func _check_debug_clear() -> void:
+	_run_state.autosave = false
+	_run_state.room_index = _run_state.room_count() - 1
+	_run_state._next_room_pending = true
+	change_scene_to_file("res://src/game/mission.tscn")
+	await scene_changed
+	await _wait_for_fight()
+	var menu := _pause_menu()
+	var kills: int = _run_state.run_kills
+	var salvage: int = _run_state.salvage
+	var rooms_cleared: int = _run_state.rooms_cleared_total
+	_press_key(KEY_F9)
+	var destroy: Button = menu.get_node("%DestroyEnemies")
+	_check(paused and menu.is_open() and destroy.visible and not destroy.disabled,
+		"F9 opens the debug panel in a live combat room")
+	await _capture("debug-panel")
+	_click(destroy)
+	_check(_enemies().is_empty(), "Destroy all enemies clears the active wave")
+	await _wait_for_ending()
+	_check(_flow().wave_index == 1 and _enemies().is_empty(), "the debug clear also destroys the finale reinforcements")
+	_check(_run_state.run_kills == kills + 7 and _run_state.salvage == salvage + 47
+		and _run_state.rooms_cleared_total == rooms_cleared + 1,
+		"the debug clear records all seven kills and clears the room once")
+	_check_ending("Canyons clear", "Return to base")
+
+
 ## D41: Abandon run ends the run as Link lost at once, with the Salvage kept and the run counted.
 func _check_abandon() -> void:
 	_click(_result().get_node("%Primary"))
@@ -571,6 +610,7 @@ func _check_fresh_room(run_number: int, cleared_before: int) -> void:
 	_check(_run_state.run_kills == 0 and _run_state.run_salvage == 0, "run %d's kill and Salvage tally starts at 0" % run_number)
 	_check(_run_state.salvage == _expected_total, "the %d Salvage kept so far carries into run %d" % [_expected_total, run_number])
 	_check_entry_edges(_enemies(), "room 1")
+	_check_arena_bounds()
 	_check(Hull.of(leader).fraction() == 1.0, "a new run's leader has full hull")
 	var charge: RefCounted = leader.get_node("Abilities").bar
 	_check(charge.full_segments() == charge.segments, "a new run's leader has full charge")
@@ -593,15 +633,25 @@ func _check_room_entry(number: int, run_number: int) -> void:
 	var enemies := _enemies()
 	_check(enemies.size() == _wave_size(room["waves"][0]), "room %d spawns its first wave" % number)
 	_check_entry_edges(enemies, "room %d" % number)
+	_check_arena_bounds()
 	var layout: Dictionary = _run_state.layout(room["layout"])
 	var canyon := _canyon()
 	var placed := true
 	for rock_name: String in layout:
-		var spot := RoomLayout.to_world(layout[rock_name])
+		var spot := RoomLayout.expand_position(RoomLayout.to_world(layout[rock_name]))
 		for path in ["Cover/" + rock_name, "CanyonArt/%s scan" % rock_name]:
 			var rock: Node3D = canyon.get_node(path)
 			placed = placed and Vector2(rock.position.x, rock.position.z).distance_to(Vector2(spot.x, spot.z)) < 0.01
 	_check(placed, "room %d places its %s cover layout" % [number, room["layout"]])
+
+
+func _check_arena_bounds() -> void:
+	var right: CollisionShape3D = _canyon().get_node("Bounds/Right")
+	var bottom: CollisionShape3D = _canyon().get_node("Bounds/Bottom")
+	var half_width := RoomLayout.to_screen(right.position).x - (right.shape as BoxShape3D).size.x * 0.5
+	var half_depth := RoomLayout.to_screen(bottom.position).y - (bottom.shape as BoxShape3D).size.z * 0.5
+	_check(is_equal_approx(half_width * half_depth / (12.0 * 11.0), 5.0),
+		"room %d has five times the original playable area" % _run_state.room_number())
 
 
 ## Ships enter at the canyon's edges; turrets stand at the wave's fixed spots (D30).
@@ -609,7 +659,7 @@ func _check_entry_edges(enemies: Array, label: String) -> void:
 	var on_edges := true
 	var on_spots := true
 	for enemy: Node3D in enemies:
-		var at := RoomLayout.to_screen(enemy.global_position)
+		var at := RoomLayout.to_screen(enemy.global_position) / RoomLayout.ARENA_SCALE
 		if enemy.has_meta("fixed_spot"):
 			var spot: Array = enemy.get_meta("fixed_spot")
 			on_spots = on_spots and at.distance_to(Vector2(float(spot[0]), float(spot[1]))) < 0.01
@@ -655,8 +705,8 @@ func _check_beacon(number: int) -> void:
 	if number < int(rewards["route_from_room"]):
 		_check(lit.size() == 1 and lit[0].reward == "" and lit[0].icon() == null,
 			"room %d offers a single plain beacon" % number)
-		var spot := RoomLayout.to_world(_run_state.data["exit_beacon"]["spot"])
-		_check(lit[0].global_position.distance_to(spot) < 0.01, "the beacon stands at the far edge")
+		var spot := RoomLayout.expand_position(RoomLayout.to_world(_run_state.current_room()["exits"][0]))
+		_check(lit[0].global_position.distance_to(spot) < 0.01, "the beacon stands at its room's fixed exit")
 		return
 	_check(lit.size() == 2, "room %d offers two beacons" % number)
 	_check(_run_state.has_unlock("route_choice"), "route choice is unlocked from room %d" % number)
@@ -666,14 +716,127 @@ func _check_beacon(number: int) -> void:
 	for index in range(lit.size()):
 		var beacon: Node3D = lit[index]
 		offered[beacon.reward] = true
-		var spot := RoomLayout.to_world(rewards["route_spots"][index])
+		var spot := RoomLayout.expand_position(RoomLayout.to_world(_run_state.current_room()["exits"][index]))
 		placed = placed and beacon.global_position.distance_to(spot) < 0.01
 		var icon: Node3D = beacon.icon()
 		labelled = labelled and icon != null and icon.get_node("RewardName").text \
 			== (rewards["rewards"][beacon.reward]["name"] as String).to_upper()
 	_check(offered.has("upgrade") and offered.has("repair"), "room %d offers Upgrade and Repair" % number)
-	_check(placed, "room %d's route beacons stand at the far edges" % number)
+	_check(placed, "room %d's route beacons stand at their fixed exits" % number)
 	_check(labelled, "room %d's beacons show their reward icon and name" % number)
+
+
+## The index of the preview (and beacon) entry for `reward`.
+func _preview_index(reward: String) -> int:
+	var entries: Array[Dictionary] = _flow().route_previews()
+	for index in range(entries.size()):
+		if entries[index]["reward"] == reward:
+			return index
+	push_error("No preview for " + reward)
+	return 0
+
+
+## The route preview before any beacon is touched: one entry per lit beacon, in beacon order, with each
+## reward's actual summary, a compact nonmodal panel that fits the canvas, clear of the target readout
+## and the instruments, and hidden under the pause menu.
+func _check_preview(number: int) -> void:
+	var flow := _flow()
+	for step in range(3):
+		await process_frame
+	var shown: Control = flow.preview()
+	if number < int(_run_state.rewards["route_from_room"]):
+		_check(shown == null, "room %d's plain exit has no reward preview" % number)
+		return
+	_check(shown != null and flow.preview_shown() and flow.stage() == RoomFlow.Stage.BEACON,
+		"room %d previews its routes once the beacons light" % number)
+	if shown == null:
+		return
+	var entries: Array[Dictionary] = flow.route_previews()
+	var rewards: Dictionary = _run_state.rewards
+	var in_order: bool = entries.size() == flow.beacons.size()
+	for index in range(mini(entries.size(), flow.beacons.size())):
+		in_order = in_order and entries[index]["reward"] == flow.beacons[index].reward
+	_check(in_order, "room %d's preview lists its beacons' rewards in order" % number)
+	for index in range(entries.size()):
+		var entry: Dictionary = entries[index]
+		var reward: String = entry["reward"]
+		var route := "Panel/Stack/Route%d/" % (index + 1)
+		var lines: Array[String] = []
+		match reward:
+			"upgrade":
+				var ids: Array[String] = entry["offer_ids"]
+				var distinct := {}
+				for id in ids:
+					distinct[id] = true
+					var upgrade: Dictionary = _run_state.upgrade(id)
+					lines.append("%s: %s" % [upgrade["name"], upgrade["text"]])
+				_check(ids.size() == 3 and distinct.size() == 3 and not ids.any(func(id: String) -> bool: return not rewards["upgrades"].has(id)),
+					"the Upgrade preview names three different upgrades: %s" % ", ".join(ids))
+			"repair":
+				var hull := Hull.of(_leader())
+				var gain := minf(hull.max_hull - hull.hull, hull.max_hull * float(rewards["rewards"]["repair"]["hull_fraction"]))
+				lines.append("Hull full: restores 0" if gain <= 0.0 else "Restores %d hull" % maxi(roundi(gain), 1))
+			"salvage":
+				lines.append("+%d Salvage" % SALVAGE_ROUTE)
+			"weapon":
+				lines.append("Ravager autocannon")
+		_check(entry["lines"] == lines, "the %s preview reads %s" % [reward, lines])
+		_check((shown.get_node(route + "Name") as Label).text == (rewards["rewards"][reward]["name"] as String).to_upper(),
+			"the %s preview is titled with the reward's name" % reward)
+		var drawn := true
+		for line_index in range(lines.size()):
+			drawn = drawn and (shown.get_node(route + "Line%d" % (line_index + 1)) as Label).text == lines[line_index]
+		_check(drawn, "the %s preview shows its summary on screen" % reward)
+	var panel: Control = shown.get_node("Panel")
+	var rect := panel.get_global_rect()
+	var canvas := root.get_visible_rect()
+	_check(canvas.encloses(rect) and rect.size.x <= 200.0 and rect.size.y <= 150.0,
+		"the route preview is compact and fits the canvas (%s)" % rect)
+	# The target readout is the top-right 126 x 40 box; the instruments start near y 290.
+	var target := Rect2(canvas.end.x - 14.0 - 126.0, 14.0, 126.0, 40.0)
+	_check(not rect.intersects(target) and rect.end.y < 285.0, "the route preview clears the target readout and instruments")
+	var passive := shown.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	for control in _controls_under(shown):
+		passive = passive and control.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	_check(passive, "the route preview never takes the mouse")
+	if number != int(rewards["route_from_room"]) or _run_state.run_count != 1:
+		return
+	# The pause menu hides it, and it returns when the room runs again.
+	var menu := _pause_menu()
+	_press_key(KEY_ESCAPE)
+	_check(menu.is_open() and not shown.visible, "the pause menu hides the route preview")
+	_press_key(KEY_ESCAPE)
+	await _wait_until_running()
+	await process_frame
+	_check(not menu.is_open() and shown.visible, "the route preview returns after the pause menu")
+
+
+func _controls_under(node: Node) -> Array[Control]:
+	var found: Array[Control] = []
+	for child in node.get_children():
+		if child is Control:
+			found.append(child)
+		found.append_array(_controls_under(child))
+	return found
+
+
+## Captures the room-4 preview in a 1280 x 800 and a 1920 x 1080 window (windowed runs only). The canvas
+## is 640 x 360 either way, so the panel rect is checked again at each size.
+func _capture_preview_sizes() -> void:
+	if _capture_directory.is_empty():
+		return
+	var original := root.size
+	for size: Vector2i in [Vector2i(1280, 800), Vector2i(1920, 1080)]:
+		root.size = size
+		for step in range(4):
+			await process_frame
+		var shown: Control = _flow().preview()
+		_check(shown != null and shown.visible and root.get_visible_rect().encloses(shown.get_node("Panel").get_global_rect()),
+			"the route preview is visible and inside the canvas at %dx%d" % [size.x, size.y])
+		await _capture("route-preview-%dx%d" % [size.x, size.y])
+	root.size = original
+	for step in range(4):
+		await process_frame
 
 
 ## Every exit beacon lit in the room.
@@ -723,9 +886,20 @@ func _take_beacon(reward: String) -> void:
 
 func _take_repair_route() -> void:
 	var hull := Hull.of(_leader())
+	var line: Label = _flow().preview().get_node("Panel/Stack/Route%d/Line1" % (_preview_index("repair") + 1))
+	# The preview follows the hull: full hull restores nothing, a small gap is restored in full and
+	# a large one by the route's 40%.
+	hull.repair(hull.max_hull)
+	_check(line.text == "Hull full: restores 0" and _flow().route_previews()[_preview_index("repair")]["lines"] == ["Hull full: restores 0"],
+		"the Repair preview restores 0 at full hull")
+	hull.take_damage(Damage.new(5.0))
+	_check(line.text == "Restores 5 hull", "the Repair preview shows the 5 hull missing, not the full 40%%: %s" % line.text)
 	hull.take_damage(Damage.new(hull.hull - hull.max_hull * BEFORE_REPAIR))
 	var before: float = hull.hull
+	_check(line.text == "Restores %d hull" % roundi(hull.max_hull * float(_run_state.rewards["rewards"]["repair"]["hull_fraction"])),
+		"the Repair preview follows damage taken while the beacons are lit: %s" % line.text)
 	var at_entry: float = await _fly_into(_route_beacon("repair"), _run_state.is_transitioning)
+	_check(_flow().preview() == null, "entering the Repair beacon frees the preview")
 	var restored: float = hull.max_hull * float(_run_state.rewards["rewards"]["repair"]["hull_fraction"])
 	_check(_run_state.is_transitioning() and is_equal_approx(at_entry, before + restored)
 		and is_equal_approx(_run_state.carried_hull, before + restored),
@@ -742,10 +916,20 @@ func _take_upgrade_route(index: int, by_key: bool, prefer := "") -> String:
 	var hull := Hull.of(_leader())
 	var before: float = hull.hull
 	var max_before: float = hull.max_hull
+	var shown: Dictionary = flow.route_previews()[_preview_index("upgrade")]
+	var taken_before: int = _run_state.upgrades_taken.size()
 	await _fly_into(_route_beacon("upgrade"), func() -> bool: return panel.is_open())
 	_check(panel.is_open() and paused and flow.stage() == RoomFlow.Stage.CHOOSING
 		and not _run_state.is_transitioning(), "the Upgrade beacon pauses on the upgrade panel")
+	_check(flow.preview() == null, "entering the Upgrade beacon frees the preview before the panel opens")
 	var options: Array[String] = panel.options
+	var same: bool = options == shown["offer_ids"]
+	for option_index in range(options.size()):
+		var entry: Dictionary = _run_state.upgrade(options[option_index])
+		same = same and panel.button(option_index).find_child("Name", true, false).text == entry["name"] \
+			and panel.button(option_index).find_child("Text", true, false).text == entry["text"] \
+			and shown["lines"][option_index] == "%s: %s" % [entry["name"], entry["text"]]
+	_check(same, "the panel offers the same three upgrades the preview showed: %s" % ", ".join(options))
 	var distinct := {}
 	for id in options:
 		distinct[id] = _run_state.rewards["upgrades"].has(id)
@@ -769,8 +953,9 @@ func _take_upgrade_route(index: int, by_key: bool, prefer := "") -> String:
 		await physics_frame
 		if _run_state.is_transitioning():
 			break
-	_check(not panel.is_open() and _run_state.is_transitioning() and _run_state.upgrades_taken.back() == picked,
-		"%s picks %s and leaves the room" % ["key %d" % (index + 1) if by_key else "a click", picked])
+	_check(not panel.is_open() and _run_state.is_transitioning() and _run_state.upgrades_taken.back() == picked
+		and _run_state.upgrades_taken.size() == taken_before + 1,
+		"%s picks %s once and leaves the room" % ["key %d" % (index + 1) if by_key else "a click", picked])
 	var gained := 0.0
 	for effect: Dictionary in _run_state.upgrade(picked)["effects"]:
 		if effect["stat"] == "max_hull":
@@ -792,6 +977,7 @@ func _take_salvage_route() -> void:
 	var run_total: int = _run_state.run_salvage
 	var kills: int = _run_state.run_kills
 	await _fly_into(salvage_beacon, _run_state.is_transitioning)
+	_check(_flow().preview() == null, "entering the Salvage beacon frees the preview")
 	_expected_total += SALVAGE_ROUTE
 	_expected_run += SALVAGE_ROUTE
 	_check(_run_state.is_transitioning() and _run_state.salvage == total + SALVAGE_ROUTE
@@ -868,8 +1054,9 @@ func _check_ending(headline: String, primary_text: String) -> void:
 	_check(result.get_node("%Title").text == headline, "the ending reads " + headline)
 	_check(result.get_node("%Primary").text == primary_text, "the ending offers " + primary_text)
 	_check(not result.get_node("%Quit").visible, "the ending has the one button")
-	_check(result.report_text() == "Rooms cleared  %d\nEnemies destroyed  %d\nSalvage recovered  %d" % [
+	var tally := "Rooms cleared  %d\nEnemies destroyed  %d\nSalvage recovered  %d" % [
 		_run_state.run_rooms, _run_state.run_kills, _run_state.run_salvage]
+	_check(result.report_text().begins_with(tally)
 		and result.get_node("%Report").text == result.report_text(), "the ending shows the run report")
 	_check(root.gui_get_focus_owner() == result.get_node("%Primary"), primary_text + " has keyboard focus")
 	_press_key(KEY_ESCAPE)

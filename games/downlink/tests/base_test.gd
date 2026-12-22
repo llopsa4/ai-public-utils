@@ -62,20 +62,23 @@ func _check_data() -> void:
 	_check(buildings.keys() == IDS, "the base has the pad, Fabricator, Armory, Lounge and Garage")
 	_check(is_equal_approx(float(base["pad_ring_seconds"]), 1.5), "the pad's ring takes 1.5 seconds")
 	var arrival := _spot(base["arrival"])
+	var bounds := RoomLayout.ARENA_HALF_SIZE
 	for id: String in IDS:
 		var entry: Dictionary = buildings[id]
 		var fits := true
 		for corner in _corners(entry):
 			var at := RoomLayout.to_screen(corner)
-			fits = fits and absf(at.x) <= 12.0 and absf(at.y) <= 11.0
+			fits = fits and absf(at.x) <= bounds.x and absf(at.y) <= bounds.y
 		_check(fits, id + " fits on the shelf")
 		var zone := Vector2(float(entry["zone"][0]), float(entry["zone"][1]))
 		var radius := float(entry["zone"][2])
-		_check(absf(zone.x) + radius <= 12.0 and absf(zone.y) + radius <= 11.0, id + "'s zone fits on the shelf")
+		_check(absf(zone.x) + radius <= bounds.x and absf(zone.y) + radius <= bounds.y, id + "'s zone fits on the shelf")
 		_check(zone.distance_to(arrival) > radius, "the arrival spot is outside " + id + "'s zone")
 		for other: String in IDS:
 			if other == id:
 				continue
+			_check(_spot(entry["spot"]).distance_to(_spot(buildings[other]["spot"])) >= 12.0,
+				"%s and %s have open travel space between them" % [id, other])
 			var other_zone := Vector2(float(buildings[other]["zone"][0]), float(buildings[other]["zone"][1]))
 			_check(zone.distance_to(other_zone) > radius + float(buildings[other]["zone"][2]),
 				"%s's zone is apart from %s's" % [id, other])
@@ -86,7 +89,7 @@ func _check_data() -> void:
 			_check(not _in_footprint(zone, entry), id + "'s zone is clear of its own footprint")
 			_check(not _in_footprint(arrival, entry), "the arrival spot is clear of " + id)
 	for rock: String in base["cover"]:
-		var at := _spot(base["cover"][rock])
+		var at := _spot(base["cover"][rock]) * RoomLayout.ARENA_SCALE
 		for id: String in IDS:
 			var entry: Dictionary = buildings[id]
 			var zone := Vector2(float(entry["zone"][0]), float(entry["zone"][1]))
@@ -171,13 +174,14 @@ func _check_weapons_locked() -> void:
 func _check_tags() -> void:
 	var buildings: Dictionary = _flow().buildings
 	await _place(_spot(_run.base["arrival"]))
-	_check(buildings["pad"].get_node("Tag").visible, "the pad's tag shows near the arrival spot")
-	for id in ["fabricator", "armory", "lounge", "garage"]:
+	for id in IDS:
 		_check(not buildings[id].get_node("Tag").visible, id + "'s tag is hidden from the arrival spot")
-	await _place(Vector2(2.0, -2.0))
+	await _place(_building_approach("pad", 4.0))
+	_check(buildings["pad"].get_node("Tag").visible, "the pad's tag shows as the drone approaches")
+	await _place(_building_approach("armory", 2.0))
 	_check(buildings["armory"].get_node("Tag").visible and buildings["armory"].tag_text() == "SEALED",
 		"a sealed building's tag reads SEALED near it")
-	await _place(Vector2(-2.0, -2.0))
+	await _place(_building_approach("fabricator", 2.0))
 	_check(buildings["fabricator"].get_node("Tag").visible and buildings["fabricator"].tag_text() == "FABRICATOR",
 		"an open building's tag shows its name")
 	_check(buildings["pad"].tag_text() == "LAUNCH PAD", "the pad's tag names it")
@@ -187,17 +191,20 @@ func _check_zones() -> void:
 	var flow := _flow()
 	flow.zone_entered.connect(func(id: String) -> void: _entered.append(id))
 	flow.zone_left.connect(func(id: String) -> void: _left.append(id))
-	await _place(Vector2(-3.75, -3.75))
+	await _place(_building_approach("fabricator", 1.4))
+	_check(_entered.is_empty() and not current_scene.get_node("FabricatorPanel").is_open(),
+		"the upgrade panel stays closed on the approach outside the smaller door zone")
+	await _place(_building_zone("fabricator"))
 	_check(_entered == ["fabricator"], "entering the Fabricator's zone is announced: %s" % [_entered])
 	# D42: the zone opens the Fabricator's panel, which holds the base; closing it nudges the drone out.
 	current_scene.get_node("FabricatorPanel").close()
 	for step in range(3):
 		await physics_frame
 	_check(_left == ["fabricator"], "leaving the Fabricator's zone is announced: %s" % [_left])
-	await _place(Vector2(0.0, -0.5))
+	await _place(_spot(_run.base["arrival"]))
 	_entered.clear()
-	for spot in [Vector2(3.75, -3.75), Vector2(-5.9, 5.1), Vector2(5.3, 5.1)]:
-		await _place(spot)
+	for id in ["armory", "lounge", "garage"]:
+		await _place(_building_zone(id))
 	_check(_entered.is_empty(), "sealed buildings announce nothing: %s" % [_entered])
 	_check(not _flow().is_launching, "the sealed zones do not launch")
 
@@ -207,7 +214,7 @@ func _check_zones() -> void:
 func _check_pad() -> void:
 	var flow := _flow()
 	var pad: Node3D = flow.buildings["pad"]
-	await _place(Vector2(0.0, 5.5), 0)
+	await _place(_building_zone("pad"), 0)
 	for step in range(30):
 		await physics_frame
 	_check(flow.ring > 0.3 and flow.ring < 0.7, "hovering on the pad fills the ring (%.2f after half a second)" % flow.ring)
@@ -216,7 +223,7 @@ func _check_pad() -> void:
 	_check(flow.ring == 0.0 and pad.lit_segments() == 0 and not flow.is_launching, "flying off cancels the ring")
 	_check(_run.run_count == 1, "no run has started yet")
 
-	await _place(Vector2(0.0, 5.5), 0)
+	await _place(_building_zone("pad"), 0)
 	var guard := 0
 	while not flow.is_launching and guard < 200:
 		await physics_frame
@@ -360,7 +367,7 @@ func _check_fabricator_line() -> void:
 	var box: Control = current_scene.get_node("Briefing")
 	var panel: Control = current_scene.get_node("FabricatorPanel")
 	var menu: Control = current_scene.get_node("PauseMenu")
-	await _place(Vector2(-3.75, -3.75))
+	await _place(_building_zone("fabricator"))
 	await physics_frame
 	_check(box.is_open() and box.data["id"] == "fabricator_first" and not panel.is_open(),
 		"the first entry into the Fabricator's zone brings Ines's line before the panel")
@@ -373,8 +380,8 @@ func _check_fabricator_line() -> void:
 	panel.close()
 	for step in range(3):
 		await physics_frame
-	await _place(Vector2(0.0, -0.5))
-	await _place(Vector2(-3.75, -3.75))
+	await _place(_spot(_run.base["arrival"]))
+	await _place(_building_zone("fabricator"))
 	await physics_frame
 	_check(panel.is_open() and not box.is_open(), "the next entry opens the panel with no line")
 	panel.close()
@@ -421,6 +428,25 @@ func _check_pause() -> void:
 			break
 		await physics_frame
 	_check(not menu.is_open() and not paused, "the base's pause menu starts closed")
+	var camera := leader.get_viewport().get_camera_3d()
+	var canyon := leader.get_parent()
+	var right: CollisionShape3D = canyon.get_node("Bounds/Right")
+	var bottom: CollisionShape3D = canyon.get_node("Bounds/Bottom")
+	var half_width := RoomLayout.to_screen(right.position).x - (right.shape as BoxShape3D).size.x * 0.5
+	var half_depth := RoomLayout.to_screen(bottom.position).y - (bottom.shape as BoxShape3D).size.z * 0.5
+	_check(is_equal_approx(half_width * half_depth / (12.0 * 11.0), 5.0),
+		"the base has five times its original playable area")
+	var zoom := camera.size
+	await _place(Vector2(13.5, 0))
+	var projected := camera.unproject_position(leader.global_position)
+	_check(absf(projected.x - float(camera.get_viewport().size.x) * 0.5) < 1.0 and camera.size == zoom,
+		"the camera follows the drone past the old boundary at the same zoom")
+	_press_key(KEY_F9)
+	var destroy: Button = menu.get_node("%DestroyEnemies")
+	_check(menu.is_open() and paused and destroy.visible and destroy.disabled,
+		"the base debug panel disables the enemy wipe")
+	_press_key(KEY_F9)
+	await _wait_until_running()
 	leader.velocity = Vector3(6.0, 0.0, 0.0)
 	var at := leader.global_position
 	_press_key(KEY_ESCAPE)
@@ -539,6 +565,16 @@ func _place(spot: Vector2, frames := 2) -> void:
 
 func _spot(value: Array) -> Vector2:
 	return Vector2(float(value[0]), float(value[1]))
+
+
+func _building_zone(id: String) -> Vector2:
+	return _spot(_run.base["buildings"][id]["zone"])
+
+
+func _building_approach(id: String, distance: float) -> Vector2:
+	var zone := _building_zone(id)
+	var arrival := _spot(_run.base["arrival"])
+	return zone + zone.direction_to(arrival) * distance
 
 
 ## The footprint's half extents on the ground in world x and z (a box follows the world axes).

@@ -440,3 +440,32 @@ other frame from it (image edit, same seed or reference) so everything outside t
 | angry_open | brows lowered, set jaw, mouth slightly open mid-word, controlled not shouting |
 
 Files: `art/portraits/ines/ines_<mood>_<closed|open>.png`.
+
+## First wingman: Sefa Marlow (D55)
+
+Draft written by Claude on 2026-12-22 (DESIGN §20). **Approval authority: user**, on the pilot and
+the lines. Not approved yet.
+
+### Pilot
+
+Sefa Marlow flies the first Ravager remotely from the carrier. The drone in battle is unmanned, so
+Sefa survives its loss. The surface Lounge is a radio room, where Sefa speaks as a portrait.
+
+**Voice:** friendly, quick and plain-spoken, with short sentences and a light joke. Where Ines is
+dry and procedural, Sefa talks like a teammate. Sefa calls the player "Lead".
+
+**First Lounge visit:** `data/dialogue/lounge_first.json`, speaker id `sefa`. No portrait art is
+needed yet: the dialogue box draws its grey placeholder bust when the files are missing.
+
+### Ship stand-in
+
+Reuse the approved leader model. No new model or texture.
+
+- **Size:** 0.85× the leader, about 24 px at 640×360.
+- **Styling cue:** one flat crossbar across the tail, made from a Godot box mesh. It extends about
+  2 px past each tail fin, turning the tail into a clear T. Ceramic bar, Teal glow tips about
+  2×2 px each.
+- **Colour and motion:** keep the leader's Gunmetal hull, teal lights and spinning fans. No Amber.
+- **Readability check:** in a grey thumbnail at game size, the smaller hull and T tail must set it
+  apart from the leader. Check again from several headings over the canyon floor. If the bar
+  disappears, thicken it before adding anything else.

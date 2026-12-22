@@ -1,5 +1,5 @@
 extends Node3D
-## An exit beacon (DESIGN §18): it lights up at the canyon's far edge once a room is clear, and
+## An exit beacon (DESIGN §18): it lights up at its room's fixed spot once a room is clear, and
 ## flying the leader into it takes that route. From room 4 each beacon carries a route reward, shown
 ## by a floating icon and its name.
 
@@ -27,6 +27,7 @@ var reward_name := ""
 var icon_shape := ""
 
 var _taken := false
+var _armed := true
 var _clock := 0.0
 var _icon: Node3D
 
@@ -35,6 +36,8 @@ var _icon: Node3D
 
 
 func _ready() -> void:
+	if is_instance_valid(ship):
+		_armed = not _ship_in_range()
 	if reward != "":
 		_build_icon()
 
@@ -48,11 +51,16 @@ func _physics_process(delta: float) -> void:
 		_icon.position.y = ICON_HEIGHT + 0.08 * sin(_clock * TAU * 0.5)
 	if _taken or ship == null or not is_instance_valid(ship):
 		return
-	var offset := ship.global_position - global_position
-	offset.y = 0.0
-	if offset.length() <= radius:
+	if not _ship_in_range():
+		_armed = true
+	elif _armed:
 		_taken = true
 		entered.emit()
+
+
+func _ship_in_range() -> bool:
+	var offset := ship.global_position - global_position
+	return Vector2(offset.x, offset.z).length_squared() <= radius * radius
 
 
 func is_taken() -> bool:

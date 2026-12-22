@@ -329,16 +329,26 @@ existing canyon. Rows D27–D35 in [PLAN.md](PLAN.md).
   Hull carries over between rooms, and the charge bar refills at the start of each room.
 - **Room variety.** Rooms are defined in data. Each sets its fighter count (2–5), entry sides, an
   optional second wave, one of 3–4 cover-rock layouts and its enemy mix.
+- **Arena size.** Every combat room has five times its original playable floor area. The isometric
+  camera follows the leader at the original zoom. Cover locations, wave entries and exits spread
+  across the larger floor. Markers point toward off-screen enemies and exits.
+- **Debug panel.** F9 opens the current room's debug controls. Destroy all enemies clears that
+  room's waves through the normal kill, Salvage and room-clear flow. The surface base shows the
+  panel with the enemy action disabled.
 - **Enemies.** Each new enemy debuts alone, then mixes into later rooms:
 
   | Debut | Enemy | Behaviour |
   |---|---|---|
   | rooms 1–2 | Fighter (existing) | circles and strafes (§11) |
   | room 3 | **Gun turret** | a stationary emplacement on the canyon floor (the only non-hovering enemy) that fires when it can see you; rocks block it |
-  | room 5 | **Interceptor** | fast and fragile; chases with quick bursts and punishes a slowed, damaged drone |
+  | room 5 | **Interceptor** | fast and fragile; chases with quick bursts. In a straight chase at cruising speed an intact interceptor gains on a crippled leader. An intact or moderately damaged leader can pull away. |
   | room 7 | **Heavy gunship** | slow, with a big hull and wide spread shots; anchors the finale |
 
   All enemies are dark olive-grey with amber lights (§13).
+- **Gunship warning.** The gunship brakes for 0.2 s, then stops and locks its aim for 0.7 s.
+  The sponsons light and five amber lines show the bolt lanes, ending at cover or maximum range.
+  The volley follows those lanes, with alternate volleys turned by half a gap. It fires every
+  2.8 s when it has a target and resumes drifting after each shot.
 - **Progress before saving.** The run count, the rooms cleared in total and the unlocks persist
   while the game is open and reset when it quits. The §17 ladder plays out within a session.
   Phase 5 writes the same state to disk.
@@ -348,9 +358,10 @@ existing canyon. Rows D27–D35 in [PLAN.md](PLAN.md).
     refill, missile damage or a shorter dash cooldown.
   - **Repair:** restores 40% hull.
   - **New weapon:** the autocannon, offered from run 2 and at most once per run.
-- **Route choice by exit beacon.** When a room is cleared, exit beacons light up at the canyon's
-  far edges, each with a floating reward icon. Flying into one takes that route and fades to the
-  next room. Rooms 1–3 offer one beacon and later rooms two; three come in a later phase.
+- **Route choice by exit beacon.** When a room is cleared, beacons light up at fixed spots chosen
+  for that room near its combat area. Rooms 1–3 have one beacon and rooms 4–6 have two. Room 7 ends
+  at the report. Compare the rewards before flying into a beacon. An Upgrade preview shows the same
+  three options as the selection panel that opens on entry. Flying into a beacon commits the route.
 - **Autocannon (Ravager, §6).**
   - **Fire:** hold left click for about 8 rounds a second. The rounds are fast, fly straight with
     no homing, deal little damage each, and are stopped by rocks.
@@ -378,8 +389,9 @@ Fabricator and saving. Rows D36–D45 in [PLAN.md](PLAN.md). Where this section 
   on that first arrival (this replaces §17's "first link loss"). From then on, runs start from the
   Launch pad.
 - **End of a run.** Both endings show a run report over the final mission view: the heading (LINK
-  LOST or CANYONS CLEAR), rooms cleared, enemies destroyed and Salvage recovered this run, and one
-  button, **Return to base**. The teal link-lost static stays. Restart is gone, and "Canyons clear"
+  LOST or CANYONS CLEAR), rooms cleared, enemies destroyed and Salvage recovered this run. The report
+  shows the Salvage balance and the cheapest available Fabricator rank, with the shortfall if any.
+  Its button is **Return to base**. The teal link-lost static stays. Restart is gone, and "Canyons clear"
   no longer returns to the title (§18).
 - **Salvage.**
   - Counted automatically per kill, with no pickups: fighter 3, turret 4, interceptor 4,
@@ -398,19 +410,20 @@ Fabricator and saving. Rows D36–D45 in [PLAN.md](PLAN.md). Where this section 
   | Field repair | +5% hull restored at the start of each room |
 
 - **The base.**
-  - One fixed screen with the battle camera, scale and bounds. It is a wide canyon shelf built from
-    the Canyons terrain kit, with the five buildings around the edges and open floor in the middle.
+  - The base uses the battle camera and the same fivefold playable area as the combat rooms.
+    Its five buildings spread across the canyon shelf, with off-screen markers for the launch
+    pad and the open Fabricator.
   - Weapons are locked: the cockpit shows a dim `WEAPONS LOCKED` tag in place of the charge
     cells, and a click does nothing. Hull, dash and the Salvage counter stay. A new drone starts at
     full hull.
   - Near a building, a floating name tag shows its name, or SEALED.
-  - Entering the Fabricator's zone opens its glass panel at once and holds the drone still. Esc or
-    Close shuts it and nudges the drone back out of the zone. There is no Interact key.
-  - The panel, in the reward-panel style, shows Salvage at the top and, per track: name, effect,
-    three rank pips, the next cost and a Buy button, greyed when you can't afford it, with MAX
+  - Flying close to the Fabricator's door opens its glass panel and holds the drone still. Esc or
+    Close shuts it and nudges the drone back out of the zone.
+  - The panel, in the reward-panel style, shows Salvage at the top and, per track: name, per-rank
+    effect, three rank pips, the next cost and rank, and a purchase button, greyed when you can't afford it, with MAX
     when the track is full.
-  - **Launch pad:** hovering on it fills a 1.5 s ring. Flying off cancels it. A full ring fades
-    to room 1.
+  - **Launch pad:** fly to the pad to start each new run from the base. Hovering on it fills a 1.5 s
+    ring. Flying off cancels it. A full ring fades to room 1.
   - The Armory, Lounge and Garage stand dark and sealed through Phase 5. The autocannon stays the
     run-2 route reward. The Armory opens in Phase 8.
 - **Saving.**
@@ -449,3 +462,23 @@ Fabricator and saving. Rows D36–D45 in [PLAN.md](PLAN.md). Where this section 
     run 1, a Fabricator rank is felt in the next run, Continue after a mid-run quit keeps Salvage
     and ranks, and the Salvage pacing over a few runs.
   - The 16.7 ms p99 budget at 1080p on the laptop holds at the base and in the finale.
+
+## §20 Phase 6: first playable wingman
+
+- **Recruitment.** Every run starts solo. After eight total room clears, the first clear in a room
+  with two exits offers Recruit alongside one normal reward. The eighth clear can qualify. Recruit
+  appears once per eligible run. Taking the other route leaves the player solo for that run, and
+  Recruit becomes available again on a later run. A finale clear has no exit beacon.
+- **Combat.** The first pilot flies an AI-controlled Ravager with an autocannon. The wingman stays
+  near the leader and prioritizes the last enemy the leader hit while that enemy is alive, in range
+  and visible. Otherwise the wingman fires at a nearby enemy it can see and reach with its weapon.
+  When the leader pulls away, the wingman breaks off and rejoins.
+- **Hull and loss.** The wingman's hull carries between rooms and uses the existing damage stages.
+  Repair restores up to 40% of each surviving drone's own max hull. The route preview shows both
+  gains while both drones are active. A destroyed wingman stays out for the rest of the run. The
+  leader can finish solo, and the pilot can be recruited on a later run.
+- **Lounge.** First recruitment permanently opens the Lounge. The first playtest includes a short
+  introduction from the pilot there. A new run still begins with the leader flying alone.
+- **Playtest scope.** Play recruitment, combat, repair and loss with the Ravager as the wingman's
+  only active role. Squad-wide paradigm shifts follow this playtest. The playtest should show
+  whether the wingman contributes to a fight and responds when the leader retreats.

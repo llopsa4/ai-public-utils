@@ -72,16 +72,18 @@ func launch(origin: Vector3, spawn_point: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var next := global_position + direction * float(params["speed"]) * delta
+	var remaining := maxf(float(params["range"]) - _travelled, 0.0)
+	var step := minf(float(params["speed"]) * delta, remaining)
+	var next := global_position + direction * step
 	var hit := _cast(_last_position, next)
 	if not hit.is_empty():
 		global_position = hit["position"]
 		_strike(hit["collider"])
 		return
-	_travelled += global_position.distance_to(next)
+	_travelled += step
 	global_position = next
 	_last_position = next
-	if _travelled >= float(params["range"]):
+	if step >= remaining:
 		_burst()
 
 

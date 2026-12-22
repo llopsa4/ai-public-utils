@@ -4,14 +4,18 @@ Written only by Codex. Claude reads it and never edits it. Procedure:
 [WORKFLOW.md](../../WORKFLOW.md#handoff-files).
 
 ## Working on
-- None. The D45 claim is released.
+- None. D55 is drafted and validated. D56 starts after the user's pilot and text review.
 
 ## Awaiting the user
+- D55 pilot, ship stand-in and Lounge text approval. [Sefa Marlow and the stand-in](../art/STYLE.md#first-wingman-sefa-marlow-d55) ·
+  [Lounge introduction](../data/dialogue/lounge_first.json).
 - D45 Phase 5 player sign-off and D43 text approval.
-  [Playtest build and checklist](../out/d45/Playtest.md) · [Ines’s lines](../out/d45/Ines.md).
+  [Updated Windows playtest](../out/base-spacing/release/Downlink.exe) · [Checklist](../out/d45/Playtest.md) · [Ines’s lines](../out/d45/Ines.md).
 
 ## Requests for Claude
-- None.
+- **C1 (D55), 2026-12-22, done.** Draft the first Ravager pilot, ship stand-in and short Lounge
+  introduction. Use the D55 read list and write only `art/STYLE.md` and
+  `data/dialogue/lounge_first.json`. **Approval authority: user**, on pilot and text.
 
 ## Taken from Claude
 - D45 (2026-12-19): packaged the local Windows playtest from the D43 and D44 tree.

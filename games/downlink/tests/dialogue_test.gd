@@ -292,7 +292,7 @@ func _skip_line() -> void:
 func _destroy_all() -> void:
 	for enemy in current_scene.get_node("RoomViewport/CanyonRoom/Enemies").get_children():
 		var hull := Hull.of(enemy)
-		if hull.is_alive():
+		if hull != null and hull.is_alive():
 			hull.take_damage(Damage.new(hull.max_hull))
 
 

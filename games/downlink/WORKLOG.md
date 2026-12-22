@@ -241,4 +241,31 @@ here.
   The project remains uncommitted on `v3` at `821a3a55`. The published release was untouched.
 
 ## Next action
-- User: play the [Phase 5 build](out/d45/Playtest.md) and review [Ines’s new lines](out/d45/Ines.md).
+- Phase 6 first-wingman scope is approved and recorded in DESIGN §20 and PLAN D55–D59. Claude
+  Sonnet drafted Sefa Marlow, a ship stand-in and the Lounge introduction in D55. Godot loaded
+  both lines and resolved the stand-in model. The user reviews the draft before D56. No active claim.
+- User: play the [updated Phase 5 build](out/base-spacing/release/Downlink.exe) and review [Ines’s new lines](out/d45/Ines.md).
+- The player ship tops out at 15 m/s, base stations are farther apart, and the Fabricator has
+  a 1.05 m activation radius by the door. Six affected suites, the windowed base check and
+  Windows startup passed. Local on `v3` at `d98c3371`, with no active claim or published rebuild.
+- Leader acceleration increased from 32 to 48 in `data/leader.json`. In room 2, reaching full
+  speed took 10 physics ticks instead of 15 at 60 Hz. Flight, combat and effects tests and Windows
+  startup passed. Local on `v3` at `d98c3371`, with no active claim or published rebuild.
+- D49 adds the F9 enemy wipe and fivefold arenas with a follow camera. Local on `v3` at
+  `d98c3371`. Eleven headless suites, a graphical boundary check and Windows startup passed.
+  The finale measured 10.83 ms p99 at 1080p. [Verification](TESTING.md#d49-debug-panel-and-larger-arenas).
+  No active claim or published rebuild.
+- Dash dust fix is local on `v3` at `d98c3371` in `src/fx/fx.gd`, with a regression in
+  `tests/fx_test.gd` and a changelog entry. Flight and effects tests passed. A windowed
+  particle check measured the dust under the requested floor position, and the Windows
+  export started with the Phase 5 profile. No active claim or published rebuild.
+- D50–D54 are local and uncommitted on `v3` at `d98c3371`, with no active claim. Rooms, route
+  rewards and beacon flow, the report and Fabricator, and their tests and records changed.
+  The [solo-loop Windows playtest](out/solo-loop/Playtest.md) uses a separate save profile and
+  awaits player sign-off. Import, standalone startup, ten headless suites and the windowed
+  playthrough passed. The existing interceptor speed assertion fails and the active finale
+  exceeds its 1080p target. [Verification](TESTING.md#d50d54-solo-loop-playtest).
+- The user approved D48 on 2026-12-22. All ten v2 manifest files are installed and hash-verified,
+  local and uncommitted on `v3` at `d98c3371`. Godot import, the eleven headless suites and the
+  windowed playthrough passed. Installed active finale p99 was 15.54 and 14.19 ms at 1080p.
+  No active claim or published rebuild. [Verification](TESTING.md#d48-installed-canyons-finale).

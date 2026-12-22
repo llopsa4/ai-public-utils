@@ -1,0 +1,22 @@
+{
+  "id": "lounge_first",
+  "_about": "D55 draft, awaiting user approval: the first Ravager pilot's introduction on the first Lounge visit. Not wired in yet.",
+  "speakers": {
+    "sefa": {
+      "name": "Sefa Marlow",
+      "title": "Ravager pilot"
+    }
+  },
+  "lines": [
+    {
+      "speaker": "sefa",
+      "mood": "neutral",
+      "text": "Sefa Marlow. I fly the Ravager from upstairs. Nice to meet you with nothing shooting at us."
+    },
+    {
+      "speaker": "sefa",
+      "mood": "neutral",
+      "text": "Tag a target, Lead, and if I've got the shot, I'll pile on. You bail, I bail with you."
+    }
+  ]
+}

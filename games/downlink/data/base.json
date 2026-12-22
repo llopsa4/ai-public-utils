@@ -1,5 +1,5 @@
 {
-  "_about": "The surface base (DESIGN §19, D40). Spots are [u, v] in the screen axes of the isometric camera, in world units from the shelf centre (the shelf is u ±12, v ±11), as in data/rooms.json. A building's 'size' is [width along its door face, depth from the door, roof height]; the pad is a disc whose width is its diameter. Boxes are turned 45° to the camera like the ships, so 'front' is 'right' (door on the lower-right face) or 'left' (door on the lower-left face), or 'none'. 'zone' is [u, v, radius] of the apron in front of the door that triggers the building; 'opens' is 'start' (open from the first visit), 'first_arrival' (opens on the first arrival at the base, the Fabricator) or 'sealed' (stays dark and sealed through Phase 5). The spots moved up to 1.5 units from art/STYLE.md's sketch so each zone sits in front of its visible door.",
+  "_about": "The surface base (DESIGN §19). Spots are [u, v] in world units along the camera's screen axes. Building spots, arrival and apron zones use the enlarged shelf. Cover spots use the original shelf coordinates and are scaled by the room layout. A building's 'size' is [width along its door face, depth from the door, roof height]; the pad is a disc whose width is its diameter. Boxes are turned 45° to the camera like the ships, so 'front' is 'right' (door on the lower-right face) or 'left' (door on the lower-left face), or 'none'. 'zone' is [u, v, radius] of the apron in front of the door that triggers the building; 'opens' is 'start', 'first_arrival' or 'sealed'.",
   "arrival": [0.0, -0.5],
   "pad_ring_seconds": 1.5,
   "pad_ring_segments": 24,
@@ -15,46 +15,46 @@
     "pad": {
       "name": "Launch pad",
       "shape": "disc",
-      "spot": [0.0, 5.5],
+      "spot": [0.0, 10.5],
       "size": [5.0, 5.0, 0.3],
       "front": "none",
-      "zone": [0.0, 5.5, 2.0],
+      "zone": [0.0, 10.5, 2.0],
       "opens": "start"
     },
     "fabricator": {
       "name": "Fabricator",
       "shape": "box",
-      "spot": [-7.0, -7.0],
+      "spot": [-13.0, -12.0],
       "size": [5.0, 4.0, 2.6],
       "front": "right",
-      "zone": [-3.75, -3.75, 1.8],
+      "zone": [-10.2, -9.2, 1.05],
       "opens": "first_arrival"
     },
     "armory": {
       "name": "Armory",
       "shape": "box",
-      "spot": [7.0, -7.0],
+      "spot": [13.0, -12.0],
       "size": [4.5, 4.0, 2.2],
       "front": "left",
-      "zone": [3.75, -3.75, 1.8],
+      "zone": [10.2, -9.2, 1.05],
       "opens": "sealed"
     },
     "lounge": {
       "name": "Lounge",
       "shape": "box",
-      "spot": [-9.0, 2.0],
+      "spot": [-16.5, 3.5],
       "size": [4.0, 4.0, 2.0],
       "front": "right",
-      "zone": [-5.9, 5.1, 1.8],
+      "zone": [-13.7, 6.3, 1.05],
       "opens": "sealed"
     },
     "garage": {
       "name": "Garage",
       "shape": "box",
-      "spot": [8.4, 2.0],
+      "spot": [15.5, 3.5],
       "size": [5.5, 4.0, 2.4],
       "front": "left",
-      "zone": [5.3, 5.1, 1.6],
+      "zone": [12.7, 6.3, 1.05],
       "opens": "sealed"
     }
   }

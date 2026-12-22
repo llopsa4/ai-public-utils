@@ -1,5 +1,5 @@
 extends Node
-## The surface base (DESIGN §19, D40): one fixed screen on the battle camera. It reuses the Canyons room
+## The surface base (DESIGN §19, D40) reuses the larger Canyons room
 ## for its floor, cliffs and rocks, clears the fighters, lays the rocks along the edges (data/base.json),
 ## puts the new drone at full hull on the arrival spot with its weapons locked, and raises the five
 ## building stand-ins. A name tag appears near a building: its name, or SEALED. Hovering on the Launch pad
@@ -47,6 +47,7 @@ var _panel_after_line := false
 
 func _ready() -> void:
 	_pause.setup(false, can_pause)
+	_pause.setup_debug("Surface base")
 	_fabricator.closed.connect(_nudge_out.bind("fabricator"))
 	zone_entered.connect(_on_zone_entered)
 	data = _run.base
@@ -56,9 +57,10 @@ func _ready() -> void:
 	_briefing.finished.connect(_on_line_finished)
 	for enemy in _room.get_node("Enemies").get_children():
 		enemy.free()
-	RoomLayout.apply_cover(_room, data["cover"])
 	var arrival := RoomLayout.to_world(data["arrival"], _leader.position.y)
 	_leader.position = arrival
+	get_parent().enable_large_arena(_room, _leader)
+	RoomLayout.apply_cover(_room, data["cover"], RoomLayout.ARENA_SCALE)
 	_leader.get_node("Abilities").locked = true
 	var made: Node3D = _room.get_node_or_null("Base")
 	if made == null:
@@ -70,6 +72,8 @@ func _ready() -> void:
 		made.add_child(building)
 		building.setup(id, data["buildings"][id], _run.building_open(id), int(data["pad_ring_segments"]))
 		buildings[id] = building
+		if id == "pad" or (id == "fabricator" and building.open):
+			$"../EnemyBars".add_waypoint(building, building.display_name)
 
 
 ## Esc may pause until the Launch pad's ring is full, and not over a building's panel. The Fabricator's

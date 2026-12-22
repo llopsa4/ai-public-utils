@@ -163,7 +163,7 @@ static func debris(from: Node, at: Vector3) -> void:
 		chunk.rotation = Vector3(randf(), randf(), randf()) * TAU
 
 
-## A smoking wreck on the ground. It stays until the room restarts.
+## The smoke disperses after the crash. The wreck stays until the room restarts.
 static func wreck(from: Node, at: Vector3, yaw: float) -> Node3D:
 	var host := layer(from)
 	if host == null:
@@ -173,16 +173,21 @@ static func wreck(from: Node, at: Vector3, yaw: float) -> Node3D:
 	remains.name = "Wreck"
 	remains.add_child(resource(config["scene"]).instantiate())
 	var smoke := particles(config["smoke"])
+	smoke.name = "Smoke"
 	smoke.position = vector(config["smoke"]["offset"])
 	smoke.direction = Vector3(0.4, 1.0, 0.0)
 	smoke.spread = 15.0
 	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	smoke.emission_sphere_radius = 0.2
-	smoke.preprocess = smoke.lifetime
 	remains.add_child(smoke)
 	_add(host, remains, GROUP_WRECKS, "wrecks")
 	remains.global_position = Vector3(at.x, 0.0, at.z)
 	remains.rotation.y = yaw
+	var lifetime := smoke.create_tween()
+	lifetime.tween_interval(float(config["smoke"]["emit_seconds"]))
+	lifetime.tween_callback(smoke.set.bind("emitting", false))
+	lifetime.tween_interval(smoke.lifetime + 0.1)
+	lifetime.tween_callback(smoke.queue_free)
 	return remains
 
 
@@ -211,9 +216,9 @@ static func puff(from: Node, at: Vector3, config: Dictionary) -> void:
 	burst.direction = Vector3.RIGHT
 	burst.spread = 180.0
 	burst.flatness = 1.0
+	# World-space particles can emit as the node enters the tree.
+	burst.position = host.to_local(at)
 	_add(host, burst, GROUP_RELEASED, "released_emitters")
-	burst.global_position = at
-	burst.emitting = true
 	host.get_tree().create_timer(burst.lifetime + 0.1, false).timeout.connect(burst.queue_free)
 
 

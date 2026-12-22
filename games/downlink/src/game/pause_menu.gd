@@ -21,11 +21,17 @@ const RELEASE_STEPS := 2
 var _in_run := false
 var _gate := Callable()
 var _closing := false
+var _debug_label := ""
+var _can_destroy := Callable()
+var _destroy := Callable()
 
 @onready var resume_button: Button = %Resume
 @onready var abandon_button: Button = %Abandon
 @onready var quit_button: Button = %QuitTitle
 @onready var _hint: Label = %Hint
+@onready var _title: Label = %Title
+@onready var _debug_context: Label = %DebugContext
+@onready var _debug_destroy: Button = %DestroyEnemies
 @onready var _run: Node = get_node("/root/RunState")
 
 
@@ -36,6 +42,7 @@ func _ready() -> void:
 	resume_button.pressed.connect(close)
 	abandon_button.pressed.connect(_on_abandon)
 	quit_button.pressed.connect(_on_quit)
+	_debug_destroy.pressed.connect(_on_debug_destroy)
 	_hint.text = "%s  Resume" % _binding("pause")
 	setup(_in_run, _gate)
 
@@ -45,8 +52,19 @@ func setup(in_run: bool, gate: Callable) -> void:
 	_in_run = in_run
 	_gate = gate
 	abandon_button.visible = in_run
+	_set_pause_focus()
+
+
+func setup_debug(scene_label: String, can_destroy := Callable(), destroy := Callable()) -> void:
+	_debug_label = scene_label
+	_can_destroy = can_destroy
+	_destroy = destroy
+	_hint.text += "    F9  Debug"
+
+
+func _set_pause_focus() -> void:
 	var buttons: Array[Button] = [resume_button]
-	if in_run:
+	if _in_run:
 		buttons.append(abandon_button)
 	buttons.append(quit_button)
 	for index in buttons.size():
@@ -70,9 +88,10 @@ func can_open() -> bool:
 
 
 ## Pauses the game and shows the menu. False when it cannot open now.
-func open() -> bool:
+func open(debug := false) -> bool:
 	if not can_open():
 		return false
+	_set_debug_view(debug)
 	show()
 	get_tree().paused = true
 	resume_button.grab_focus()
@@ -95,7 +114,43 @@ func close() -> void:
 	resumed.emit()
 
 
+func _set_debug_view(debug: bool) -> void:
+	_title.text = "Debug" if debug else "Paused"
+	_hint.text = "%s / F9  Resume" % _binding("pause") if debug else "%s  Resume    F9  Debug" % _binding("pause")
+	_debug_context.visible = debug
+	_debug_context.text = _debug_label
+	_debug_destroy.visible = debug
+	_debug_destroy.disabled = not _can_destroy.is_valid() or not _can_destroy.call()
+	abandon_button.visible = _in_run and not debug
+	quit_button.visible = not debug
+	if debug:
+		var target := _debug_destroy if not _debug_destroy.disabled else resume_button
+		for property in ["focus_neighbor_bottom", "focus_neighbor_top", "focus_next", "focus_previous"]:
+			resume_button.set(property, resume_button.get_path_to(target))
+			_debug_destroy.set(property, _debug_destroy.get_path_to(resume_button))
+	else:
+		_set_pause_focus()
+
+
+func _on_debug_destroy() -> void:
+	if _can_destroy.is_valid() and _can_destroy.call():
+		_destroy.call()
+		close()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo \
+			and event.keycode == KEY_F9 and not _debug_label.is_empty():
+		if visible:
+			if _debug_context.visible:
+				close()
+			else:
+				_set_debug_view(true)
+				resume_button.grab_focus()
+			get_viewport().set_input_as_handled()
+		elif open(true):
+			get_viewport().set_input_as_handled()
+		return
 	if not event.is_action_pressed("pause") or event.is_echo():
 		return
 	if visible:

@@ -98,7 +98,7 @@
     }
   },
   "gunship": {
-    "_about": "DESIGN §18. Slow, with a big hull. It holds a standoff ring around its target, drifting sideways and switching direction now and then, and fires a wide fan of bolts every volley_seconds after a windup that telegraphs it. Every other volley turns the fan by half a gap, so a drone that stands in one gap is caught by the next.",
+    "_about": "DESIGN §18. Slow, with a big hull. It holds a standoff ring around its target, drifting sideways and switching direction now and then, and fires a wide fan of bolts every volley_seconds (fire to fire). The telegraph before each is brake_seconds of braking to a stop, then windup_seconds with the aim locked and the five lanes shown; the volley flies exactly along them. Every other volley turns the fan by half a gap, so a drone that stands in one gap is caught by the next.",
     "salvage": 15,
     "hover_height": 0.9,
     "collision_radius": 1.35,
@@ -119,9 +119,20 @@
       "drift_max_seconds": 5.5
     },
     "volley_seconds": 2.8,
+    "brake_seconds": 0.2,
+    "brake_deceleration": 12.0,
     "windup_seconds": 0.7,
     "first_volley_min_seconds": 1.2,
-    "first_volley_max_seconds": 2.2
+    "first_volley_max_seconds": 2.2,
+    "warning": {
+      "_about": "The lane lines drawn while the aim is locked (windup_seconds): thin amber ribbons, width_pixels of the 640x360 room image. The sponson glows swell by brake_glow while braking and lock_glow while locked.",
+      "color": [1.0, 0.62, 0.16, 0.85],
+      "width_pixels": 1.5,
+      "glow_color": [1.0, 0.56, 0.18, 0.9],
+      "glow_size": 0.45,
+      "brake_glow": 0.6,
+      "lock_glow": 1.0
+    }
   },
   "bars": {
     "width": 64.0,

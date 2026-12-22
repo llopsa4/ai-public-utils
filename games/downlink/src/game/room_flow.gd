@@ -19,17 +19,29 @@ extends Node
 ## arrives, the first route choice when two beacons light, and "Canyons clear" before its end screen.
 ## A line waits until the room is visible and running and the box is free, so it never talks over the
 ## briefing, the fade or an ending; lines due at the same moment play as one dialogue.
+## Route preview: from the moment the beacons light until one is touched, a compact nonmodal cockpit
+## panel (top right, under the target readout) summarises each route reward, wherever the leader is. The
+## Upgrade route's three offers are drawn once, when the beacons light, and the panel after beacon entry
+## shows the same three. The Repair line follows the leader's hull. The preview hides for a dialogue,
+## the pause menu, a fade, the Upgrade panel and every ending, and is freed when a beacon is entered.
 
 signal wave_spawned(index: int)
 signal beacon_lit(beacon: Node3D)
 signal route_taken(reward: String)
 
 const Hull := preload("res://src/combat/hull.gd")
+const Damage := preload("res://src/combat/damage.gd")
 const Fx := preload("res://src/fx/fx.gd")
 const RoomLayout := preload("res://src/level/room_layout.gd")
 const ExitBeacon := preload("res://src/game/exit_beacon.tscn")
 const DialogueData := preload("res://src/dialogue/dialogue_data.gd")
 const LINES_PATH := "res://data/dialogue/%s.json"
+const GLASS_THEME := preload("res://art/ui/glass_cockpit.tres")
+## The route preview's width, its gap from the right edge and its top, in 640 x 360 canvas pixels (the
+## target readout fills the top 54 at the right edge).
+const PREVIEW_WIDTH := 176.0
+const PREVIEW_EDGE := 14.0
+const PREVIEW_TOP := 62.0
 ## Enemy kinds that have a debut line, keyed by kind; the value is the line id.
 const DEBUT_LINES := {"turret": "turret", "interceptor": "interceptor", "gunship": "gunship"}
 
@@ -47,12 +59,19 @@ var beacons: Array[Node3D] = []
 
 var _stage := Stage.BRIEFING
 var _link_lost := false
+var _debug_clear_pending := false
 ## Bumped when the link is lost, so a pending wave, beacon or clear never fires after it.
 var _timeline := 0
 ## Run line ids waiting for the box, in order.
 var _line_queue: Array[String] = []
 ## The box is showing a dialogue or has not yet released the room after closing one.
 var _box_busy := false
+## The Upgrade route's drawn offers ({id, name, text}), shared by the preview and the panel.
+var _upgrade_offers: Array = []
+## What the preview shows, one {reward, name, lines} per beacon, in beacon order.
+var _previews: Array[Dictionary] = []
+var _preview: Control
+var _repair_label: Label
 
 @onready var _run: Node = get_node("/root/RunState")
 @onready var _briefing: Control = $"../Briefing"
@@ -68,12 +87,18 @@ var _box_busy := false
 func _ready() -> void:
 	_run.begin_room()
 	room = _run.current_room()
-	RoomLayout.apply_cover(_room, _run.layout(room["layout"]))
+	get_parent().enable_large_arena(_room, _leader)
+	RoomLayout.apply_cover(_room, _run.layout(room["layout"]), RoomLayout.ARENA_SCALE)
 	_run.apply_upgrades(_leader)
 	_carry_hull()
 	_leader_hull.repair(_run.field_repair_amount(_leader_hull.max_hull))  # Fabricator: Field repair (D42)
 	_leader_hull.destroyed.connect(_on_destroyed)
+	_leader_hull.damaged.connect(_on_hull_changed)
+	_leader_hull.repaired.connect(_on_hull_changed)
 	_pause.setup(true, can_pause)
+	_pause.opened.connect(_refresh_preview)
+	_pause.resumed.connect(_refresh_preview)
+	_pause.setup_debug("Canyons · Room %d" % _run.room_number(), can_destroy_enemies, destroy_all_enemies)
 	_pause.abandon_requested.connect(abandon)
 	_play_launch_line()
 	_box_busy = _briefing.is_open()
@@ -103,6 +128,25 @@ func wave_count() -> int:
 ## while leaving. (The pause menu also refuses while anything else has already paused the tree.)
 func can_pause() -> bool:
 	return not _link_lost and _stage in [Stage.FIGHT, Stage.WAVE_BREAK, Stage.BEACON]
+
+
+func can_destroy_enemies() -> bool:
+	return not _debug_clear_pending and not _link_lost and _stage in [Stage.FIGHT, Stage.WAVE_BREAK]
+
+
+## Debug kills use normal destruction and room progression, including waves that have yet to spawn.
+func destroy_all_enemies() -> void:
+	if not can_destroy_enemies():
+		return
+	_debug_clear_pending = true
+	_destroy_current_wave()
+
+
+func _destroy_current_wave() -> void:
+	for enemy: Node3D in _enemies.get_children():
+		var hull := Hull.of(enemy)
+		if hull != null and hull.is_alive():
+			hull.take_damage(Damage.new(hull.hull, _leader, "debug", "", enemy.global_position))
 
 
 ## Abandon run (D41): the run ends at once as Link lost, with the Salvage and rooms cleared kept.
@@ -147,7 +191,7 @@ func _spawn_wave(index: int) -> void:
 			else:
 				spot = spots[spot_index]
 				spot_index += 1
-			enemy.position = spot
+			enemy.position = RoomLayout.expand_position(spot)
 			enemy.set_meta("kind", kind)
 			enemy.rotation.y = atan2(spot.x, spot.z)  # nose toward the room centre
 			_enemies.add_child(enemy)
@@ -201,17 +245,19 @@ func _check_ending() -> void:
 func _next_wave() -> void:
 	_spawn_wave(wave_index + 1)
 	_stage = Stage.FIGHT
+	if _debug_clear_pending:
+		_destroy_current_wave()
 
 
 func _light_beacon() -> void:
 	_stage = Stage.BEACON
 	var settings: Dictionary = _run.data["exit_beacon"]
 	var routes: Array[String] = _run.route_rewards()
-	var spots: Array = [settings["spot"]] if routes.size() == 1 else _run.rewards["route_spots"]
+	var spots: Array = room["exits"]  # this room's fixed spots (data/rooms.json), one per route
 	for index in range(routes.size()):
 		var lit: Node3D = ExitBeacon.instantiate()
 		lit.name = "ExitBeacon%d" % (index + 1)
-		lit.position = RoomLayout.to_world(spots[index])
+		lit.position = RoomLayout.expand_position(RoomLayout.to_world(spots[index]))
 		lit.radius = float(settings["radius"])
 		lit.ship = _leader
 		var reward: String = routes[index]
@@ -221,8 +267,11 @@ func _light_beacon() -> void:
 			lit.icon_shape = _run.rewards["rewards"][reward]["icon"]
 		_room.add_child(lit)
 		lit.entered.connect(_on_beacon_entered.bind(lit))
+		$"../EnemyBars".add_waypoint(lit, "Exit" if reward == "" else lit.reward_name)
 		beacons.append(lit)
 	beacon = beacons[0]
+	_upgrade_offers = _run.draw_upgrade_offers() if routes.has("upgrade") else []
+	_build_preview(routes)
 	for lit in beacons:
 		beacon_lit.emit(lit)
 	if beacons.size() > 1:
@@ -232,6 +281,7 @@ func _light_beacon() -> void:
 func _on_beacon_entered(taken: Node3D) -> void:
 	if _stage != Stage.BEACON or _link_lost:
 		return
+	_free_preview()
 	route_taken.emit(taken.reward)
 	match taken.reward:
 		"repair":
@@ -243,15 +293,150 @@ func _on_beacon_entered(taken: Node3D) -> void:
 		"upgrade":
 			_stage = Stage.CHOOSING
 			get_tree().paused = true
-			var offers := []
-			for id in _run.draw_upgrades():
-				var entry: Dictionary = _run.upgrade(id)
-				offers.append({"id": id, "name": entry["name"], "text": entry["text"]})
-			_rewards.open(offers)
+			_rewards.open(_upgrade_offers)  # the offers the preview showed
 			var picked: String = await _rewards.chosen
 			_run.take_upgrade(picked, _leader)
 	_stage = Stage.LEAVING
 	_run.enter_next_room(_leader_hull.hull)
+
+
+# --- the route preview ----------------------------------------------------------------------------
+
+## The preview panel, or null before the beacons light and after a beacon is entered.
+func preview() -> Control:
+	return _preview
+
+
+## What the preview shows: one {reward, name, lines, offer_ids} per beacon, in beacon order.
+func route_previews() -> Array[Dictionary]:
+	return _previews
+
+
+func preview_shown() -> bool:
+	return _preview != null and _preview.visible
+
+
+func _build_preview(routes: Array[String]) -> void:
+	_free_preview()
+	_previews.clear()
+	if routes.is_empty() or routes[0] == "":
+		return  # the plain exit has nothing to summarise
+	var root := Control.new()
+	root.name = "RoutePreview"
+	root.theme = GLASS_THEME
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	panel.theme_type_variation = &"DenseGlassPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.offset_left = -PREVIEW_EDGE - PREVIEW_WIDTH
+	panel.offset_right = -PREVIEW_EDGE
+	panel.offset_top = PREVIEW_TOP
+	panel.offset_bottom = PREVIEW_TOP
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.grow_vertical = Control.GROW_DIRECTION_END
+	root.add_child(panel)
+	var stack := VBoxContainer.new()
+	stack.name = "Stack"
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 5)
+	panel.add_child(stack)
+	for index in range(routes.size()):
+		var reward := routes[index]
+		var ids: Array[String] = []
+		if reward == "upgrade":
+			for offer: Dictionary in _upgrade_offers:
+				ids.append(offer["id"])
+		var entry := {"reward": reward, "name": _run.reward_name(reward), "lines": _preview_lines(reward),
+			"offer_ids": ids}
+		_previews.append(entry)
+		var route := VBoxContainer.new()
+		route.name = "Route%d" % (index + 1)
+		route.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		route.add_theme_constant_override("separation", 1)
+		stack.add_child(route)
+		route.add_child(_preview_label("Name", String(entry["name"]).to_upper(), &"GlassHeading"))
+		for line_index in range(entry["lines"].size()):
+			var line := _preview_label("Line%d" % (line_index + 1), entry["lines"][line_index], &"GlassDetail")
+			route.add_child(line)
+			if reward == "repair":
+				_repair_label = line
+	var parent := get_parent()
+	parent.add_child(root)
+	parent.move_child(root, _briefing.get_index())  # under the briefing, the Upgrade panel and the menus
+	_preview = root
+	_refresh_preview()
+
+
+func _preview_label(label_name: String, text: String, variation: StringName) -> Label:
+	var label := Label.new()
+	label.name = label_name
+	label.text = text
+	label.theme_type_variation = variation
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+## The summary lines of one route reward.
+func _preview_lines(reward: String) -> Array[String]:
+	var lines: Array[String] = []
+	var entry: Dictionary = _run.rewards["rewards"][reward]
+	match reward:
+		"upgrade":
+			for offer: Dictionary in _upgrade_offers:
+				lines.append("%s: %s" % [offer["name"], offer["text"]])
+		"repair":
+			lines.append(_repair_line())
+		"salvage":
+			lines.append("+%d Salvage" % _run.route_salvage())
+		_:
+			lines.append(String(entry.get("summary", entry["name"])))
+	return lines
+
+
+## The Repair line for the leader's hull now: what the route would restore, up to the hull missing.
+func _repair_line() -> String:
+	var gain: float = _run.repair_gain(_leader_hull.hull, _leader_hull.max_hull)
+	if gain <= 0.0:
+		return "Hull full: restores 0"
+	return "Restores %d hull" % maxi(roundi(gain), 1)
+
+
+func _on_hull_changed(_change, _hull_left: float) -> void:  # damaged and repaired differ in the first argument
+	_refresh_preview()
+
+
+## Keeps the Repair line current and shows the preview only where nothing overlaps it.
+func _refresh_preview() -> void:
+	if _preview == null:
+		return
+	if _repair_label != null:
+		var line := _repair_line()
+		if _repair_label.text != line:
+			_repair_label.text = line
+			for entry in _previews:
+				if entry["reward"] == "repair":
+					entry["lines"] = [line]
+	_preview.visible = _preview_wanted()
+
+
+func _preview_wanted() -> bool:
+	return _stage == Stage.BEACON and not _link_lost and not _box_busy and not _pause.is_open() \
+		and not _rewards.is_open() and not _result.visible and not _run.is_transitioning() \
+		and _run.fade_alpha() == 0.0
+
+
+func _free_preview() -> void:
+	if _preview != null:
+		_preview.hide()
+		_preview.queue_free()
+	_preview = null
+	_repair_label = null
 
 
 ## Calls `action` after `delay` seconds of unpaused time, unless the link is lost first.
@@ -268,6 +453,9 @@ func _after(delay: float, action: Callable) -> void:
 
 func _finish(headline: String) -> void:
 	_stage = Stage.RESOLVED
+	for gunship: Node in get_tree().get_nodes_in_group("gunships"):
+		gunship.cancel_volley()
+	_free_preview()
 	_run.end_run()
 	_line_queue.clear()
 	get_tree().paused = true
@@ -286,6 +474,7 @@ func _say(id: String) -> void:
 
 
 func _process(_delta: float) -> void:
+	_refresh_preview()
 	if not _line_queue.is_empty() and _can_speak():
 		var ids := _line_queue.duplicate()
 		_line_queue.clear()
