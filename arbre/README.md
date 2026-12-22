@@ -11,15 +11,9 @@ Visor de consulta amb zoom per a GitHub Pages. Les dades i la fotografia es dist
 
 ## Editar i preparar una actualització
 
-1. Obre `local/llop/arbre-genealogic.html`, edita les fitxes i desa la còpia actualitzada dins la carpeta local.
-2. Executa `node arbre/scripts/preparar.mjs` des de l'arrel del repositori. El programa demana el camí del document quan es passa `--source` i la contrasenya de manera interactiva; no la desa. Sense `--source`, utilitza el document local de Llop.
+1. Corregeix les dades a `local/<família>/` i regenera l’arbre amb `python arbre/local/llop/genera_arbre.py --overwrite`.
+2. Executa `node arbre/scripts/preparar.mjs` des de l'arrel del repositori. La contrasenya es demana de manera interactiva i no es desa. Sense `--source`, utilitza el document local de Llop.
 3. Revisa i prova els canvis abans de publicar-los. El programa genera únicament el document xifrat i la pantalla d'accés; no copia dades personals en clar al repositori.
-
-Exemple amb una còpia editada:
-
-```powershell
-node arbre/scripts/preparar.mjs --source arbre/local/llop/arbre-genealogic-editat.html
-```
 
 Per automatitzar proves locals es pot utilitzar `--password-stdin`, passant la contrasenya per l'entrada estàndard. No la passis com a argument de línia d'ordres ni l'afegeixis a cap fitxer versionat.
 

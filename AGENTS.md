@@ -24,6 +24,7 @@ its own rules; nothing in one project's guides applies to another.
 | --- | --- | --- |
 | Games (`games/`: Adventure, Kota, FFCardGame) | [games/AGENTS.md](games/AGENTS.md) | each game has its own entry file, listed there; the Codex/Claude procedure is [games/WORKFLOW.md](games/WORKFLOW.md) |
 | Calendar (`calendari/`) | [calendari/AGENTS.md](calendari/AGENTS.md) | scheduling app with privacy rules |
+| Family tree (`arbre/`) | [arbre/AGENTS.md](arbre/AGENTS.md) | private research data with privacy rules |
 
 ## Shared memory (Claude and Codex)
 
