@@ -1,0 +1,17 @@
+{
+	"tile_size": 1.5,
+	"max_step": 0.6,
+	"kinds": {
+		"ground": {"char": ".", "floor": 0.0, "walkable": true, "color": "8f8b80"},
+		"house_floor": {"char": "f", "floor": 0.0, "walkable": true, "color": "a39a8a"},
+		"trench": {"char": "T", "floor": -1.1, "walkable": true, "color": "75695a"},
+		"step": {"char": "s", "floor": -0.55, "walkable": true, "color": "83776a"},
+		"parapet": {"char": "p", "height": 0.8, "cover": "half", "color": "7d7060"},
+		"rubble": {"char": "r", "height": 0.8, "cover": "half", "color": "a29c92", "pieces": true},
+		"barricade": {"char": "b", "height": 1.0, "cover": "half", "color": "86705a", "inset": 0.12, "becomes": "rubble"},
+		"gabion": {"char": "g", "height": 1.0, "cover": "half", "color": "94825f", "inset": 0.1, "becomes": "rubble"},
+		"gabion_tall": {"char": "G", "height": 1.9, "cover": "full", "color": "94825f", "inset": 0.1, "becomes": "gabion"},
+		"broken_wall": {"char": "w", "height": 2.1, "cover": "full", "color": "b3aca0"},
+		"wall": {"char": "#", "height": 3.6, "cover": "full", "color": "bdb6aa"}
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"fov": 38.0,
+	"start_yaw": 45.0,
+	"pitch_near": 50.0,
+	"pitch_far": 60.0,
+	"distance_near": 11.0,
+	"distance_far": 42.0,
+	"start_zoom": 0.45,
+	"zoom_step": 0.12,
+	"pan_speed": 0.75,
+	"smoothing": 9.0
+}

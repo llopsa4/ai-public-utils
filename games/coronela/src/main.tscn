@@ -1,0 +1,86 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/main.gd" id="1"]
+[ext_resource type="Script" path="res://src/map/map_view.gd" id="2"]
+[ext_resource type="Script" path="res://src/camera/battle_camera.gd" id="3"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.3, 0.31, 0.32, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.83, 0.92, 1)
+ambient_light_energy = 0.55
+
+[sub_resource type="StandardMaterial3D" id="ring_material"]
+shading_mode = 0
+albedo_color = Color(1, 0.82, 0.3, 1)
+
+[sub_resource type="TorusMesh" id="ring"]
+material = SubResource("ring_material")
+inner_radius = 0.5
+outer_radius = 0.62
+rings = 32
+ring_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="hover_material"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.3)
+
+[sub_resource type="PlaneMesh" id="hover_mesh"]
+material = SubResource("hover_material")
+size = Vector2(1.4, 1.4)
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-50, 20, 0)
+light_color = Color(1, 0.96, 0.88, 1)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 80.0
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-30, -140, 0)
+light_color = Color(0.8, 0.87, 1, 1)
+light_energy = 0.3
+
+[node name="Map" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="BattleCamera" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Camera3D" type="Camera3D" parent="BattleCamera"]
+current = true
+near = 0.5
+far = 150.0
+
+[node name="Selection" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("ring")
+
+[node name="Hover" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("hover_mesh")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Hint" type="Label" parent="Hud"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -36.0
+offset_right = -16.0
+offset_bottom = -12.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 15
