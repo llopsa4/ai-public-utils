@@ -2,8 +2,9 @@
 
 Two parts with different rules:
 
-- **Tracked here:** the password-protected viewer published on GitHub Pages (`index.html`, `acces.*`,
-  `dades.xifrades.json`, `scripts/`, `tests/`). See [README.md](README.md).
+- **Tracked here:** the viewer published on GitHub Pages: a family menu (`index.html`), one
+  password-protected tree per family (`llop/`, `agramunt/`), `acces.*`, `scripts/`, `tests/`. See
+  [README.md](README.md).
 - **`local/`:** the research and the editable data. It is excluded from this repository and has its
   own private Git with no remote. It exists only on this PC; if it is missing, say so and do not
   reconstruct family data from elsewhere.
@@ -11,7 +12,7 @@ Two parts with different rules:
 ## Privacy
 
 - Never put names, dates, places or other family data in tracked files, commit messages of this
-  repository, or pull requests.
+  repository, or pull requests. The only exception is the two surnames that identify the trees.
 - Never add a remote to `local/`, and never publish or share anything from it.
 - Running `scripts/preparar.mjs` (it asks for the password) is the user's job. Push only as the root
   [AGENTS.md](../AGENTS.md) says.

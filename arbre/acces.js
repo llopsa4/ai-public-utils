@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   let documentUrl = null;
-  const decode = value => Uint8Array.from(atob(value), character => character.charCodeAt(0));
+  const lockedTitle = document.title;
   function closeTree() {
     $('tree').removeAttribute('src');
     if (documentUrl) URL.revokeObjectURL(documentUrl);
@@ -14,7 +14,7 @@
     $('toggle').textContent = 'Mostrar';
     $('toggle').setAttribute('aria-pressed', 'false');
     $('message').textContent = '';
-    document.title = 'Arbre familiar · Accés protegit';
+    document.title = lockedTitle;
     $('password').focus();
   }
   $('toggle').addEventListener('click', () => {
@@ -35,20 +35,21 @@
     $('submit').disabled = true;
     $('message').textContent = 'Obrint l’arbre…';
     try {
-      const response = await fetch('./dades.xifrades.json', { cache: 'no-store', credentials: 'omit' });
+      const response = await fetch('./dades.xifrades.bin', { cache: 'no-store', credentials: 'omit' });
       if (!response.ok) throw new Error('network');
-      const payload = await response.json();
-      if (payload.version !== 1 || payload.kdf !== 'PBKDF2-SHA256' || payload.cipher !== 'AES-256-GCM' || payload.iterations !== 600000) throw new Error('format');
+      // Format de scripts/preparar.mjs: sal (16 bytes), IV (12), text xifrat amb l'etiqueta.
+      const payload = new Uint8Array(await response.arrayBuffer());
+      if (payload.length < 45) throw new Error('format');
       const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
-      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: decode(payload.salt), iterations: payload.iterations, hash: 'SHA-256' }, material,
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: payload.subarray(0, 16), iterations: 600000, hash: 'SHA-256' }, material,
         { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-      const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode(payload.iv), additionalData: new TextEncoder().encode('family-tree-v1'), tagLength: 128 }, key, decode(payload.data));
+      const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: payload.subarray(16, 28), additionalData: new TextEncoder().encode(`family-tree-v2:${document.body.dataset.family}`), tagLength: 128 }, key, payload.subarray(28));
       documentUrl = URL.createObjectURL(new Blob([plaintext], { type: 'text/html;charset=utf-8' }));
       $('tree').src = documentUrl;
       $('viewer').hidden = false;
       $('login').hidden = true;
       $('message').textContent = '';
-      document.title = 'Arbre familiar · Consulta';
+      document.title = lockedTitle.replace('Accés protegit', 'Consulta');
       $('lock').focus();
     } catch (error) {
       $('message').textContent = error.name === 'OperationError'

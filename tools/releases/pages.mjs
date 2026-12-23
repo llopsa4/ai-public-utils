@@ -15,6 +15,7 @@ await mkdir(output); // Build into an empty destination on every deployment.
 const allowed = [
   /^(?:index\.html|\.nojekyll|games\/index\.html)$/,
   /^(?:arbre|calendari)\/[^/]+\.(?:html|css|m?js|svg|json)$/,
+  /^arbre\/(?:llop|agramunt)\/(?:index\.html|dades\.xifrades\.bin)$/,
   /^tracker\/(?:README\.md|requirements\.txt|Setup\.bat|setup\.ps1|app\/.+\.py)$/
 ];
 const folders = new Set(catalog.filter(game => retired.has(game.id)).map(game => game.folder));
