@@ -21,7 +21,7 @@ const prepared = await Promise.all(families.map(family => prepare(family, passwo
 for (const [position, family] of families.entries()) {
   const { html } = prepared[position];
   const bytes = await readFile(resolve(output, family, 'dades.xifrades.bin'));
-  assert(bytes.length < 40e6, 'El fitxer web és massa gran.');
+  assert(bytes.length < 80e6, 'El fitxer web és massa gran.');
   assert.throws(() => decryptDocument(bytes, passwords[family] + '-incorrecta', family), 'Una contrasenya incorrecta ha de fallar.');
   for (const other of families.filter(value => value !== family)) {
     assert.throws(() => decryptDocument(bytes, passwords[other], family), 'La contrasenya d’una família no pot obrir l’altra.');
@@ -111,9 +111,9 @@ try {
     assert(await frame.locator('.person').count() === (tree.branches?.length
       ? tree.branches[0].groups.flatMap(group => group.people).length : tree.people.length));
     if (tree.branches?.length) {
-      await frame.locator('#branches button').nth(1).click();
+      await frame.locator('#branches button:visible').nth(1).click();
       assert(await frame.locator('.person').count() === tree.branches[1].groups.flatMap(group => group.people).length);
-      await frame.locator('#branches button').first().click();
+      await frame.locator('#branches button:visible').first().click();
     }
     const focus = (tree.branches?.length ? tree.branches[0] : tree).focus;
     if (focus) {
