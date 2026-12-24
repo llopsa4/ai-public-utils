@@ -26,7 +26,7 @@
   $('unlock').addEventListener('submit', async event => {
     event.preventDefault();
     if ($('submit').disabled) return;
-    if (!window.crypto?.subtle) {
+    if (!window.crypto?.subtle || !window.DecompressionStream) {
       $('message').textContent = 'Obre aquesta pàgina amb HTTPS en un navegador actualitzat.';
       return;
     }
@@ -44,7 +44,11 @@
       const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: payload.subarray(0, 16), iterations: 600000, hash: 'SHA-256' }, material,
         { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
       const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: payload.subarray(16, 28), additionalData: new TextEncoder().encode(`family-tree-v2:${document.body.dataset.family}`), tagLength: 128 }, key, payload.subarray(28));
-      documentUrl = URL.createObjectURL(new Blob([plaintext], { type: 'text/html;charset=utf-8' }));
+      // El document va comprimit amb gzip; els fitxers preparats abans, no.
+      const start = new Uint8Array(plaintext, 0, 2);
+      const page = start[0] === 0x1f && start[1] === 0x8b
+        ? await new Response(new Blob([plaintext]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : plaintext;
+      documentUrl = URL.createObjectURL(new Blob([page], { type: 'text/html;charset=utf-8' }));
       $('tree').src = documentUrl;
       $('viewer').hidden = false;
       $('login').hidden = true;

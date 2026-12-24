@@ -33,10 +33,29 @@ python prova_dades.py         tests
 ```
 
 - One file per person, `local/<family>/persones/<id>.md`; an ID never changes. Relationships are only
-  in `familia.toml`, sources and scans only in `fonts.toml`.
+  in `familia.toml`, one file per source in `cites/`, and one per
+  scan, with its transcription, in `escaneigs/`.
 - Only the `Fitxa` section reaches the tree. `Fitxa` and `familia.toml` change only after the user
   approves a finding.
 - Record every search (also failed and blocked ones) and every finding in the person's file as you
-  go. Archive knowledge goes in `local/FONTS-CONSULTA.md`.
-- Commit changes in `local/`'s private Git.
+  go. Archive knowledge goes in `local/consulta/`, one file per archive; the index is
+  `local/FONTS-CONSULTA.md`. Open only the archives you need.
+- Commit changes in `local/`'s private Git, with `sessions.py desa` (below).
 - Data and notes are written in Catalan.
+
+## Several sessions at once
+
+Claude and Codex sessions share `local/`. From `local/`, before writing anything:
+
+1. `python sessions.py nova claude` (or `codex`), once per session; use the name it prints as `NOM`.
+2. `python sessions.py agafa <id> --sessio NOM` before researching a person. If another session has
+   them, do not work on them: tell the user.
+3. Any file outside `persones/`, `cites/`, `escaneigs/`, `fonts/` and `bustia/` is shared: `agafa compartit --sessio NOM`,
+   re-read the file, edit, check, commit. Never hold this lock while waiting for the user.
+4. Commit only your own files: `python sessions.py desa --sessio NOM -m "…" FILES`. Never
+   `git add -A`, `git commit -a`, `--no-verify`, or stash, revert or commit another session's changes.
+5. A finding about a person reserved elsewhere goes in a note: `sessions.py nota`.
+6. `python sessions.py deixa <id> --sessio NOM` when finished.
+
+Large changes to the tree code go in a separate worktree and are merged after the user approves the
+generated tree. Details: `local/README-genealogia.md`, «Diverses sessions alhora».

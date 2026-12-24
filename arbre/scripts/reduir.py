@@ -10,10 +10,13 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageOps
 
 COSTAT, QUALITAT = 1600, 60
+# Els escaneigs ja arriben comprimits en WebP: a la web s'hi aplica una compressió més forta, encara llegible.
+# Els fitxers de `web.toml` no la tenen, perquè la lletra és massa petita o massa fluixa.
+QUALITAT_ESCANEIG = 25
 IMATGE = re.compile(r'(?:"([^"\n]+)":\s*)?"data:image/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)"')
 
 
-def redueix(dades, costat):
+def redueix(dades, costat, qualitat):
     imatge = ImageOps.exif_transpose(Image.open(io.BytesIO(dades)))
     if imatge.mode != 'RGB':
         imatge = imatge.convert('RGBA')
@@ -22,7 +25,7 @@ def redueix(dades, costat):
         imatge = fons
     imatge.thumbnail((costat, costat), Image.LANCZOS)
     sortida = io.BytesIO()
-    imatge.save(sortida, 'WEBP', quality=QUALITAT)
+    imatge.save(sortida, 'WEBP', quality=qualitat)
     return sortida.getvalue()
 
 
@@ -39,7 +42,8 @@ def main():
 
     def feina(m):
         original = base64.b64decode(m[2])
-        nova = redueix(original, excepcions.get(m[1], COSTAT))
+        escaneig = 'data:image/webp' in m[0][:200] and m[1] not in excepcions
+        nova = redueix(original, excepcions.get(m[1], COSTAT), QUALITAT_ESCANEIG if escaneig else QUALITAT)
         if len(nova) >= len(original):
             return m[0]
         clau = m[0][:m[0].index('data:')]

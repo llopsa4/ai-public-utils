@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomBytes, pbkdf2Sync, createCipheriv, createDecipheriv, createHash } from 'node:crypto';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 
@@ -65,7 +66,7 @@ export function encryptDocument(html, password, family) {
   const key = pbkdf2Sync(password, salt, ITERATIONS, 32, 'sha256');
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   cipher.setAAD(aad(family));
-  const result = Buffer.concat([salt, iv, cipher.update(html, 'utf8'), cipher.final(), cipher.getAuthTag()]);
+  const result = Buffer.concat([salt, iv, cipher.update(gzipSync(html, { level: 9 })), cipher.final(), cipher.getAuthTag()]);
   key.fill(0);
   return result;
 }
@@ -75,7 +76,11 @@ export function decryptDocument(bytes, password, family) {
   const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(16, 28));
   decipher.setAAD(aad(family));
   decipher.setAuthTag(bytes.subarray(-16));
-  try { return Buffer.concat([decipher.update(bytes.subarray(28, -16)), decipher.final()]).toString('utf8'); }
+  try {
+    // El document va comprimit amb gzip; els fitxers preparats abans, no.
+    const text = Buffer.concat([decipher.update(bytes.subarray(28, -16)), decipher.final()]);
+    return (text[0] === 0x1f && text[1] === 0x8b ? gunzipSync(text) : text).toString('utf8');
+  }
   finally { key.fill(0); }
 }
 

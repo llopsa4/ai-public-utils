@@ -76,14 +76,21 @@ try { ({ chromium } = require('playwright')); }
 catch { ({ chromium } = require(resolve(homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'))); }
 const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  const errors = []; page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  const errors = [];
+  const openPage = async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    return page;
+  };
+  const page = await openPage();
   await page.goto(url);
   assert(await page.locator('.families a').count() === families.length);
   assert(!await page.locator('input,iframe').count(), 'El menú no ha de tenir cap contingut protegit.');
   await page.screenshot({ path: resolve(root, 'tmp/menu.png') });
-  for (const family of families) {
+  // Cada família es comprova alhora, a la seva pàgina.
+  await Promise.all(families.map(async family => {
+    const page = await openPage();
     const tree = trees[family];
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(url);
@@ -107,6 +114,23 @@ try {
       await frame.locator('#branches button').nth(1).click();
       assert(await frame.locator('.person').count() === tree.branches[1].groups.flatMap(group => group.people).length);
       await frame.locator('#branches button').first().click();
+    }
+    const focus = (tree.branches?.length ? tree.branches[0] : tree).focus;
+    if (focus) {
+      const before = await frame.locator('.person').count();
+      await frame.locator('#focus').click();
+      assert(await frame.locator('.person').count() === focus.groups.flatMap(group => group.people).length, 'El botó ha de deixar només el cognom i les parelles.');
+      await frame.locator('#focus').click();
+      assert(await frame.locator('.person').count() === before);
+    }
+    const visible = new Set((tree.branches?.length ? tree.branches[0] : tree).groups.flatMap(group => group.people));
+    const withTowns = tree.people.filter(person => person.towns && visible.has(person.id)).length;
+    assert(await frame.locator('#towns').isVisible() === tree.people.some(person => person.towns), 'El botó «Pobles» només surt si hi ha pobles.');
+    if (withTowns) {
+      await frame.locator('#towns').click();
+      assert(await frame.locator('.person .towns').count() === withTowns);
+      await frame.locator('#towns').click();
+      assert(await frame.locator('.person .towns').count() === 0);
     }
     assert(await frame.locator('#save,#applyEdit,textarea,[contenteditable="true"]').count() === 0);
     await frame.locator('#search').fill(tree.people[0].name);
@@ -146,7 +170,8 @@ try {
     await page.locator('.back').click();
     await page.waitForURL(url);
     assert(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth));
-  }
+  }));
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: resolve(root, 'tmp/menu-mobil.png') });
   const privateResponse = await page.request.get(url + 'local/llop/arbre-genealogic.html');
   assert(privateResponse.status() === 404);

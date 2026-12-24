@@ -18,7 +18,7 @@ Cada família té la seva contrasenya i es pot actualitzar sense tocar l'altra. 
 2. Des de l'arrel del repositori, executa `node arbre/scripts/preparar.mjs llop` o `node arbre/scripts/preparar.mjs agramunt`. Demana la contrasenya dues vegades i no la desa. Cal Python amb Pillow.
 3. Revisa i prova els canvis abans de publicar-los. El programa només desa el document xifrat i la pantalla d'accés; no copia dades personals en clar al repositori.
 
-Les imatges es redueixen a 1.600 px de costat, en WebP, només a la versió web. Si alguna necessita més detall, s'indica a `local/<família>/web.toml`.
+Les imatges es redueixen a 1.600 px de costat, en WebP i amb una compressió més forta, només a la versió web; el document es comprimeix amb gzip abans de xifrar-lo. Si alguna necessita més detall, s'indica a `local/<família>/web.toml`.
 
 Per automatitzar proves locals es pot utilitzar `--password-stdin`, passant la contrasenya per l'entrada estàndard. No la passis com a argument de línia d'ordres ni l'afegeixis a cap fitxer versionat.
 
