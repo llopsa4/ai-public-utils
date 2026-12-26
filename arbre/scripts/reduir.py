@@ -12,7 +12,7 @@ from PIL import Image, ImageOps
 COSTAT, QUALITAT = 1600, 60
 # Els escaneigs ja arriben comprimits en WebP: a la web s'hi aplica una compressió més forta, encara llegible.
 # Els fitxers de `web.toml` no la tenen, perquè la lletra és massa petita o massa fluixa.
-QUALITAT_ESCANEIG = 25
+QUALITAT_ESCANEIG = 8
 IMATGE = re.compile(r'(?:"([^"\n]+)":\s*)?"data:image/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)"')
 
 

@@ -23,10 +23,13 @@ Two parts with different rules:
 ## Working with the data
 
 To research a person, use the `arbre-cerca` skill (procedure: `local/CERCA.md`).
-Start with `local/README-genealogia.md`, then from `local/`:
+File formats are in `local/README-genealogia.md`; open only the section you need. From `local/`:
 
 ```
-python cerca.py estat [id]    resume point, gaps, open items, last searches, suggested person
+python cerca.py estat [id]    resume point, gaps, unread sources, open items, last searches; suggested people
+python cerca.py decisions     findings awaiting approval
+python cerca.py sessio        searches that need the user's login
+python cerca.py cua [name]    progress of a whole-branch search
 python cerca.py local <id>    search the saved text, offline
 python <family>/genera_arbre.py --overwrite    check the data and regenerate the tree
 python prova_dades.py         tests

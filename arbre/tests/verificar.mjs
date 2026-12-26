@@ -115,11 +115,18 @@ try {
     await page.locator('.viewer-bar').waitFor({ state: 'hidden' });
     assert((await frame.locator('#topbar').boundingBox()).height <= 50, 'La capçalera ha de ser d’una sola fila.');
     assert(!await frame.locator('#legend').evaluate(legend => legend.open), 'La llegenda s’obre plegada.');
+    const menu = async item => { await frame.locator('#menuButton').click(); await frame.locator(item).click(); };
+    await frame.locator('#menuButton').click();
     assert(await frame.locator('#fullScreen').isVisible(), 'La pantalla completa ha d’estar permesa dins de l’iframe.');
     await frame.locator('#hideUi').click();
     assert(!await frame.locator('#topbar').isVisible() && !await frame.locator('#controls').isVisible());
     await page.keyboard.press('h');
     assert(await frame.locator('#topbar').isVisible());
+    // «Arbre | Cronologia» és a la capçalera i canvia de vista en tots dos sentits.
+    await frame.locator('#topbar #lifeView').click();
+    assert(await frame.locator('#lifespans').isVisible() && !await frame.locator('#stage').isVisible());
+    await frame.locator('#topbar #treeView').click();
+    assert(await frame.locator('#stage').isVisible() && !await frame.locator('#lifespans').isVisible());
     assert(await frame.locator('.person').count() === (tree.branches?.length
       ? tree.branches[0].groups.flatMap(group => group.people).length : tree.people.length));
     if (tree.branches?.length) {
@@ -150,7 +157,58 @@ try {
     await frame.locator('.person.highlight').click();
     assert(await frame.locator('#drawer').isVisible());
     assert(await frame.locator('#drawer input,#drawer textarea').count() === 0);
+    // Les fonts de cada fet surten plegades.
+    assert(await frame.locator('#drawer .note-sources details[open]').count() === 0);
+    if (await frame.locator('#drawer .note-sources summary').count()) {
+      const fold = frame.locator('#drawer .note-sources details').first();
+      await fold.locator('summary').click();
+      assert(await fold.locator('p').first().isVisible());
+    }
     await frame.locator('#closeDrawer').click();
+    // Tornar enrere: la fitxa anterior, al mateix punt; en tancar, s'oblida el camí.
+    const linked = tree.people.find(person => visible.has(person.id) && tree.edges.some(edge => edge.person === person.id) && (person.note || '').length > 1500);
+    if (linked) {
+      const drawer = frame.locator('#drawer');
+      await frame.locator(`.person[data-person="${linked.id}"]`).evaluate(card => card.click());
+      assert(!await frame.locator('#cardBack').isVisible());
+      await drawer.evaluate(element => { element.scrollTop = 150; });
+      const scroll = await drawer.evaluate(element => element.scrollTop);
+      await frame.locator('#drawer .relative').first().evaluate(button => button.click());
+      assert(await frame.locator('#cardBack').textContent() === '← ' + linked.name);
+      await frame.locator('#cardBack').click();
+      assert(await frame.locator('#detailName').textContent() === linked.name);
+      assert(await drawer.evaluate(element => element.scrollTop) === scroll, 'Ha de tornar al mateix punt de la fitxa.');
+      assert(!await frame.locator('#cardBack').isVisible());
+      await frame.locator('#closeDrawer').click();
+    }
+    // Família propera: cada fitxa té els mateixos pares, parelles i fills que l'arbre, i tots els germans.
+    const wrongFamilies = await frame.locator('body').evaluate(() => {
+      const data = JSON.parse(document.getElementById('tree-data').textContent);
+      const name = new Map(data.people.map(person => [person.id, person.name]));
+      const union = edge => data.groups.find(group => group.id === edge.from).unions[edge.union].people;
+      const parents = id => data.edges.filter(edge => edge.person === id).flatMap(union);
+      const failed = [];
+      for (const { id } of data.people) {
+        const card = document.querySelector(`.person[data-person="${id}"]`); if (!card) continue;
+        card.click();
+        const own = new Set(parents(id));
+        const near = [...parents(id),
+          ...new Set(data.edges.filter(edge => edge.person !== id && union(edge).some(parent => own.has(parent))).map(edge => edge.person)),
+          ...data.groups.flatMap(group => group.unions).filter(pair => pair.people.includes(id)).map(pair => pair.people.find(other => other !== id)),
+          ...data.edges.filter(edge => union(edge).includes(id)).map(edge => edge.person)].map(other => name.get(other)).sort();
+        const shown = [...document.querySelectorAll('#family .relative')].map(button => button.firstChild.textContent).sort();
+        if (JSON.stringify(near) !== JSON.stringify(shown)) failed.push(id);
+        document.getElementById('drawer').close();
+      }
+      return failed;
+    });
+    assert.deepEqual(wrongFamilies, []);
+    // La cerca també troba pobles i fets destacats, i en diu el motiu.
+    for (const term of [tree.people.find(person => person.towns)?.towns[0], tree.people.find(person => person.highlights)?.highlights[0].title].filter(Boolean)) {
+      await frame.locator('#search').fill(term);
+      assert((await frame.locator('#results .reason').allTextContents()).some(reason => reason.includes(term)), 'La cerca ha de dir per què surt cada persona.');
+    }
+    await frame.locator('#search').fill('');
     // Parentiu i línia: un avi o àvia de l'arbre i el seu net o neta.
     const parents = id => tree.edges.filter(edge => edge.person === id)
       .flatMap(edge => tree.groups.find(group => group.id === edge.from).unions[edge.union].people);
@@ -173,7 +231,7 @@ try {
     await frame.locator('#plus').click();
     assert(await frame.locator('#zoomLabel').textContent() !== oldZoom);
     if (tree.photo) {
-      await frame.locator('#photoButton').click();
+      await menu('#photoButton');
       assert(await frame.locator('#photoDialog').isVisible());
       await frame.locator('#closePhoto').click();
     }
@@ -191,7 +249,7 @@ try {
     await page.screenshot({ path: resolve(root, 'tmp/consulta-' + family + '.png') });
     assert(await page.locator('#password').inputValue() === '');
     assert(await page.evaluate(() => localStorage.length === 0 && sessionStorage.length === 0));
-    await frame.locator('#closeTree').click();
+    await menu('#closeTree');
     await page.locator('#login').waitFor({ state: 'visible' });
     assert(await page.locator('#login').isVisible());
     assert(!await page.locator('#tree').getAttribute('src'));
