@@ -13,11 +13,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 await mkdir(resolve(root, 'tmp'), { recursive: true });
 // Els arbres de prova es preparen a tmp/ amb contrasenyes inventades: no cal cap contrasenya real.
 const output = resolve(root, 'tmp/prova');
+// ARBRE_LOCAL permet provar els arbres d'un worktree abans d'aprovar-los.
+const localTrees = resolve(process.env.ARBRE_LOCAL || resolve(root, 'local'));
+const treeFile = family => resolve(localTrees, family, 'arbre-genealogic.html');
 await rm(output, { recursive: true, force: true });
 const families = Object.keys(FAMILIES);
 const passwords = Object.fromEntries(families.map(family => [family, `prova-${randomBytes(9).toString('hex')}`]));
 const trees = {};
-const prepared = await Promise.all(families.map(family => prepare(family, passwords[family], { output })));
+const prepared = await Promise.all(families.map(family => prepare(family, passwords[family], { source: treeFile(family), output })));
 for (const [position, family] of families.entries()) {
   const { html } = prepared[position];
   const bytes = await readFile(resolve(output, family, 'dades.xifrades.bin'));
@@ -33,7 +36,7 @@ for (const [position, family] of families.entries()) {
   assert(!['applyEdit', 'personName', 'Desar còpia', 'contenteditable', 'a.download'].some(marker => html.includes(marker)), 'No hi pot haver edició a la versió de consulta.');
   // La versió web només pot canviar les imatges de l'arbre local.
   const withoutImages = text => text.replace(/\r\n?/g, '\n').replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g, 'IMATGE');
-  const local = await readFile(resolve(root, 'local', family, 'arbre-genealogic.html'), 'utf8');
+  const local = await readFile(treeFile(family), 'utf8');
   const localData = withoutImages(local).match(/id="tree-data">([\s\S]*?)<\/script>/)[1];
   assert(localData === withoutImages(html).match(/id="tree-data">([\s\S]*?)<\/script>/)[1], 'La reducció només pot canviar imatges.');
   const index = await readFile(resolve(output, family, 'index.html'), 'utf8');
@@ -108,6 +111,15 @@ try {
     await page.locator('#viewer').waitFor({ state: 'visible' });
     const frame = page.frameLocator('#tree');
     await frame.locator('.person').first().waitFor();
+    // Una sola capçalera estreta: la barra d'acces.js s'amaga i el botó de tancar és dins de l'arbre.
+    await page.locator('.viewer-bar').waitFor({ state: 'hidden' });
+    assert((await frame.locator('#topbar').boundingBox()).height <= 50, 'La capçalera ha de ser d’una sola fila.');
+    assert(!await frame.locator('#legend').evaluate(legend => legend.open), 'La llegenda s’obre plegada.');
+    assert(await frame.locator('#fullScreen').isVisible(), 'La pantalla completa ha d’estar permesa dins de l’iframe.');
+    await frame.locator('#hideUi').click();
+    assert(!await frame.locator('#topbar').isVisible() && !await frame.locator('#controls').isVisible());
+    await page.keyboard.press('h');
+    assert(await frame.locator('#topbar').isVisible());
     assert(await frame.locator('.person').count() === (tree.branches?.length
       ? tree.branches[0].groups.flatMap(group => group.people).length : tree.people.length));
     if (tree.branches?.length) {
@@ -139,6 +151,24 @@ try {
     assert(await frame.locator('#drawer').isVisible());
     assert(await frame.locator('#drawer input,#drawer textarea').count() === 0);
     await frame.locator('#closeDrawer').click();
+    // Parentiu i línia: un avi o àvia de l'arbre i el seu net o neta.
+    const parents = id => tree.edges.filter(edge => edge.person === id)
+      .flatMap(edge => tree.groups.find(group => group.id === edge.from).unions[edge.union].people);
+    const unique = person => tree.people.filter(other => other.name === person.name).length === 1;
+    const byId = new Map(tree.people.map(person => [person.id, person]));
+    const pair = tree.people.filter(unique).flatMap(person => parents(person.id).flatMap(parents)
+      .map(id => [person, byId.get(id)])).find(([, elder]) => unique(elder));
+    await frame.locator('#kinButton').click();
+    for (const [side, person] of [['A', pair[0]], ['B', pair[1]]]) {
+      await frame.locator('#kin' + side).fill(person.name);
+      await frame.locator(`#kin${side}Results button`).first().click();
+    }
+    assert((await frame.locator('#kinResult .answer').textContent()).startsWith(`${pair[1].name}: avi o àvia d`));
+    assert(await frame.locator('.kin-path li').count() === 3);
+    await frame.locator('#kinResult .primary').click();
+    assert(await frame.locator('.person.on').count() === 3);
+    await frame.locator('#traceClear').click();
+    assert(await frame.locator('.person.on').count() === 0);
     const oldZoom = await frame.locator('#zoomLabel').textContent();
     await frame.locator('#plus').click();
     assert(await frame.locator('#zoomLabel').textContent() !== oldZoom);
@@ -161,7 +191,8 @@ try {
     await page.screenshot({ path: resolve(root, 'tmp/consulta-' + family + '.png') });
     assert(await page.locator('#password').inputValue() === '');
     assert(await page.evaluate(() => localStorage.length === 0 && sessionStorage.length === 0));
-    await page.locator('#lock').click();
+    await frame.locator('#closeTree').click();
+    await page.locator('#login').waitFor({ state: 'visible' });
     assert(await page.locator('#login').isVisible());
     assert(!await page.locator('#tree').getAttribute('src'));
     await page.setViewportSize({ width: 390, height: 844 });

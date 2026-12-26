@@ -22,7 +22,7 @@ Les imatges es redueixen a 1.600 px de costat, en WebP i amb una compressió mé
 
 Per automatitzar proves locals es pot utilitzar `--password-stdin`, passant la contrasenya per l'entrada estàndard. No la passis com a argument de línia d'ordres ni l'afegeixis a cap fitxer versionat.
 
-`node arbre/tests/verificar.mjs` prepara els dos arbres a `tmp/` amb contrasenyes inventades i comprova el menú, la separació entre famílies, el xifrat, la integritat, les imatges, les exclusions de Git i el flux complet al navegador. No necessita cap contrasenya real. Utilitza Playwright amb Microsoft Edge; es pot seleccionar un altre navegador amb `BROWSER_EXECUTABLE`.
+`node arbre/tests/verificar.mjs` prepara els dos arbres a `tmp/` amb contrasenyes inventades i comprova el menú, la separació entre famílies, el xifrat, la integritat, les imatges, les exclusions de Git i el flux complet al navegador. No necessita cap contrasenya real. Utilitza Playwright amb Microsoft Edge; es pot seleccionar un altre navegador amb `BROWSER_EXECUTABLE`. `ARBRE_LOCAL` li fa provar els arbres d'una altra carpeta, com un worktree de `local/`.
 
 GitHub Pages només publica els fitxers permesos a `tools/releases/pages.mjs`; una família nova s'ha d'afegir allà, a `FAMILIES` de `preparar.mjs` i al menú.
 

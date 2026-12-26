@@ -4,6 +4,8 @@
   let documentUrl = null;
   const lockedTitle = document.title;
   function closeTree() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    document.querySelector('.viewer-bar').hidden = false;
     $('tree').removeAttribute('src');
     if (documentUrl) URL.revokeObjectURL(documentUrl);
     documentUrl = null;
@@ -54,7 +56,7 @@
       $('login').hidden = true;
       $('message').textContent = '';
       document.title = lockedTitle.replace('Accés protegit', 'Consulta');
-      $('lock').focus();
+      $('tree').focus();
     } catch (error) {
       $('message').textContent = error.name === 'OperationError'
         ? 'Contrasenya incorrecta. Torna-ho a provar.'
@@ -65,6 +67,12 @@
     }
   });
   $('lock').addEventListener('click', closeTree);
+  // L'arbre porta el botó de tancar a la seva capçalera i ho avisa: la barra només queda per als arbres preparats abans.
+  window.addEventListener('message', event => {
+    if (event.source !== $('tree').contentWindow || $('viewer').hidden) return;
+    if (event.data === 'arbre-a-punt') document.querySelector('.viewer-bar').hidden = true;
+    if (event.data === 'tancar-arbre') closeTree();
+  });
   window.addEventListener('pagehide', () => { if (documentUrl) URL.revokeObjectURL(documentUrl); });
   window.addEventListener('pageshow', event => { if (event.persisted) closeTree(); });
 })();
